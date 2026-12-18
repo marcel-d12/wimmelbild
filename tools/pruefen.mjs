@@ -1,4 +1,4 @@
-// Prüft das Drehbuch ohne Browser: node tools/pruefen.mjs [--ereignisse] [--jena]
+// Prüft das Drehbuch ohne Browser: node tools/pruefen.mjs [--ereignisse] [--jena] [--gruende]
 // Zeigt für jeden Durchlauf Warnungen (Zeitkonflikte, fehlende Wege, Loop-Brüche).
 // --jena prüft die Szene Jenaer Markt statt Lindmoor.
 const WELT = (await import(process.argv.includes('--jena') ? '../src/welt-jena/index.js' : '../src/world/index.js')).default;
@@ -15,6 +15,8 @@ for (let k = 0; k < (WELT.varianten || 1); k++) {
   if (k === 0) bedarf(c);
   console.log(c.warnungen.length ? `\nDurchlauf ${k + 1}: ${c.warnungen.length} Warnung(en):` : `Durchlauf ${k + 1}: keine Warnungen.`);
   for (const w of c.warnungen) console.log(' ', fmt(w.t).padStart(5), w.wer.padEnd(8), w.text);
+  // Baukasten-Begegnungen, die an diesem Tag nicht passen, fallen aus (Info, keine Warnung)
+  for (const a of c.ausfaelle) console.log(`  (fällt aus) ${fmt(a.t).padStart(5)} ${a.titel}${process.argv.includes('--gruende') ? ': ' + a.gruende.join('; ') : ''}`);
   fehler += c.warnungen.length;
 }
 console.log(fehler ? '' : '\nDrehbuch ist sauber.');

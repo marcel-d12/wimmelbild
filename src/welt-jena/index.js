@@ -5,7 +5,7 @@
 
 import { GROESSE, PLATZIERT, EFFEKTE, boden, park } from './karte.js';
 import { BAHN_FIGUREN } from './bahn.js';
-import { TAG } from '../world/tag.js';
+import { TAG, uhrBei } from '../world/tag.js';
 import { wetterFuer } from '../world/wetter.js';
 import { FIGUREN } from './figuren/index.js';
 import { BEGEGNUNGEN } from './begegnungen/index.js';
@@ -37,4 +37,13 @@ export default {
   varianten: 4,
   kontext: (k) => ({ k, wetter: wetterFuer(k, TAG) }),
   tag: TAG,
+  // Grüßen im Vorbeigehen: In der Stadt grüßt man nur, wen man kennt.
+  gruesse: { fremde: false, uhr: uhrBei, kennen: (a, b) => KENNT.has(a.id + ',' + b.id) || KENNT.has(b.id + ',' + a.id) },
 };
+
+// Wer kennt wen? Die Stammgäste des Markts kennen sich alle, dazu einzelne Paare.
+const STAMM = ['gerda', 'tomasz', 'ilse', 'juri', 'aylin', 'nesrin', 'katrin', 'ida'];
+const KENNT = new Set([
+  ...STAMM.flatMap(a => STAMM.map(b => a + ',' + b)),
+  'felix,ilse', 'felix,juri', 'felix,nesrin', 'aylin,mats', 'katrin,mats', 'malu,levin', 'ole,tomasz', 'selma,ilse', 'hanna,nesrin',
+]);

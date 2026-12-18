@@ -142,6 +142,56 @@ hinzufügen, ohne die Tagesabläufe umzuschreiben.
 Beispiel Lindmoor: „Lene bringt den Wasserkocher“ (3:18–4:00) steht vor „Krume beim Reparatur-Café“
 (3:30–4:22); Yusuf hat in der ersten nur Schritte vor 3:30.
 
+### Der Begegnungs-Baukasten (die schnelle Art)
+
+Für die meisten kleinen Begegnungen muss man keine Schritte mehr schreiben. `src/engine/muster.js`
+rechnet Wege, Blicke, Sprechzeiten und den Rückweg selbst aus und stellt danach wieder her, was die
+Figur sonst gerade täte (Ort, Sitzen, Tragen, Kleidung, Tätigkeit). Beispiele stehen in
+`src/world/begegnungen/alltag.js` und `src/welt-jena/begegnungen/alltag.js`.
+
+```js
+import { treffen, plausch, kette } from '../../engine/muster.js';
+
+treffen({
+  id: 'j-lampe', titel: 'Die Lampe von Gerdas Mutter', beschreibung: '…',
+  t: '7:30',
+  wer: ['gerda', 'tomasz'],      // ohne ort: Tomasz kommt zu Gerda (die erste Figur bleibt)
+  mit: { tomasz: 'lampe' },      // bringt etwas mit
+  zeilen: [
+    ['tomasz', { gibt: 'lampe', an: 'gerda', sag: 'Ihre Lampe, Frau Möbius.' }],
+    ['gerda', 'Was kriege ich zu zahlen?'],
+    ['tomasz', 'Nichts.', { tu: 'lachen' }],
+    ['tomasz', { ki: 'Sonntag, 15 Uhr, Kuchen. Eingetragen.' }],   // seine KI antwortet
+  ],
+});
+
+plausch({ id: '…', titel: '…', t: '5:41', wer: ['uta', 'rolf'], zeilen: [ … ] });   // schon beieinander, nur reden
+plausch({ id: '…', titel: '…', t: '1:00', wer: ['hanna'], zeilen: [ … ] });          // allein, mit der eigenen KI
+kette({ id: '…', titel: 'Elf zu neun', glieder: [ { t, wer, zeilen, plausch: true }, { t, wer, zeilen } ] });
+```
+
+Weitere Felder: `ort: [x, y]` (alle gehen dorthin), `ruhen: ['bernd']` (Bernd schläft weiter und wird
+nur angesprochen), `tempo: 2.2` (eilig), `zeilen` als Funktion `({ wetter, nr }) => [...]` für Tage mit
+anderem Text. Zeilen-Optionen: `tu`, `blick`, `dauer`, `traegt`, `{ ki }`, `{ denk }`, `{ gibt, an }`,
+`['pause', 2]`.
+
+Die Figuren müssen am Anfang und am Ende stehen oder sitzen und dürfen in keiner anderen Begegnung
+stecken. Passt eine Begegnung an einem Tag nicht (Regen, anderer Tagesablauf), fällt sie an diesem Tag
+aus, wie im echten Leben. `pruefen.mjs` zeigt das als „(fällt aus)“, mit `--gruende` auch warum.
+Wann eine Figur frei ist, zeigt:
+
+```
+node tools/frei.mjs gerda                # freie Zeitfenster von Gerda (Tag 1)
+node tools/frei.mjs --jena --tag 2 gerda tomasz   # wann beide zugleich frei sind
+```
+
+### Grüßen im Vorbeigehen
+
+Läuft eine Figur nah an einer anderen vorbei, grüßt sie, und die andere antwortet („Morgen, Tilde!“,
+„Abend!“). Das passiert automatisch nach dem Kompilieren. Einstellung je Welt im Feld `gruesse`
+(`src/world/index.js`, `src/welt-jena/index.js`): Im Dorf grüßt jeder jeden, in der Stadt nur, wer
+sich kennt (Liste `KENNT`).
+
 ## 5. Items, Häuser, Karte
 
 Neue Items in `src/catalog/items.js` (jedes zeichnet sich per Code, am einfachsten aus den
@@ -273,6 +323,7 @@ Prüfen, ob alles passt: Jeder Wettertag muss in `node tools/pruefen.mjs` ohne W
 node tools/pruefen.mjs              # Warnungen, plus Klo und Mahlzeiten je Mensch
 node tools/pruefen.mjs --jena       # dasselbe für den Jenaer Markt
 node tools/pruefen.mjs --ereignisse # plus komplette Zeitleiste
+node tools/frei.mjs [--jena] tilde         # freie Zeitfenster für neue Begegnungen
 node tools/segmente.mjs tilde 1 2:00 3:00   # Abschnitte einer Figur (Tag, von, bis) mit Warnungen
 node tools/foto.mjs '#tilde,d2,t130,p' bild.png 1400 900 2   # Bildschirmfoto (letzte Zahl negativ = herauszoomen) (braucht einen lokalen Server auf Port 8123 und Playwright)
 ```

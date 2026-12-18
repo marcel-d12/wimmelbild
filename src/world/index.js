@@ -10,6 +10,7 @@ import mira from './figuren/mira.js';
 import funke from './figuren/funke.js';
 import { eila, tau, knopf, pieps, borste, mux, fips, uhla, graf, bertha } from './figuren/tiere.js';
 import miraPilze from './begegnungen/mira-pilze.js';
+import { ALLTAG } from './begegnungen/alltag.js';
 import jorinKueche from './begegnungen/jorin-kueche.js';
 import apfel from './begegnungen/apfel.js';
 import funkeBrot from './begegnungen/funke-brot.js';
@@ -37,7 +38,7 @@ import { karawaneHof, karawaneBrot, karawaneAnkunft, karawaneKnie } from './bege
 import { wetterFuer } from './wetter.js';
 
 // Tageslicht über den Loop (gilt für alle Szenen): siehe tag.js
-import { TAG } from './tag.js';
+import { TAG, uhrBei } from './tag.js';
 export { TAG };
 
 export default {
@@ -69,6 +70,8 @@ export default {
     karawaneBrot, karawaneAnkunft, karawaneKnie, karawaneHof,
     // Das verirrte Wandererpaar
     wandererRehe, wandererJorin, wandererBroetchen,
+    // Kleine Begegnungen aus dem Baukasten (begegnungen/alltag.js)
+    ...ALLTAG,
   ],
   weltEreignisse: [],
 
@@ -84,4 +87,9 @@ export default {
 
   // Tageslicht über den Loop (siehe TAG oben)
   tag: TAG,
+
+  // Kurzes Grüßen im Vorbeigehen (src/engine/muster.js). Im Dorf grüßt jeder jeden,
+  // mit Vornamen, wer sich kennt. Das Wandererpaar aus Leipzig kennt hier niemanden.
+  gruesse: { fremde: true, uhr: uhrBei, kennen: (a, b) => !FREMD.has(a.id) && !FREMD.has(b.id) },
 };
+const FREMD = new Set(['paul', 'sanne']);

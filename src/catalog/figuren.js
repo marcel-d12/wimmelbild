@@ -84,6 +84,24 @@ export function zeichneTraglast(g, was, x, y) {
     case 'drachen': // Garnrolle in der Hand, der Drachen selbst fliegt (siehe Renderer)
       rect(g, x - 2, y - 3, 4, 3, F.holzHell[2]); rect(g, x - 2, y - 2, 4, 1, '#f2f0f5');
       break;
+    case 'blumen':
+      rect(g, x - 1, y - 3, 2, 5, F.nadel[2]); line(g, x - 1, y - 3, x - 4, y - 7, F.nadel[2]); line(g, x, y - 3, x + 3, y - 8, F.nadel[2]);
+      ellipse(g, x - 4, y - 8, 1.6, 1.6, '#e8508a'); ellipse(g, x + 3, y - 9, 1.6, 1.6, '#ffd14a'); ellipse(g, x, y - 8, 1.6, 1.6, '#f2f0f5'); px(g, x, y - 8, '#ffd14a');
+      rect(g, x - 2, y - 1, 4, 2, '#e8dcc0');
+      break;
+    case 'paket':
+      rect(g, x - 5, y - 5, 10, 6, '#c9a26a'); rect(g, x - 5, y - 5, 10, 1, '#e0c08a'); rect(g, x - 1, y - 5, 2, 6, '#8f6a3a'); px(g, x + 3, y - 3, '#2a2a3a');
+      break;
+    case 'becher':
+      rect(g, x - 5, y - 4, 3, 4, '#f2f0f5'); rect(g, x + 1, y - 4, 3, 4, '#f2f0f5'); rect(g, x - 5, y - 4, 3, 1, '#6b4122'); rect(g, x + 1, y - 4, 3, 1, '#6b4122');
+      px(g, x - 4, y - 6, '#ffffff88'); px(g, x + 2, y - 7, '#ffffff88');
+      break;
+    case 'zettel':
+      rect(g, x - 3, y - 5, 6, 7, '#f6f2e4'); for (let i = 0; i < 3; i++) rect(g, x - 2, y - 4 + i * 2, 4, 1, '#8a8aa0');
+      break;
+    case 'lampe':
+      rect(g, x - 1, y - 2, 3, 3, F.stein[2]); rect(g, x, y - 7, 1, 5, F.stein[3]); ellipse(g, x, y - 8, 3, 2, '#e8c860'); px(g, x, y - 7, '#fff6b0');
+      break;
     case 'glas':
       rect(g, x - 2, y - 5, 5, 6, '#ffd14a'); rect(g, x - 2, y - 6, 5, 1, F.stein[3]); px(g, x - 1, y - 4, '#fff6b0');
       break;

@@ -2,6 +2,7 @@
 import { REDNER, SITZ } from '../karte.js';
 import { FELIX_WARTEN } from '../figuren/felix.js';
 import { JURI_WARTEN } from '../figuren/juri.js';
+import { ALLTAG } from './alltag.js';
 
 const VOR_BUEHNE_W = [13, 17], VOR_BUEHNE_O = [17, 15];
 
@@ -168,4 +169,4 @@ const amHanfried = {
   },
 };
 
-export const BEGEGNUNGEN = [brot, unterschrift, durchDieBrille, agora, ilseMalu, amHanfried];
+export const BEGEGNUNGEN = [brot, unterschrift, durchDieBrille, agora, ilseMalu, amHanfried, ...ALLTAG];
