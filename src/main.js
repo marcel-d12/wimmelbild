@@ -7,6 +7,7 @@ import { figurSprite, BAUKASTEN, ARTEN, figMitKleid } from './catalog/figuren.js
 import { ITEMS } from './catalog/items.js';
 import { Ton } from './engine/ton.js';
 import { SUCHAUFTRAEGE } from './world/suchen.js';
+import { sampleHolen, frageBereich, frageGesperrt } from './frage.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -86,7 +87,7 @@ function tick(now) {
     R.cam.x += (x - R.cam.x) * k; R.cam.y += (y - R.cam.y) * k;
   }
   const wegeVon = S.o.wege && S.auswahl?.kind === 'fig' ? S.auswahl.ref : null;
-  R.frame(S.t, { ...S.o, t: S.t, T: S.T, auswahl: S.auswahl, hover: S.hover, maus: S.maus, wegeVon, folge: S.folge, dachWeg: S.o.dach });
+  R.frame(S.t, { ...S.o, t: S.t, T: S.T, auswahl: S.auswahl, hover: S.hover, maus: S.maus, wegeVon, folge: S.folge, dachWeg: S.o.dach, zusatzBlasen });
   if (ton.an) vertone();
   hud(now);
   infoTimer += dt;
@@ -218,6 +219,17 @@ function bildVon(sprite, scale, maxW, maxH) {
 }
 
 let infoSig = '';
+// „Frag die Figur“: Antworten erscheinen auch als Sprechblase über der Figur (8 s lang)
+const zusatzBlasen = new Map();
+sampleHolen();
+const wetterJetzt = () => { const W = welt.wetterBei(S.t); return !W ? 'Wetter unbekannt' : W.regen > .15 ? 'es regnet' : W.nebel > .3 ? 'Nebel' : W.wind > .5 ? 'windig' : W.wolken > .4 ? 'bewölkt' : 'sonnig'; };
+// Gedanken können an ein Wetter gebunden sein (wetter: 'regen') oder bei einem Wetter fehlen (ohne: 'regen')
+function gedankeJetzt(p) {
+  const wid = welt.ctx.wetter?.id;
+  const passt = (g) => S.t >= g.von && S.t < g.bis && (!g.ohne || g.ohne !== wid);
+  return ((p.gedanken || []).find(g => g.wetter === wid && passt(g)) || (p.gedanken || []).find(g => !g.wetter && passt(g)))?.text || '';
+}
+
 function zeigeInfo() {
   infoSig = '';
   $('figurenliste').hidden = true; $('btn-figuren').classList.remove('an');
@@ -233,10 +245,7 @@ function aktualisiereInfo(neu) {
     const c = a.ref, f = c.fig, p = f.profil || {};
     const st = jetzt(c);
     // Gedanken können an ein Wetter gebunden sein (wetter: 'regen') oder bei einem Wetter fehlen (ohne: 'regen')
-    const wid = welt.ctx.wetter?.id;
-    // Gedanken fürs heutige Wetter (wetter: 'regen') gehen vor; ohne: 'regen' blendet einen Gedanken an dem Tag aus
-    const passt = (g) => S.t >= g.von && S.t < g.bis && (!g.ohne || g.ohne !== wid);
-    const ged = ((p.gedanken || []).find(g => g.wetter === wid && passt(g)) || (p.gedanken || []).find(g => !g.wetter && passt(g)))?.text || '';
+    const ged = gedankeJetzt(p);
     const sig = f.id + '|' + st.taetigkeit + '|' + ged + '|' + (S.folge === f.id) + '|' + Math.floor(S.t);
     if (!neu && sig === infoSig) return;
     const ersteMal = !box.dataset.id || box.dataset.id !== f.id || neu;
@@ -249,12 +258,20 @@ function aktualisiereInfo(neu) {
         <div class="jetzt" id="info-jetzt"></div>
         <ul class="tags">${(p.charakter || []).map(x => `<li>${esc(x)}</li>`).join('')}</ul>
         <div class="aktionen"><button class="aktion" id="btn-folge">Verfolgen</button></div>
+        <div id="frage-platz"></div>
         <h3>Aussehen</h3><p>${esc(p.aussehen || '')}</p>
         <h3>Was ${esc(f.name.split(' ')[0])} so tut</h3><ul class="punkte">${(p.taetigkeiten || []).map(x => `<li>${esc(x)}</li>`).join('')}</ul>
         <h3>Geschichte</h3><p>${esc(p.lore || '')}</p>
         <h3>Tagesablauf</h3><ul class="ablauf" id="info-ablauf">${evs.map(e => `<li data-t="${e.t}" class="${e.begegnung ? 'beg' : ''}"><span class="z">${fmt(e.t)}</span><span>${esc(e.text)}</span></li>`).join('')}</ul>`;
       $('btn-folge').onclick = () => { S.folge = S.folge === f.id ? null : f.id; aktualisiereFolgeKnopf(); };
       box.querySelectorAll('#info-ablauf li').forEach(li => li.onclick = () => springe(+li.dataset.t));
+      sampleHolen().then(sample => {
+        if (!sample || frageGesperrt() || box.dataset.id !== f.id) return;
+        const platz = box.querySelector('#frage-platz');
+        if (!platz || platz.firstChild) return;
+        const lage = () => { const s2 = jetzt(c); return { uhr: $('uhrzeit').textContent, wetter: wetterJetzt(), taetigkeit: s2.taetigkeit, gedanke: gedankeJetzt(p), versteckt: s2.versteckt }; };
+        platz.append(frageBereich(sample, f, lage, (text) => zusatzBlasen.set(f.id, { text, bis: performance.now() + 8000 })));
+      });
     }
     const sp = figurSprite(figMitKleid(f, st.kleid), st.anim, st.at, 'SO');
     const bild = $('info-bild');

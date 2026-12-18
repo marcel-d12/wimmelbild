@@ -184,3 +184,15 @@ body.ohne-ui .kopf, body.ohne-ui .knoepfe, body.ohne-ui .fenster, body.ohne-ui .
   @keyframes such-rein { from { opacity: 0; } to { opacity: 1; } }
 }
 @media (prefers-reduced-motion: reduce) { .such-toast.zeigen, .such-liste li.frisch { animation: none; } .such-balken i { transition: none; } }
+
+/* Frag die Figur */
+.frage { margin: 12px 0 6px; padding: 10px 12px; border: 2px solid #e2d6b8; border-radius: 8px; background: #fffaf0; }
+.frage h3 { margin-top: 0; }
+.frage-verlauf { max-height: 240px; overflow: auto; }
+.frage-q { margin: 8px 0 2px; font-weight: 600; color: #4a3a70; }
+.frage-q::before { content: 'Du: '; color: #8a7aa8; }
+.frage-a { margin: 0 0 6px; padding: 6px 8px; background: var(--papier2); border-radius: 6px; }
+.frage-a.wartet { font-style: italic; opacity: .7; }
+.frage-a.fehler { color: #a03a30; }
+.frage-form { display: flex; gap: 6px; margin-top: 8px; }
+.frage-form input { flex: 1; min-width: 0; font: inherit; padding: 6px 8px; border: 2px solid #e2d6b8; border-radius: 6px; background: #fff; }

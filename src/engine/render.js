@@ -160,6 +160,9 @@ export class Renderer {
     for (const [id, c] of welt.comp.figuren) {
       const st = stateAt(c, welt.figurZeit(c, t, T));
       if (st.versteckt) continue;
+      // Antwort aus „Frag die Figur“ als Sprechblase (geht der Blase aus dem Drehbuch vor)
+      const zb = o.zusatzBlasen?.get(id);
+      if (zb && performance.now() < zb.bis) st.blase = { text: zb.text, art: 'sag', t0: (o.t ?? t) - 1, t1: (o.t ?? t) + 1 };
       // Nur zeichnen, was im Bild ist (die Welt ist groß, das Dorf liegt weit im Süden)
       const [vx, vy] = toScreen(st.x, st.y, 0);
       if (vx < view.x0 - 120 || vx > view.x1 + 120 || vy < view.y0 - 40 || vy > view.y1 + 200 + (st.hoehe || 0)) continue;
