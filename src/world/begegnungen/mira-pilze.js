@@ -14,12 +14,13 @@ export default {
   titel: 'Mira bringt Pilze',
   beschreibung: 'Mira kommt aus Lindmoor, tauscht einen Korb Steinpilze gegen ein Bündel Feuerholz und traut sich wieder nicht, Jorin zum Lindenfest einzuladen.',
   zeit: ['2:34', '3:16'],
-  ablauf: ({ nr }) => ({
+  // Am Regentag kommt Mira im Regencape, nimmt die Kapuze ab, als der Schauer vorbei ist, und schwärmt vom Regen.
+  ablauf: ({ nr, wetter }) => { const regen = wetter.id === 'regen', nebel = wetter.id === 'nebel'; return {
     mira: [
       { t: '2:08', versteckt: false, geh: [41, 46], taetigkeit: 'Kommt mit Pilzen vorbei' },
-      { t: '2:36', blick: 'jorin', tu: 'winken', dauer: 3, sag: 'Jorin! Rate mal, was am Pilzkreis wächst!', blase: 4 },
+      { t: '2:36', blick: 'jorin', tu: 'winken', dauer: 3, sag: regen ? 'Jorin! Nach so einem Regen! Rate mal, was am Pilzkreis wächst!' : 'Jorin! Rate mal, was am Pilzkreis wächst!', blase: 4, ...(regen ? { kleid: 'cape' } : {}) },
       { t: '2:39', blick: [40, 46] },
-      { t: '2:44', tu: 'reden', dauer: 6, sag: 'Steinpilze UND eine Krause Glucke. Das Myzel ist dieses Jahr in Feierlaune.', blase: 5.5 },
+      { t: '2:44', tu: 'reden', dauer: 6, sag: regen ? 'Steinpilze UND eine Krause Glucke. Der Regen hat das Myzel geweckt.' : nebel ? 'Steinpilze UND eine Krause Glucke. Im Nebel hätte ich sie fast übersehen.' : 'Steinpilze UND eine Krause Glucke. Das Myzel ist dieses Jahr in Feierlaune.', blase: 5.5 },
       { t: '2:50', tu: 'geben', dauer: 2, traegt: null },
       { t: '2:54', traegt: 'buendel' },
       { t: '2:58', tu: 'reden', dauer: 4, sag: `Das Netz sagt, heute war Nummer ${nr} dran?`, blase: 4 },
@@ -31,9 +32,9 @@ export default {
       { t: '2:39', blick: 'mira', tu: 'reden', dauer: 4, sag: 'Lass mich raten … Steinpilze?', blase: 3.5 },
       { t: '2:50', tu: 'geben', dauer: 2 },
       { t: '2:51', traegt: 'pilzkorb' },
-      { t: '2:52', tu: 'reden', dauer: 2, sag: 'Pilzpfanne heute Abend. Nimm Holz mit, trocken vom letzten Jahr.', blase: 4.5 },
+      { t: '2:52', tu: 'reden', dauer: 2, sag: regen ? 'Pilzpfanne heute Abend. Nimm Holz mit, trocken, es lag unterm Dach.' : 'Pilzpfanne heute Abend. Nimm Holz mit, trocken vom letzten Jahr.', blase: 4.5 },
       { t: '3:02', tu: 'reden', dauer: 4, sag: `Ja. Und heute Nachmittag steht Nummer ${nr + 4} an ihrer Stelle.`, blase: 4.5 },
       { t: '3:11', blick: 'S', tu: 'winken', dauer: 3 },
     ],
-  }),
+  }; },
 };

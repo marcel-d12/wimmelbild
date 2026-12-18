@@ -198,6 +198,19 @@ function liegenderStamm(g, P, x0, x1, gy, rad, R = F.rinde) {
 // ---------- Der Katalog ----------
 const WANDH = 56; // Wandhöhe in Pixeln: Menschen sind etwa 46 hoch
 
+// Messwerte einer Wetterstation, passend zum Wetter des Tages (Text fürs Info-Fenster)
+export function messwerte(W, wetter, t, uhr) {
+  if (!W) return '';
+  const tag = Math.max(0, Math.sin(Math.max(0, Math.min(1, (t - 20) / 430)) * Math.PI));
+  const temp = 11 + tag * 11 - W.regen * 4 - W.nebel * 3 - W.wolken * 3 - W.wind * 1.5;
+  const bft = Math.round(W.boe * 7.5);
+  const feuchte = Math.round(Math.min(99, 55 + W.nass * 22 + W.regen * 30 + W.nebel * 40 + W.wolken * 8 - tag * 15 * (1 - W.regen)));
+  const sicht = W.nebel > .05 ? Math.max(60, Math.round((1 - W.nebel) * 900 + 80)) + ' m' : W.regen > .1 ? Math.round(12 - W.regen * 8) + ' km' : '40 km';
+  const teile = [`${uhr}: ${temp.toFixed(1).replace('.', ',')} °C`, `Wind ${bft} Bft aus West${bft >= 4 ? ', Böen ' + Math.min(8, bft + 2) : ''}`, `Luftfeuchte ${feuchte} %`, `Sicht ${sicht}`];
+  if (W.regen > .05) teile.push(`Regen ${(W.regen * 9).toFixed(1).replace('.', ',')} mm/h`);
+  return `Misst gerade: ${teile.join(' · ')}. Vorhersage heute: ${wetter.vorhersage()}. Morgen: ${wetter.morgen().vorhersage()}.`;
+}
+
 export const ITEMS = {
 
   kiefer: {
@@ -855,8 +868,10 @@ export const ITEMS = {
   // ---------- Technik 2042 ----------
   wetterstation: {
     name: 'Wetterstation', kategorie: 'Technik 2042', beschreibung: 'Misst Wind, Regen, Bodenfeuchte und Pollen und meldet alles ans Wurzelnetz. Jedes Haus hat eine – zusammen sind sie das genaueste Wettermodell, das es je gab.',
-    groesse: [1, 1], hoch: 70, rand: 10, blockiert: true, bilder: { standard: 4 }, schatten: [8, 4],
+    groesse: [1, 1], hoch: 70, rand: 10, blockiert: true, bilder: { standard: 4 }, schatten: [8, 4], wind: true,
     licht: () => [{ gx: .5, gy: .5, z: 26, r: 10, farbe: '127,247,230', staerke: .5 }],
+    // Was die Station gerade misst (passt zum Wetter des Tages)
+    infoJetzt: (W, wetter, t, uhr) => messwerte(W, wetter, t, uhr),
     zeichne: (g, P, o) => {
       const [x, y] = P(.5, .5, 0);
       rect(g, x - 3, y - 2, 7, 3, F.stein[1]);
@@ -877,7 +892,7 @@ export const ITEMS = {
   },
   windrad: {
     name: 'Flüsterwindrad', kategorie: 'Technik 2042', beschreibung: 'Ein senkrechtes Windrad, so leise wie ein Blatt. Fledermäuse können es orten, Vögel umfliegen es. Lädt nachts den Erdspeicher.',
-    groesse: [1, 1], hoch: 100, rand: 14, blockiert: true, bilder: { standard: 6 }, schatten: [9, 4],
+    groesse: [1, 1], hoch: 100, rand: 14, blockiert: true, bilder: { standard: 6 }, schatten: [9, 4], wind: true,
     zeichne: (g, P, o) => {
       const [x, y] = P(.5, .5, 0);
       rect(g, x - 4, y - 3, 9, 4, F.stein[1]);
@@ -895,15 +910,70 @@ export const ITEMS = {
     },
   },
   regentank: {
-    name: 'Regenwassertank', kategorie: 'Technik 2042', beschreibung: '2.000 Liter vom Solardach, gefiltert durch Kohle und Moos. Die Anzeige leuchtet grün, solange genug für Mensch, Beet und Bienen da ist.',
+    name: 'Regenwassertank', kategorie: 'Technik 2042', beschreibung: '2.000 Liter vom Solardach, gefiltert durch Kohle und Moos. Die Anzeige leuchtet grün, solange genug für Mensch, Beet und Bienen da ist. Das Sichtglas an der Seite zeigt, wie voll er ist.',
     groesse: [1, 1], hoch: 46, rand: 6, blockiert: true, schatten: [13, 6],
+    zustaende: ['f1', 'f2', 'f3', 'f4', 'f5'], vorschau: 'f3',
+    // Füllstand folgt dem Regen des Tages (siehe src/world/wetter.js, Wert „tank“)
+    wetterZustand: (W) => 'f' + Math.max(1, Math.min(5, 1 + Math.round(W.tank * 4))),
+    info: { f1: 'Füllstand: fast leer. Zeit für Regen.', f2: 'Füllstand: etwa ein Drittel.', f3: 'Füllstand: halb voll.', f4: 'Füllstand: gut drei Viertel.', f5: 'Füllstand: voll. Der Überlauf geht in den Teich.' },
     zeichne: (g, P, o) => {
       baue(g, P, [{ zyl: [.5, .5, 0, .4, 34], farbe: F.tuerkis[2], oben: F.tuerkis[1] }, { zyl: [.5, .5, 34, .3, 3], farbe: F.tuerkis[1] }], 0, 1, 1);
       const [x, y] = P(.5, .5, 0);
       for (const z of [8, 18, 28]) for (let dx = -12; dx <= 12; dx++) px(g, x + dx, y - z + Math.round(Math.sqrt(Math.max(0, 1 - (dx / 13) ** 2)) * 6), F.tuerkis[0]);
-      rect(g, x - 9, y - 16, 2, 10, '#12202a'); rect(g, x - 9, y - 12, 2, 6, '#6cf08a');
+      // Sichtglas: Wasserstand in fünf Stufen
+      const n = +String(o.zustand || 'f3').slice(1) || 3, hoch = 3 + n * 4;
+      rect(g, x + 2, y - 30, 4, 24, '#12202a'); rect(g, x + 3, y - 7 - hoch, 2, hoch, '#5fc8f0'); px(g, x + 3, y - 7 - hoch, '#d8f6ff');
+      rect(g, x - 9, y - 16, 2, 10, '#12202a'); rect(g, x - 9, y - 6 - Math.min(10, 2 + n * 2), 2, Math.min(10, 2 + n * 2), n <= 1 ? '#f0a028' : '#6cf08a');
       line(g, x + 6, y - 36, x + 12, y - 44, F.stein[3]);
       rect(g, x + 9, y + 1, 3, 2, F.stein[3]);
+    },
+  },
+  vordach: {
+    name: 'Vordach', kategorie: 'Gebäude', versatz: -1.6,
+    beschreibung: 'Ein Schindeldach auf zwei Pfosten über der Haustür, mit Regenrinne zum Tank. Darunter die Bank, auf der Jorin bei Regen sitzt und so tut, als würde er nicht auf den Regen warten.',
+    groesse: [4, 1], hoch: 56, rand: 6, blockiert: false,
+    zeichne: (g, P, o) => {
+      baue(g, P, [
+        { box: [.06, .84, 0, .1, .1, 44], farbe: F.holz[2], muster: 'stamm' }, { box: [3.84, .84, 0, .1, .1, 44], farbe: F.holz[2], muster: 'stamm' },
+        { box: [.02, .8, 42, 3.96, .14, 3], farbe: F.holz[1] },
+        { flaeche: [[-.08, -.02, 52], [4.08, -.02, 52], [4.08, 1.08, 44], [-.08, 1.08, 44]], farbe: F.holz[2], ebene: 9 },
+        { flaeche: [[-.08, 1.08, 44], [4.08, 1.08, 44], [4.08, 1.08, 42], [-.08, 1.08, 42]], farbe: F.holz[0], ebene: 9.5 },
+        { linie: [[-.08, 1.1, 42], [4.08, 1.1, 42]], farbe: F.stein[3], ebene: 9.6 },
+      ], 0, 4, 1);
+      // Schindelreihen
+      for (let r = 1; r < 4; r++) {
+        const gy = r * .27, z = 52 - r * 2.2;
+        for (let i = 0; i < 26; i++) { const [x, y] = P(-.04 + i * .16, gy, z); px(g, Math.round(x), Math.round(y), F.holz[1]); if (i % 2) px(g, Math.round(x) + 1, Math.round(y), F.holz[3]); }
+      }
+      const [rx, ry] = P(4.08, 1.1, 42); rect(g, rx - 1, ry, 2, 6, F.stein[3]);
+    },
+  },
+  waescheleine: {
+    name: 'Wäscheleine', kategorie: 'Möbel', vorschau: 'voll',
+    beschreibung: 'Zwei Pfosten, ein Hanfseil, zwölf Holzklammern. Jorin wäscht, wenn das Netz Wind ansagt: „Windtag ist Waschtag.“ In zwei Stunden ist alles trocken, ganz ohne Trockner.',
+    groesse: [3, 1], hoch: 44, rand: 10, blockiert: false, zustaende: ['leer', 'voll', 'voll-wind'], bilder: { voll: 4, 'voll-wind': 4 }, schatten: [24, 5],
+    // Bei Böen flattert die Wäsche waagerecht
+    wetterZustand: (W, wetter, z) => z === 'voll' && W.boe > .45 ? 'voll-wind' : z,
+    zeichne: (g, P, o) => {
+      baue(g, P, [{ box: [.05, .45, 0, .1, .1, 34], farbe: F.holz[2], muster: 'stamm' }, { box: [2.85, .45, 0, .1, .1, 34], farbe: F.holz[2], muster: 'stamm' }], 0, 3, 1);
+      const seil = (u) => { const [x, y] = P(.1 + u * 2.8, .5, 33); return [x, y + Math.sin(u * Math.PI) * 3]; };
+      for (let i = 0; i < 40; i++) { const [x, y] = seil(i / 40); px(g, Math.round(x), Math.round(y), F.holzHell[1]); }
+      if (o.zustand === 'leer') return;
+      const wind = o.zustand === 'voll-wind', f = o.frame || 0;
+      // Wäschestücke: [Position auf dem Seil, Breite, Länge, Farbe, Farbe2]
+      const stuecke = [[.12, 7, 10, '#c8383c', '#22202c'], [.32, 6, 8, '#f2f0f5', '#cfd3e0'], [.48, 3, 5, '#e0a128', '#b87a18'], [.58, 3, 5, '#3f8f3e', '#2a6a2a'], [.74, 8, 12, '#1f7d7d', '#155a5a'], [.9, 5, 7, '#efe2c0', '#c9b48a']];
+      stuecke.forEach(([u, b, l, c1, c2], i) => {
+        const [x0, y0] = seil(u), x = Math.round(x0), y = Math.round(y0);
+        px(g, x, y - 1, F.holzHell[3]); px(g, x + b - 1, y - 1, F.holzHell[3]);
+        // Flattern: vier Phasen; bei Wind wehen die Stücke fast waagerecht nach rechts
+        const ph = (f + i) % 4;
+        for (let k = 0; k < l; k++) {
+          const q = k / l;
+          const dx = wind ? Math.round(q * l * .9 + [0, 1, 2, 1][ph] * q * 2) : Math.round([0, .6, 1, .6][ph] * q * 2);
+          const dy = wind ? Math.round(k * .35 + [0, -1, 0, 1][(ph + k) % 4] * q) : k;
+          for (let j = 0; j < b; j++) px(g, x + j + dx, y + dy + (wind ? Math.round(j * .1) : 0), (j === b - 1 || k === l - 1) ? c2 : c1);
+        }
+      });
     },
   },
   lastenrad: {

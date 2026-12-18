@@ -32,12 +32,24 @@ export default {
       { von: 175, bis: 280, text: 'Zzz … nur kurz die Augen zu … zzz.' },
       { von: 280, bis: 340, text: 'Grün oder rot, Hauptsache, die Flügel drehen sich.' },
       { von: 340, bis: 470, text: 'Lindmoor-Funk. Die Wetteransage ist von mir. Von wem sonst.' },
-      { von: 470, bis: 600, text: 'Zzz … Morgen Regen … ab elf … zzz.' },
+      { von: 70, bis: 118, wetter: 'regen', text: 'Acht Uhr achtundzwanzig. Auf die Minute. Das Modell und ich.' },
+      { von: 175, bis: 280, wetter: 'regen', text: 'Sessel statt Bank. Die Bank ist nass, ich bin alt.' },
+      { von: 340, bis: 470, wetter: 'regen', text: 'Neunzehn Liter auf den Quadratmeter. Ins Heft damit.' },
+      { von: 0, bis: 75, wetter: 'nebel', text: 'Nebel. Hundert Prozent Luftfeuchte. Um 10:22 ist er weg. Steht so im Modell.' },
+      { von: 175, bis: 280, wetter: 'wind', text: 'Sieben Beaufort in Böen. Die Mütze bleibt auf. Ich auch.' },
+      { von: 470, bis: 600, text: 'Zzz … Kumulus … Stratus … zzz.' },
     ],
   },
   tempo: 1.1,
   start: { pos: [61, 97], hoehe: 9, tu: 'bettschlaf', blick: 'S', taetigkeit: 'Schläft' },
-  tagesablauf: [
+  tagesablauf: ({ wetter }) => {
+    const regen = wetter.id === 'regen', nebel = wetter.id === 'nebel', wind = wetter.id === 'wind';
+    const morgen = wetter.morgen().vorhersage();
+    const ablesen = regen ? `Druck fällt, Feuchte 94. Regen um ${wetter.uhr('1:30')}, genau wie das Modell. Ins Heft damit.`
+      : nebel ? `Sicht achtzig Meter. Nebel bis ${wetter.uhr('2:30')}. Ins Heft damit.`
+      : wind ? 'Westwind, sechs Beaufort, Böen sieben. Das Windrad freut sich. Ins Heft damit.'
+      : 'Vierzehn Grad, Wind Südwest, zwei Beaufort. Ins Heft damit.';
+    return [
     { t: '0:20', hoehe: 0, geh: [61, 98], taetigkeit: 'Steht auf', welt: [{ item: 'bett-bernd', zustand: 'leer' }, { item: 'bernd', zustand: 'licht' }] },
     { t: '0:22', blick: 'S', tu: 'strecken', dauer: 4 },
     { t: '0:27', geh: [62, 101], taetigkeit: 'Macht Kaffee am Ofen' },
@@ -46,30 +58,51 @@ export default {
     { t: '0:40', blick: 'O', tu: 'essen', hoehe: 7, taetigkeit: 'Kaffee und Brot' },
     { t: '0:46', hoehe: 0, geh: [67, 111], taetigkeit: 'Liest die Wetterstation ab', welt: { item: 'bernd', zustand: 'dunkel' } },
     { t: '0:59', blick: [68, 112], tu: 'pruefen', dauer: 5 },
-    { t: '1:04', tu: 'lesen', dauer: 4, denk: 'Vierzehn Grad, Wind Südwest, zwei Beaufort. Ins Heft damit.', blase: 4 },
+    { t: '1:04', tu: 'lesen', dauer: 4, denk: ablesen, blase: 4.5 },
     { t: '1:08', geh: [54, 116], taetigkeit: 'Holt die Eier aus dem Hühnermobil' },
     { t: '1:22', blick: [53, 117], tu: 'sammeln', dauer: 6 },
-    { t: '1:28', traegt: 'eier', geh: [47, 102], taetigkeit: 'Verkauft Eier und Honig' },
-    { t: '1:45', blick: 'S', tu: 'geben', dauer: 2, traegt: null },
-    { t: '1:48', tu: 'stehen', sag: 'Eier! Frisch! Paula hat heute nur eins gelegt, die ist unbezahlbar.', blase: 4 },
+    { t: '1:28', traegt: 'eier', geh: [47, 102], taetigkeit: regen ? 'Verkauft Eier und Honig (unter der Plane)' : 'Verkauft Eier und Honig', ...(regen ? { schirm: 'nacht' } : {}) },
+    ...(regen ? [{ t: '1:36', sag: 'Acht Uhr achtundzwanzig. Hab ich gestern schon gesagt.', blase: 3.5 }] : []),
+    { t: '1:45', blick: 'S', tu: 'geben', dauer: 2, traegt: null, ...(regen ? { schirm: null } : {}) },
+    { t: '1:48', tu: 'stehen', sag: regen ? 'Eier! Trocken unter der Plane! Paula hat heute nur eins gelegt, bei Regen legt sie nicht gern.' : wind ? 'Eier! Frisch! Und festhalten, sonst fliegt der Karton.' : 'Eier! Frisch! Paula hat heute nur eins gelegt, die ist unbezahlbar.', blase: 4 },
     // 2:00 – 2:26: Begegnung „Bernds Radio“
     { t: '2:36', blick: 'S', tu: 'stehen', taetigkeit: 'Verkauft Eier, das Radio läuft' },
     { t: '2:44', geh: [62, 101], taetigkeit: 'Bringt das Radio nach Hause' },
     { t: '3:00', blick: 'N', tu: 'geben', dauer: 2, traegt: null },
-    { t: '3:03', geh: [41, 108], taetigkeit: 'Mittagsschlaf auf der Bank „Ruhe bitte“' },
-    { t: '3:27', blick: 'O', tu: 'sitzen', hoehe: 7 },
-    { t: '3:31', tu: 'schlafen', hoehe: 7, taetigkeit: 'Mittagsschlaf auf der Bank „Ruhe bitte“' },
-    // 4:40 – 5:40: Begegnung „Der Dorfrat tagt unter der Linde“
+    ...(regen ? [
+      // Die Bank ist nass: Mittagsschlaf im Sessel, dann mit Schirm zum Dorfrat ins Lindenhaus
+      { t: '3:03', geh: [64, 100], taetigkeit: 'Mittagsschlaf im Sessel (die Bank ist nass)' },
+      { t: '3:09', blick: 'S', tu: 'sitzen', hoehe: 7 },
+      { t: '3:12', tu: 'schlafen', hoehe: 7 },
+      { t: '3:58', hoehe: 0, tu: 'strecken', dauer: 3, sag: 'Gleich Regen. 14:00. Schirm, Bernd.', blase: 3 },
+      { t: '4:01', geh: [32, 110], schirm: 'nacht', taetigkeit: 'Mit Schirm zum Dorfrat ins Lindenhaus' },
+      { t: '4:39', blick: 'N', tu: 'sitzen', hoehe: 7, schirm: null },
+    ] : [
+      { t: '3:03', geh: [41, 108], taetigkeit: 'Mittagsschlaf auf der Bank „Ruhe bitte“' },
+      { t: '3:27', blick: 'O', tu: 'sitzen', hoehe: 7 },
+      { t: '3:31', tu: 'schlafen', hoehe: 7, taetigkeit: 'Mittagsschlaf auf der Bank „Ruhe bitte“' },
+    ]),
+    // 4:40 – 5:40: Begegnung „Der Dorfrat tagt unter der Linde“ (bei Regen im Lindenhaus)
     { t: '5:41', hoehe: 0, geh: [62, 101], taetigkeit: 'Holt das Radio' },
-    { t: '6:06', blick: 'N', tu: 'sammeln', dauer: 2 },
-    { t: '6:08', traegt: 'radio', geh: [41, 107], taetigkeit: 'Hört den Lindmoor-Funk auf der Bank' },
-    { t: '6:35', blick: 'O', tu: 'sitzen', hoehe: 7 },
-    { t: '6:50', denk: '„… und morgen ab elf Regen.“ Hab ich gesagt. Hab ich gestern gesagt.', blase: 4.5 },
-    { t: '7:20', hoehe: 0, geh: [62, 101], taetigkeit: 'Geht nach Hause', welt: { t: '7:42', item: 'bernd', zustand: 'licht' } },
+    { t: regen ? '6:13' : '6:06', blick: 'N', tu: 'sammeln', dauer: 2 },
+    ...(regen ? [
+      // Um 18:24 kommt der nächste Schauer: Radio im Sessel
+      { t: '6:15', traegt: 'radio', geh: [64, 100], taetigkeit: 'Hört den Lindmoor-Funk im Sessel', welt: { item: 'bernd', zustand: 'licht' } },
+      { t: '6:20', blick: 'S', tu: 'sitzen', hoehe: 7 },
+      { t: '6:30', denk: 'Da. 18:24. Und keiner ruft an und sagt: Bernd, du hattest recht.', blase: 4.5 },
+      { t: '6:50', denk: `„Morgen: ${morgen}.“ Die Ansage ist von mir. Von wem sonst.`, blase: 5 },
+      { t: '7:20', hoehe: 0, geh: [62, 101], taetigkeit: 'Stellt das Radio weg' },
+    ] : [
+      { t: '6:08', traegt: 'radio', geh: [41, 107], taetigkeit: 'Hört den Lindmoor-Funk auf der Bank' },
+      { t: '6:35', blick: 'O', tu: 'sitzen', hoehe: 7 },
+      { t: '6:50', denk: `„… und morgen: ${morgen}.“ Hab ich gesagt. Hab ich gestern gesagt.`, blase: 5 },
+      { t: '7:20', hoehe: 0, geh: [62, 101], taetigkeit: 'Geht nach Hause', welt: { t: '7:42', item: 'bernd', zustand: 'licht' } },
+    ]),
     { t: '7:46', blick: 'N', tu: 'geben', dauer: 2, traegt: null },
     { t: '7:49', geh: [61, 98] },
     { t: '7:55', geh: [61, 97] },
     { t: '7:57', hoehe: 9, blick: 'S', tu: 'liegen', taetigkeit: 'Liest noch im Wetterheft', welt: { item: 'bett-bernd', zustand: 'belegt' } },
     { t: '8:05', tu: 'bettschlaf', taetigkeit: 'Schläft' },
-  ],
+    ];
+  },
 };

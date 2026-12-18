@@ -17,6 +17,8 @@ export function baueWelt(def) {
   const N = def.varianten || 1;
   const varianten = new Map();
   welt.durchlauf = -1;
+  // Wetter des heutigen Tags (aus ctx.wetter): welt.wetterBei(t) -> { regen, nebel, wind, nass, ... }
+  welt.wetterBei = (t) => welt.ctx?.wetter ? welt.ctx.wetter.bei(t) : null;
   welt.setzeDurchlauf = (k) => {
     if (k === welt.durchlauf) return;
     welt.durchlauf = k;
@@ -29,9 +31,17 @@ export function baueWelt(def) {
     welt.ctx = { ...va.ctx, k }; welt.comp = va.comp; welt.startZ = va.start;
   };
   welt.setzeDurchlauf(0);
-  welt.zustand = (inst, t) => itemStateAt(welt.comp, inst.id, t, welt.startZ[inst.id] ?? inst.start);
+  // Items mit wetterZustand (Regentank, Wetterstation, Dorfanzeige) richten sich nach dem Wetter
+  welt.zustand = (inst, t) => inst.def.wetterZustand && welt.ctx?.wetter
+    ? inst.def.wetterZustand(welt.wetterBei(t), welt.ctx.wetter, itemStateAt(welt.comp, inst.id, t, welt.startZ[inst.id] ?? inst.start))
+    : itemStateAt(welt.comp, inst.id, t, welt.startZ[inst.id] ?? inst.start);
   // Figuren mit eigener Loop-Länge laufen unabhängig vom Tag (wie bei floor796)
-  welt.figurZeit = (c, t, T) => c.fig.loop ? T : t;
+  welt.figurZeit = (c, t, T) => c.loop !== welt.loop ? T : t;
+  // Bodenart je Kachel (für Regentropfen: Spritzer, Ringe auf Wasser)
+  welt.bodenArt = new Uint8Array(W * H);
+  const ARTCODE = { wasser: 1, weg: 2, pflaster: 3, acker: 4, dielen: 5, wald: 6, lichtung: 7, gras: 8 };
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) welt.bodenArt[y * W + x] = ARTCODE[def.boden(x, y)] || 8;
+  welt.artBei = (gx, gy) => (gx < 0 || gy < 0 || gx >= W || gy >= H) ? 0 : welt.bodenArt[Math.floor(gy) * W + Math.floor(gx)];
   welt.inHaus = (gx, gy) => welt.haeuser.find(h => gx >= h.pos[0] && gy >= h.pos[1] && gx < h.pos[0] + h.groesse[0] && gy < h.pos[1] + h.groesse[1]) || null;
   return welt;
 }
@@ -99,6 +109,8 @@ function baueBoden(def, items) {
   const sand = rgb('#d8c48a'), sandD = rgb('#a89060');
   const Pf = ['#5a5448', '#8a8274', '#a49c8a', '#bcb39e', '#d4cbb4'].map(rgb);
   const wasserPixel = [];
+  // Bodenart je Pixel, für den nassen Boden bei Regen (siehe baueNass)
+  const art = new Uint8Array(cv.w * cv.h);
   for (let py = 0; py < cv.h; py++) for (let pxl = 0; pxl < cv.w; pxl++) {
     const sx = pxl + minX + .5, sy = py + minY + .5;
     const [gx, gy] = toGrid(sx, sy);
@@ -157,6 +169,7 @@ function baueBoden(def, items) {
     }
     const i = (py * cv.w + pxl) * 4;
     d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2]; d[i + 3] = 255;
+    art[py * cv.w + pxl] = t0 === 'wasser' || tj === 'wasser' ? 1 : tj === 'weg' ? 2 : (tj === 'pflaster' || (t0 === 'pflaster' && tj !== 'weg')) ? 3 : tj === 'acker' ? 4 : t0 === 'dielen' ? 5 : tj === 'wald' ? 6 : 8;
   }
   g.putImageData(img, 0, 0);
   // Schlagschatten aller festen Items: Licht kommt von links oben. Überlappende
@@ -187,5 +200,57 @@ function baueBoden(def, items) {
     if (r() < .15) { line(g, x, y, x + (r() - .5) * 4, y + 3 + r() * 4, F.rinde[2]); }
   }
   // Wasser im Teich: Stellen die von der Klippe abgeschnitten werden gibt es nicht
-  return { c: cv.c, x: minX, y: minY, wasser: wasserPixel };
+  return { c: cv.c, x: minX, y: minY, wasser: wasserPixel, art };
+}
+
+// ---------- Nasser Boden (Regen) ----------
+// Eine zweite Fassung des Bodenbilds: dunkler, satter, mit Pfützen auf Wegen, Pflaster und in den
+// Ackerfurchen. Der Renderer blendet sie je nach Nässe über den trockenen Boden. Gebaut wird sie
+// stückweise im Hintergrund (ein paar Zeilen pro Aufruf), damit nichts ruckelt.
+export function baueNass(B) {
+  if (B.nass) return B.nass;
+  const w = B.c.width, h = B.c.height;
+  const cv = canvas(w, h);
+  const src = B.c.getContext('2d').getImageData(0, 0, w, h);
+  const out = cv.g.createImageData(w, h);
+  const n1 = noise2(91), n2 = noise2(57);
+  const pfuetzen = [];
+  let zeile = 0;
+  const nass = { c: cv.c, fertig: false, pfuetzen };
+  nass.weiter = (zeilen = 90) => {
+    if (nass.fertig) return true;
+    const ende = Math.min(h, zeile + zeilen);
+    const s = src.data, d = out.data, A = B.art;
+    for (let py = zeile; py < ende; py++) for (let x = 0; x < w; x++) {
+      const i = py * w + x, k = i * 4, a = A[i];
+      let r = s[k], g = s[k + 1], b = s[k + 2];
+      d[k + 3] = s[k + 3];
+      if (!s[k + 3] || a === 1 || a === 5) { d[k] = r; d[k + 1] = g; d[k + 2] = b; continue; }
+      const [gx, gy] = toGrid(x + B.x + .5, py + B.y + .5);
+      const nz = n1(gx * 1.6, gy * 1.6), fein = n2(gx * 5, gy * 5);
+      let pf = false;
+      if (a === 2) pf = nz + fein * .25 > .86;                                // Kiesweg: Pfützen in den Senken
+      else if (a === 3) pf = nz + fein * .2 > .9;                              // Pflaster: ein paar Pfützen
+      else if (a === 4) pf = (gy * 2.5) % 1 < .4 && nz > .5;                   // Acker: Wasser in den Furchen
+      else if (a === 8) pf = nz + fein * .2 > 1.06;                            // Wiese: selten
+      if (pf) {
+        // Pfütze spiegelt den grauen Himmel, mit einem hellen Rand oben
+        const rand = A[i - w] !== undefined && (() => { const [ux, uy] = toGrid(x + B.x + .5, py - 1 + B.y + .5); return n1(ux * 1.6, uy * 1.6) + n2(ux * 5, uy * 5) * (a === 4 ? 0 : .25) <= (a === 2 ? .86 : a === 3 ? .9 : a === 4 ? .5 : 1.06); })();
+        const hell = rand ? 1 : (bayer(x, py) > .82 ? .6 : 0);
+        d[k] = 84 + hell * 70 + fein * 12; d[k + 1] = 98 + hell * 70 + fein * 12; d[k + 2] = 120 + hell * 62 + fein * 10;
+        if ((x + py) % 7 === 0) pfuetzen.push(x, py);
+        continue;
+      }
+      if (a === 3 && r < 100) { d[k] = 62; d[k + 1] = 66; d[k + 2] = 78; continue; } // Fugen voll Wasser
+      // nass: dunkler und ein wenig kühler, Gras satter
+      const f = a === 6 ? .8 : a === 8 || a === 7 ? .8 : .7;
+      d[k] = r * f * .95; d[k + 1] = g * f * (a >= 6 ? 1.02 : .97); d[k + 2] = Math.min(255, b * f * 1.08 + 6);
+    }
+    cv.g.putImageData(out, 0, 0, 0, zeile, w, ende - zeile);
+    zeile = ende;
+    if (zeile >= h) { nass.fertig = true; }
+    return nass.fertig;
+  };
+  B.nass = nass;
+  return nass;
 }

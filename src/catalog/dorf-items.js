@@ -304,6 +304,9 @@ export const DORF_ITEMS = {
     name: 'Tauschstand', kategorie: 'Dorf', varianten: 3,
     beschreibung: 'Der Lindmoorer Tauschmarkt, jeden Tag ab acht. Bezahlt wird in Lindmoor-Talern, in Dorfstunden oder gar nicht. Was übrig bleibt, geht abends in den Gemeinschaftskühlschrank.',
     groesse: [2, 1], hoch: 46, rand: 8, blockiert: true, drehbar: true, schatten: [20, 7],
+    // Bei Regen spannt Hanne durchsichtige Planen vor und neben die Stände
+    zustaende: ['offen', 'plane'],
+    info: { plane: 'Heute mit Regenplanen: durchsichtig, aus alten Gewächshausfolien, mit Druckknöpfen an der Markise.' },
     zeichne: (g, P, o) => {
       const markise = [['#e2762e', '#f6e9c8'], ['#2fb3b0', '#f6e9c8'], ['#7448a8', '#f0cf3a']][o.variante];
       const t = [
@@ -332,6 +335,13 @@ export const DORF_ITEMS = {
         const x0 = -.05 + i * 2.1 / 8, x1 = x0 + 2.1 / 8;
         t.push({ flaeche: [[x0, -.05, 40], [x1, -.05, 40], [x1, 1.1, 31], [x0, 1.1, 31]], farbe: markise[i % 2], ebene: 9 });
       }
+      if (o.zustand === 'plane') {
+        const folie = 'rgba(214,236,246,0.5)';
+        t.push({ flaeche: [[-.06, 1.12, 31], [2.06, 1.12, 31], [2.06, 1.12, 13], [-.06, 1.12, 13]], farbe: folie, ebene: 10 });
+        t.push({ flaeche: [[2.08, -.05, 40], [2.08, 1.1, 31], [2.08, 1.1, 10], [2.08, -.05, 10]], farbe: folie, ebene: 10.1 });
+        t.push({ flaeche: [[-.08, -.05, 40], [-.08, 1.1, 31], [-.08, 1.1, 10], [-.08, -.05, 10]], farbe: folie, ebene: 1 });
+        for (const gx of [.4, 1, 1.6]) t.push({ linie: [[gx, 1.13, 30], [gx, 1.13, 14]], farbe: 'rgba(255,255,255,0.75)', ebene: 10.2 });
+      }
       baue(g, P, t, o.r, 2, 1);
       // Volant an der Markise und Kreidetafel
       for (let i = 0; i < 8; i++) {
@@ -347,6 +357,16 @@ export const DORF_ITEMS = {
     beschreibung: 'E-Papier, braucht nur Strom, wenn sich etwas ändert. Zeigt, was Lindmoor heute erzeugt und verbraucht hat, den Füllstand des Quartierspeichers, den Saftfluss der Linde und die Tage bis zum Lindenfest. Aufgestellt 2036, programmiert von der Dorfschule.',
     groesse: [1, 1], hoch: 44, rand: 6, blockiert: true, bilder: { standard: 4 }, schatten: [8, 4],
     licht: () => [{ gx: .5, gy: .5, z: 26, r: 12, farbe: '220,255,240', staerke: .4 }],
+    // Rechts oben ein Wettersymbol fürs Wetter, das gerade ist (Sonne, Regen, Nebel, Wind)
+    zustaende: ['sonne', 'regen', 'nebel', 'wind'],
+    wetterZustand: (W) => W.regen > .15 ? 'regen' : W.nebel > .3 ? 'nebel' : W.wind > .5 ? 'wind' : 'sonne',
+    infoJetzt: (W, wetter, t, uhr) => {
+      if (!W) return '';
+      const jetzt = W.regen > .15 ? 'Regen' : W.nebel > .3 ? 'Nebel' : W.wind > .5 ? 'windig' : W.wolken > .4 ? 'bewölkt' : 'sonnig';
+      // Tagesprognose wie in Ines' Energiebilanz am Abend (dorf-ines.js)
+      const [sonne, wind] = { sonne: [412, 96], regen: [61, 240], nebel: [330, 96], wind: [380, 690] }[wetter.id] || [412, 96];
+      return `Anzeige um ${uhr}: Wetter ${jetzt}. Vorhersage: ${wetter.vorhersage()}. Heute erwartet: ${sonne} kWh Sonne, ${wind} kWh Wind. Lindenfest: noch 19 Tage.`;
+    },
     zeichne: (g, P, o) => {
       baue(g, P, [
         { box: [.3, .35, 0, .4, .3, 4], farbe: F.stein[2] },
@@ -359,6 +379,12 @@ export const DORF_ITEMS = {
       const balken = [[.22, 33, 6 + o.frame % 2, '#f0a028'], [.22, 30, 3, '#2fb3b0'], [.22, 27, 4 + (o.frame > 1 ? 1 : 0), '#3f8f3e']];
       for (const [gx, z, n, c] of balken) for (let i = 0; i < n; i++) { const [x, y] = P(gx + i * .07, .6, z); px(g, x, y, c); px(g, x, y - 1, c); }
       const [x, y] = P(.75, .6, 25); px(g, x, y, '#c43f3a'); px(g, x + 1, y, '#c43f3a'); px(g, x, y - 1, '#c43f3a');
+      // Wettersymbol
+      const [wx, wy] = P(.72, .6, 34), f = o.frame || 0;
+      if (o.zustand === 'regen') { rect(g, wx - 2, wy, 5, 2, '#7a7d8c'); rect(g, wx - 1, wy - 1, 3, 1, '#7a7d8c'); px(g, wx - 1, wy + 3 + (f % 2), '#2f86d0'); px(g, wx + 1, wy + 3 + ((f + 1) % 2), '#2f86d0'); }
+      else if (o.zustand === 'nebel') { for (let i = 0; i < 3; i++) rect(g, wx - 2 + ((i + f) % 2), wy + i * 2, 4, 1, '#9da3b8'); }
+      else if (o.zustand === 'wind') { for (let i = 0; i < 3; i++) { rect(g, wx - 2, wy + i * 2, 3 + (i === 1 ? 1 : 0), 1, '#2fb3b0'); px(g, wx + 1 + (i === 1 ? 1 : 0), wy + i * 2 - 1 + ((f + i) % 2), '#2fb3b0'); } }
+      else { rect(g, wx - 1, wy, 3, 3, '#f0a028'); for (const [dx, dy] of [[-2, 1], [2, 1], [0, -1], [0, 3]]) px(g, wx + dx, wy + dy, f % 2 ? '#f0cf3a' : '#f0a028'); }
     },
   },
 
@@ -432,7 +458,7 @@ export const DORF_ITEMS = {
   kleinwindrad: {
     name: 'Kleinwindrad', kategorie: 'Technik 2042',
     beschreibung: 'Eins von drei Windrädern der Energiegenossenschaft Lindmoor, je 10 kW, 2034 aufgestellt. Die Flügel sind aus Hanffaser und Bio-Harz und lassen sich nach 25 Jahren kompostieren. Bei Fledermausflug (Radar am Mast) bremst es von allein. Über die Farbe der neuen Flügel streitet das Dorf seit drei Wochen im Lindmoor-Funk.',
-    groesse: [1, 1], hoch: 112, rand: 24, blockiert: true, bilder: { standard: 8 }, schatten: [10, 4],
+    groesse: [1, 1], hoch: 112, rand: 24, blockiert: true, bilder: { standard: 8 }, schatten: [10, 4], wind: true,
     zeichne: (g, P, o) => {
       const [x, y] = P(.5, .5, 0);
       rect(g, x - 4, y - 3, 9, 4, F.stein[1]); rect(g, x - 3, y - 4, 7, 1, F.stein[2]);

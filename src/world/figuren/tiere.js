@@ -9,15 +9,26 @@ export const eila = {
     ...reh, typ: 'Ricke (Reh), Mutter', alter: '6 Jahre',
     aussehen: 'Rotbraunes Sommerfell, ein heller Fleck am Hals, sehr große Ohren.',
     lore: 'Eila kennt den Wildwechsel länger als Jorin die Hütte. Seit die Wildbrücken über die alte Autobahn gebaut wurden, wandert ihre Familie bis zum Fluss. Abends kommt sie zum Teich, wenn Jorin spielt. Das Wurzelnetz meldet ihr Kommen immer drei Minuten vorher – Moos sagt Jorin dann Bescheid, damit er leiser spielt.',
-    gedanken: [{ von: 0, bis: 600, text: 'Ruhig. Wasser. Der Mann mit dem Pfeifding ist harmlos.' }],
+    gedanken: [
+      { von: 80, bis: 150, wetter: 'regen', text: 'Regen. Unter die Fichten. Das Kleine auch.' },
+      { von: 0, bis: 150, wetter: 'nebel', text: 'Nebel. Nebel ist gut. Nebel versteckt.' },
+      { von: 0, bis: 600, text: 'Ruhig. Wasser. Der Mann mit dem Pfeifding ist harmlos.' },
+    ],
   },
   tempo: 1.3,
   start: { pos: [10, 34], versteckt: true, blick: 'O' },
-  tagesablauf: [
-    { t: '0:40', versteckt: false, geh: [22, 35], taetigkeit: 'Äst auf der Rehwiese' },
-    { t: '0:52', blick: 'SO', tu: 'grasen' },
-    { t: '1:44', tu: 'stehen', blick: 'O', denk: 'Axt. Weit weg. Gut.', blase: 3 },
-    { t: '1:50', tu: 'grasen' },
+  // Regen: Unterstand unter den Fichten am Wiesenrand. Nebel: wagt sich näher an die Hütte.
+  tagesablauf: ({ wetter }) => [
+    { t: '0:40', versteckt: false, geh: wetter.id === 'nebel' ? [25, 38] : [22, 35], taetigkeit: wetter.id === 'nebel' ? 'Äst im Nebel nah an der Hütte' : 'Äst auf der Rehwiese' },
+    { t: wetter.id === 'nebel' ? '0:56' : '0:52', blick: 'SO', tu: 'grasen' },
+    ...(wetter.id === 'regen' ? [
+      { t: '1:32', geh: [15, 34], taetigkeit: 'Stellt sich unter den Fichten unter (Regen)' },
+      { t: '1:42', blick: 'O', tu: 'stehen', denk: 'Regen. Unter die Fichten. Das Kleine auch.', blase: 3 },
+      { t: '2:00', tu: 'grasen' },
+    ] : [
+      { t: '1:44', tu: 'stehen', blick: 'O', denk: wetter.id === 'nebel' ? 'Axt. Wo? Nebel verschluckt alles.' : 'Axt. Weit weg. Gut.', blase: 3 },
+      { t: '1:50', tu: 'grasen' },
+    ]),
     { t: '2:30', geh: [10, 34], taetigkeit: 'Zurück ins Dickicht' },
     { t: '2:42', versteckt: true },
     { t: '6:50', versteckt: false, geh: [22, 42], taetigkeit: 'Kommt zum Teich' },
@@ -32,17 +43,27 @@ export const tau = {
     ...reh, typ: 'Kitz (Reh)', alter: '3 Monate',
     aussehen: 'Klein, gepunktet, Beine viel zu lang für den Rest.',
     lore: 'Tau ist in diesem Frühjahr geboren, im Farn hinter dem Teich. Moos hat die Geburt als Erste bemerkt und dem Netz einen ganzen Tag lang keine anderen Nachrichten geschickt.',
-    gedanken: [{ von: 0, bis: 600, text: 'Was ist das? Und das? Und DAS?' }],
+    gedanken: [
+      { von: 80, bis: 150, wetter: 'regen', text: 'Wasser von OBEN? Warum von oben?' },
+      { von: 0, bis: 150, wetter: 'nebel', text: 'Wo ist die Wiese hin? Und Mama? Ah. Da.' },
+      { von: 0, bis: 600, text: 'Was ist das? Und das? Und DAS?' },
+    ],
   },
   tempo: 1.3,
   start: { pos: [10, 35], versteckt: true, blick: 'O' },
-  tagesablauf: [
-    { t: '0:42', versteckt: false, geh: [24, 36], taetigkeit: 'Folgt Mama auf die Wiese' },
-    { t: '0:56', blick: 'SW', tu: 'grasen' },
+  tagesablauf: ({ wetter }) => [
+    { t: '0:42', versteckt: false, geh: wetter.id === 'nebel' ? [26, 39] : [24, 36], taetigkeit: 'Folgt Mama auf die Wiese' },
+    { t: wetter.id === 'nebel' ? '1:00' : '0:56', blick: 'SW', tu: 'grasen' },
     { t: '1:20', geh: [26, 37], taetigkeit: 'Beschnuppert den Pilzsensor' },
     { t: '1:23', blick: [27, 37], tu: 'grasen', denk: 'Es blinkt. Warum blinkt es?', blase: 3.5 },
-    { t: '1:50', geh: [23, 36] },
-    { t: '1:54', tu: 'grasen' },
+    ...(wetter.id === 'regen' ? [
+      { t: '1:33', geh: [15, 35], taetigkeit: 'Folgt Mama unter die Fichten (Regen)' },
+      { t: '1:44', blick: 'O', tu: 'stehen', denk: 'Wasser von OBEN? Warum von oben?', blase: 3 },
+      { t: '1:58', tu: 'grasen' },
+    ] : [
+      { t: '1:50', geh: [23, 36] },
+      { t: '1:54', tu: 'grasen' },
+    ]),
     { t: '2:31', geh: [10, 35] },
     { t: '2:44', versteckt: true },
     { t: '6:52', versteckt: false, geh: [23, 42], taetigkeit: 'Folgt Mama zum Teich' },
@@ -159,6 +180,7 @@ export const uhla = {
     taetigkeiten: ['schläft tagsüber in der Eulen-Eiche', 'jagt nachts über dem Hof', 'erschreckt Moos'],
     lore: 'Seit nachts im ganzen Land die Straßenlaternen nur noch leuchten, wenn jemand kommt, ist es im Forst wieder richtig dunkel. Für Uhla ist das die beste Nachricht des Jahrhunderts. Sie dreht jede Nacht dieselbe Runde über Hütte, Hof und Teich.',
     gedanken: [
+      { von: 470, bis: 532, wetter: 'regen', text: 'Nasse Federn sind laute Federn. Ich warte, bis es aufhört.' },
       { von: 0, bis: 30, text: 'Genug gejagt. Die Sonne kommt.' },
       { von: 30, bis: 470, text: '(schläft in der Eulen-Eiche)' },
       { von: 470, bis: 600, text: 'Das blinkende Ding auf dem Dach zittert wieder. Gut.' },
@@ -166,7 +188,16 @@ export const uhla = {
   },
   tempo: 3.2,
   start: { pos: [45, 41], hoehe: 36, tu: 'sitzen', blick: 'W', taetigkeit: 'Sitzt auf dem Vogelhaus' },
-  tagesablauf: [
+  // Bei Regen (bis 1:26 Uhr) bleibt Uhla in der Eiche und fliegt eine kurze Runde danach
+  tagesablauf: ({ wetter }) => wetter.regnet('8:10') ? [
+    { t: '0:06', geh: [26, 28], flieg: true, hoehe: 150, taetigkeit: 'Fliegt heim zur Eulen-Eiche' },
+    { t: '0:14', tu: 'schlafen', versteckt: true, taetigkeit: 'Schläft in der Eulen-Eiche' },
+    { t: '7:55', versteckt: false, tu: 'sitzen', taetigkeit: 'Wartet in der Eulen-Eiche, bis der Regen aufhört' },
+    { t: '8:52', geh: [22, 44], flieg: true, hoehe: 90, taetigkeit: 'Nachtrunde nach dem Regen' },
+    { t: '8:59', geh: [43, 36], flieg: true, hoehe: 100, taetigkeit: 'Kreist über der Hütte' },
+    { t: '9:08', geh: [45, 41], flieg: true, hoehe: 36, taetigkeit: 'Sitzt auf dem Vogelhaus' },
+    { t: '9:12', blick: 'W', tu: 'sitzen' },
+  ] : [
     { t: '0:06', geh: [26, 28], flieg: true, hoehe: 150, taetigkeit: 'Fliegt heim zur Eulen-Eiche' },
     { t: '0:14', tu: 'schlafen', versteckt: true, taetigkeit: 'Schläft in der Eulen-Eiche' },
     { t: '7:55', versteckt: false, tu: 'sitzen', taetigkeit: 'Wacht auf' },

@@ -18,7 +18,8 @@ sondern realistische Science-Fiction: Alles, was man sieht, ist Technik, Biologi
 ## Technik, die man im Bild sieht
 
 - **Solarschindeln** auf jedem Dach, auch auf dem Land. Jorins Hütte erzeugt mehr Strom, als sie braucht.
-- **Wetterstationen** an jedem Haus. Zusammen bilden sie das genaueste Wettermodell, das es je gab.
+- **Wetterstationen** an jedem Haus. Zusammen bilden sie das genaueste Wettermodell, das es je gab
+  (siehe „Das Wetter“ unten: Vorhersagen sind minutengenau, und die Leute planen danach).
 - **Kleinwindräder**, **Regentanks**, **Komposttoiletten**, Holzöfen mit Myzel-Filter. Kreislauf ist Alltag.
 - **Lastenräder** statt Autos. Was schwerer ist, trägt ein Roboter der Genossenschaft.
 - **Pilzsensoren** und **Messknoten**: Das „Wurzelnetz“ ist nichts Geheimnisvolles, sondern ein Messnetz.
@@ -34,6 +35,33 @@ sondern realistische Science-Fiction: Alles, was man sieht, ist Technik, Biologi
 - **Rückeroboter** wie Bruno ersetzen die alten 20-Tonnen-Erntemaschinen: Beine statt Ketten,
   damit der Boden nicht verdichtet. Fällen dürfen sie nicht. Den letzten Schnitt macht ein Mensch.
 - **Handys** gibt es weiter. Auch 2042 liegt man abends im Bett und scrollt zu lange (Lindmoor-Funk).
+
+## Das Wetter: minutengenau vorhergesagt
+
+Seit an fast jedem Haus eine Wetterstation hängt (2042 sind es in Deutschland über acht Millionen, dazu die Sensoren der
+Lastenräder, Windräder und Messknoten), rechnet der Wetterdienst mit einem Messnetz, das tausendmal dichter ist als früher.
+Das Modell kennt jede Senke, jeden Waldrand, jeden Teich. Für die nächsten 24 Stunden sagt es Schauer auf die Minute genau
+voraus, für einen einzelnen Ort, und liegt fast nie daneben. Dahinter steckt nichts Geheimnisvolles: mehr Messwerte,
+bessere Physik, schnellere Rechner. Die Vorhersage gehört allen, sie ist Teil der öffentlichen Daseinsvorsorge.
+
+Darum planen die Leute nach dem Wetter wie nach dem Busfahrplan:
+
+- **Persönliche KIs** sagen morgens die Schauer an („Regen 8:28 bis 10:06, 14:00 bis 16:22 und ab 18:24“).
+  Jorin zieht die Regenjacke an, bevor der erste Tropfen fällt; Hanne spannt um 8:20 die Planen über die Marktstände.
+- **Der Dorfrat** wird von Hannes KI Ruth am Morgen in den Saal des Lindenhauses verlegt, wenn für 14:00 Regen
+  angesagt ist. Niemand wird nass, außer Mira, die vom Pilzkreis kommt.
+- **Bernd, 78, Wetterwart von Lindmoor**, liest die Station trotzdem jeden Morgen mit Bleistift ab und vergleicht.
+  Wenn der Regen um 8:28 kommt, sagt er „Hab ich doch gesagt“. Die Ansage im Lindmoor-Funk spricht er selbst.
+- **Nebel** steht ebenfalls im Plan, mit Sichtweite und Uhrzeit, wann er sich hebt. Jonte fährt dann mit Warnweste
+  und Licht nach Moorbach, Hanne schaltet die Laternen auf Nebelbetrieb.
+- **Wind** heißt in Lindmoor Ertrag: Die Kleinwindräder laufen am Limit, Ines hört die Lager ab, Jorin hängt Wäsche
+  auf und macht kein Feuer (Funkenflug), Lene lässt auf dem Windbuckel den Drachen steigen.
+- **Regenwasser** wird gesammelt: Regentanks an der Hütte und die Gartenzisterne am Lindenhaus füllen sich sichtbar.
+  Gießen fällt an Regentagen aus; Moos misst dann nur die Bodenfeuchte.
+
+Die vier Tage des Loops haben vier Wetter: sonnig, Regen in drei Schauern, Morgennebel nach der Regennacht,
+ein Windtag mit ziehenden Wolken. Wer genau hinsieht, merkt, dass jeder Mensch, jedes Tier und jede Maschine
+das Wetter von morgen schon heute kennt. Nur die Tiere nicht: Die merken es, wenn es so weit ist.
 
 ## Warum die Bäume so schnell nachwachsen
 

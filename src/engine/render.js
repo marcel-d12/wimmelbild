@@ -4,9 +4,35 @@ import { TW, TH, hit, rect, px, line, ellipse } from './pixel.js';
 import { toScreen, toGrid } from './iso.js';
 import { itemSprite, silhouette } from './welt.js';
 import { stateAt } from './drehbuch.js';
-import { figurSprite, zeichneTraglast, ARTEN, RICHTUNG_VEKTOR } from '../catalog/figuren.js';
+import { figurSprite, zeichneTraglast, ARTEN, RICHTUNG_VEKTOR, figMitKleid } from '../catalog/figuren.js';
+import { baueNass } from './welt.js';
+import * as WR from './wetter-render.js';
+import { STOFF } from '../catalog/farben.js';
 
 const SCHRIFT = '"Atkinson Hyperlegible", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
+// Im Wind geneigte Pflanzen: Zeilen um ganze Pixel nach rechts verschoben, oben am weitesten (L Pixel),
+// am Fußpunkt gar nicht. Ein Bild pro Sprite und Stufe, gemerkt.
+const NASS_STUFEN = 16;
+// Kopfoberkante über dem Fußpunkt (Pixel) je Körperbau, für den Regenschirm
+const KOPF_OBEN = { kind: 27, klein: 32, normal: 36, kraeftig: 37, schmal: 37 };
+const SCHER = new WeakMap();
+function geschert(s, L) {
+  let m = SCHER.get(s.img);
+  if (!m) SCHER.set(s.img, m = new Map());
+  let c = m.get(L);
+  if (!c) {
+    c = document.createElement('canvas'); c.width = s.img.width + L; c.height = s.img.height;
+    const cg = c.getContext('2d'), ay = Math.max(1, s.ay);
+    let y0 = 0, d0 = Math.round(L * (ay - 0) / ay);
+    // Zeilen mit gleicher Verschiebung als ein Streifen kopieren
+    for (let y = 1; y <= s.img.height; y++) {
+      const d = y < s.img.height ? Math.max(0, Math.round(L * (ay - y) / ay)) : -1;
+      if (d !== d0) { cg.drawImage(s.img, 0, y0, s.img.width, y - y0, d0, y0, s.img.width, y - y0); y0 = y; d0 = d; }
+    }
+    m.set(L, c);
+  }
+  return c;
+}
 const LIEGT = new Set(['liegen', 'doomscrollen', 'bettschlaf', 'haengen']);
 const SCHATTEN = { reh: 7, fuchs: 6, hase: 3, hoernchen: 3, wildschwein: 8, roboter: 10, biber: 5, reiher: 4, eule: 4, drohne: 5, mensch: 7, krume: 9, huhn: 3, katze: 4, storch: 5 };
 
@@ -51,7 +77,8 @@ export class Renderer {
     const ca = a.farbe.split(',').map(Number), cb = b.farbe.split(',').map(Number);
     const farbe = ca.map((v, i) => Math.round(v + (cb[i] - v) * k));
     const uhr = (a.uhr + (b.uhr - a.uhr) * k) % 24;
-    return { farbe, dunkel: a.dunkel + (b.dunkel - a.dunkel) * k, uhr };
+    // trueb: Wolken, Regen und Nebel dämpfen das Licht (dunkel bleibt die reine Tageszeit)
+    return { farbe, dunkel: a.dunkel + (b.dunkel - a.dunkel) * k, uhr, trueb: WR.trueb(this.welt.wetterBei?.(t)) };
   }
 
   frame(t, o) {
@@ -61,12 +88,14 @@ export class Renderer {
     const W = this.cv.width, H = this.cv.height;
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.imageSmoothingEnabled = false;
-    const licht = o.licht !== false ? this.tageslicht(t) : { farbe: [0, 0, 0], dunkel: 0, uhr: 12 };
-    // Hintergrund
+    const licht = o.licht !== false ? this.tageslicht(t) : { farbe: [0, 0, 0], dunkel: 0, uhr: 12, trueb: 0 };
+    const Wt = welt.wetterBei?.(t) || null; // Wetter jetzt
+    this.W = Wt;
+    // Hintergrund (bei Wolken und Nebel grauer)
     const bg = g.createLinearGradient(0, 0, 0, H);
-    const nacht = licht.dunkel;
-    bg.addColorStop(0, mixRGB([120, 196, 214], [16, 20, 52], nacht));
-    bg.addColorStop(1, mixRGB([236, 226, 180], [36, 30, 70], nacht));
+    const nacht = licht.dunkel, grau = Math.min(1, (licht.trueb || 0) * 2.2);
+    bg.addColorStop(0, mixRGB(mixArr([120, 196, 214], [150, 160, 172], grau), [16, 20, 52], nacht));
+    bg.addColorStop(1, mixRGB(mixArr([236, 226, 180], [196, 200, 204], grau), [36, 30, 70], nacht));
     g.fillStyle = bg; g.fillRect(0, 0, W, H);
 
     g.setTransform(z, 0, 0, z, ox, oy);
@@ -77,9 +106,18 @@ export class Renderer {
       // nur den sichtbaren Ausschnitt des (großen) Bodenbilds kopieren
       const sx0 = Math.max(0, Math.floor(-ox / z - B.x) - 2), sy0 = Math.max(0, Math.floor(-oy / z - B.y) - 2);
       const sx1 = Math.min(B.c.width, Math.ceil((W - ox) / z - B.x) + 2), sy1 = Math.min(B.c.height, Math.ceil((H - oy) / z - B.y) + 2);
-      if (sx1 > sx0 && sy1 > sy0) g.drawImage(B.c, sx0, sy0, sx1 - sx0, sy1 - sy0, B.x + sx0, B.y + sy0, sx1 - sx0, sy1 - sy0);
+      // nasser Boden mit Pfützen: wird im Hintergrund gebaut (baueNass) und in Stufen mit dem trockenen Boden
+      // gemischt (nassMix). So kostet die Nässe pro Bild nichts extra, nur beim Wechsel der Stufe.
+      const N = baueNass(B);
+      if (!N.fertig) N.weiter(Wt && Wt.nass > .02 ? 400 : 70);
+      const stufe = Wt && N.fertig ? Math.round(Math.min(1, Wt.nass * 1.1) * NASS_STUFEN) / NASS_STUFEN : 0;
+      const quelle = stufe > 0 && sy1 > sy0 ? this.nassMix(B, N, stufe, sy0, sy1) : B.c;
+      if (sx1 > sx0 && sy1 > sy0) g.drawImage(quelle, sx0, sy0, sx1 - sx0, sy1 - sy0, B.x + sx0, B.y + sy0, sx1 - sx0, sy1 - sy0);
+
     }
+    const v = WR.ausschnitt(W, H, ox, oy, z);
     this.wasser(t);
+    if (Wt) { WR.regenRinge(g, t, Wt, B, v); WR.regenTiere(g, t, Wt, welt.def.effekte || {}, v); }
     if (o.gitter) this.gitter();
 
     // Welche Häuser sind gerade einsehbar? (Schalter, Maus über dem Grundriss, verfolgte/gewählte Figur drinnen)
@@ -111,10 +149,11 @@ export class Renderer {
         }
       }
       const nb = it.def.bilder?.[zst] ?? it.def.bilder?.standard ?? 1;
-      const frame = nb > 1 ? Math.floor(t * FPS_ITEM) % nb : 0;
+      // Windräder und Anemometer drehen mit dem Wind (Phase aus dem Wetter; bei Sonne wie bisher 6 Bilder/s)
+      const frame = nb > 1 ? Math.floor((it.def.wind && Wt ? Wt.phase / .87 : t) * FPS_ITEM) % nb : 0;
       const s = itemSprite(it, zst, frame);
       if (it.def.schatten && it.def.zustaende && (!it.def.schattenBei || it.def.schattenBei.includes(zst))) dynSchatten.push([it, it.def.schatten]);
-      list.push({ key, kind: 'item', ref: it, s, x: sx - s.ax, y: sy - s.ay, zst, gx: it.pos[0] + it.a / 2, gy: it.pos[1] + it.b / 2 });
+      list.push({ key, kind: 'item', ref: it, s, x: sx - s.ax, y: sy - s.ay, zst, gx: it.pos[0] + it.a / 2, gy: it.pos[1] + it.b / 2, neig: WR.neigung(it, t, Wt) });
     }
     const figs = [];
     for (const [id, c] of welt.comp.figuren) {
@@ -124,12 +163,14 @@ export class Renderer {
       const [vx, vy] = toScreen(st.x, st.y, 0);
       if (vx < view.x0 - 120 || vx > view.x1 + 120 || vy < view.y0 - 40 || vy > view.y1 + 200 + (st.hoehe || 0)) continue;
       const art = ARTEN[c.fig.art] || ARTEN.mensch;
-      const s = figurSprite(c.fig, st.anim, st.at, st.face, st.traegt);
+      const s = figurSprite(figMitKleid(c.fig, st.kleid), st.anim, st.at, st.face, st.traegt);
       let [sx, sy] = toScreen(st.x, st.y, st.hoehe || 0);
       let [gx0, gy0] = toScreen(st.x, st.y, 0);
       // feinversatz: [dx, dy] Pixel, damit zwei Figuren auf einer Kachel (z. B. Storchennest) nicht deckungsgleich stehen
       const fv = c.fig.feinversatz;
       if (fv) { sx += fv[0]; sy += fv[1]; gx0 += fv[0]; gy0 += fv[1]; }
+      // Pfützenhüpfen: Sprungbogen über 0,44 s, sieben Pixel hoch (weich, Pixel für Pixel)
+      if (st.anim === 'huepfen') { const u = st.at % 1.1; if (u > .18 && u < .62) sy -= Math.round(Math.sin((u - .18) / .44 * Math.PI) * 7); }
       const liegt = art === ARTEN.mensch && LIEGT.has(st.anim);
       const e = { key: st.x + st.y + (art.schwebt ? .3 : 0) + (liegt ? 1.2 : 0) + .001, kind: 'fig', ref: c, s, x: Math.round(sx) - s.ax, y: Math.round(sy) - s.ay, st, sx: Math.round(sx), sy: Math.round(sy), gx: st.x, gy: st.y, bx: gx0, by: gy0, art, liegt };
       list.push(e); figs.push(e);
@@ -179,16 +220,29 @@ export class Renderer {
       let durch = false;
       if (fe && e.kind === 'item' && e.ref.def.baum && e.key > fe.key && fe.sx > e.x + 4 && fe.sx < e.x + e.s.w - 4 && fe.sy > e.y + 10 && fe.sy - 40 < e.y + e.s.h - 14) durch = true;
       if (durch) g.globalAlpha = .28;
-      g.drawImage(e.s.img, e.x, e.y);
+      if (e.neig) {
+        // Wind: Pflanze um ihren Fußpunkt scheren (oben weht sie weiter als unten). Die Scherung ist in ganzen
+        // Pixeln vorberechnet und gemerkt (geschert()), schief gezeichnete Bilder wären viel zu langsam.
+        const L = Math.round(e.neig * e.s.ay);
+        g.drawImage(L > 0 ? geschert(e.s, L) : e.s.img, e.x, e.y);
+      } else g.drawImage(e.s.img, e.x, e.y);
       if (durch) g.globalAlpha = 1;
       if (e.kind === 'fig') this.figur(e, t, false);
     }
 
     this.effekte(t, licht, figs);
+    if (Wt) {
+      const offenBei = (gx, gy) => { const h = welt.inHaus(gx, gy); return !!h && offen.has(h); };
+      WR.wolkenschatten(g, t, Wt, v);
+      WR.nebelSchwaden(g, t, Wt, welt.def.effekte || {}, v);
+      WR.regen(g, t, Wt, v, welt, offenBei, licht.dunkel);
+      WR.blaetter(g, t, Wt, v);
+    }
     if (o.wege && o.wegeVon) this.wege(o.wegeVon, t);
 
     // Licht
     g.setTransform(1, 0, 0, 1, 0, 0);
+    if (Wt) WR.nebelDunst(g, Wt, W, H);
     this.beleuchtung(t, licht, list, figs, ox, oy, z);
     g.setTransform(z, 0, 0, z, ox, oy);
     this.gluehwuermchen(t, licht.dunkel);
@@ -213,6 +267,24 @@ export class Renderer {
       }
     }
     if (davor) return;
+    // Regenschirm und Drachen
+    // Schirme sind nur offen, solange es tatsächlich regnet (der Plan sagt, wann)
+    if (st.schirm && e.art === ARTEN.mensch && (!this.W || this.W.regen > .06) && !this.welt.inHaus(e.gx, e.gy)) WR.schirm(g, e.sx, e.sy - (KOPF_OBEN[e.ref.fig.aussehen?.koerper] ?? 36), STOFF[st.schirm] || st.schirm, rechts ? 1 : -1, t);
+    if (st.traegt === 'drachen') WR.drachen(g, e.sx + (rechts ? 5 : -5), e.sy - 24, t, this.W ? this.W.boe : .6);
+    // Spritzer beim Landen in der Pfütze
+    if (st.anim === 'huepfen') {
+      const u = st.at % 1.1;
+      if (u > .6 && u < 1.0) {
+        const k = (u - .6) / .4;
+        for (let i = 0; i < 8; i++) {
+          const w = (i / 7 - .5) * 2.6, v = 6 + (i * 7 % 5);
+          const x = e.bx + Math.round(Math.sin(w) * v * 1.6 * k), y = e.by - Math.round(v * k - 9 * k * k * (1 + (i % 3) * .3));
+          if (y > e.by + 1) continue;
+          g.fillStyle = i % 2 ? 'rgba(200,220,240,.9)' : 'rgba(150,180,215,.85)';
+          g.fillRect(x, y, 1, k < .5 ? 2 : 1);
+        }
+      }
+    }
     // Effekte an der Figur
     if (st.anim === 'spalten') {
       // Scheit auf dem Hackklotz: steht ab 0,75 s, wird bei 1,75 s gespalten, die Hälften kippen weg
@@ -345,9 +417,10 @@ export class Renderer {
       const hs = welt.haeuser.find(h => h.id === r.haus);
       if (hs && this.offen?.has(hs)) continue;
       const [cx, cy] = toScreen(r.pos[0], r.pos[1], r.z);
+      const wnd = this.W ? this.W.boe : .2; // Wind drückt den Rauch zur Seite
       for (let i = 0; i < 8; i++) {
         const p = (t * .25 + i / 8) % 1;
-        const x = cx + Math.sin(p * 5 + i) * 3 + p * 14, y = cy - p * 40;
+        const x = cx + Math.sin(p * 5 + i) * 3 + p * (14 + Math.max(0, wnd - .2) * 70), y = cy - p * (40 - Math.max(0, wnd - .2) * 30);
         const rr = 1.5 + p * 4;
         g.globalAlpha = (1 - p) * .55;
         ellipse(g, x, y, rr, rr * .8, p < .3 ? '#d8d4e0' : '#b8b4c8');
@@ -363,8 +436,9 @@ export class Renderer {
         px(this.g, x0 + Math.sin(p * 9 + i * 2) * 5, y0 - 14 - p * 30, p < .5 ? '#ffd14a' : '#ff8a3a');
       }
     }
-    // Schmetterlinge am Tag
-    if (licht.dunkel < .2) {
+    // Schmetterlinge am Tag (nicht bei Regen, Nebel oder starkem Wind)
+    const Wx = this.W || { regen: 0, nebel: 0, boe: 0 };
+    if (licht.dunkel < .2 && Wx.regen < .08 && Wx.nebel < .4 && Wx.boe < .6) {
       (fx.schmetterlinge || []).forEach(([gx, gy], i) => {
         const a = t * (.6 + (i % 7) * .07) + i * 2;
         const [x, y] = toScreen(gx + .5 + Math.cos(a) * 1.2, gy + .5 + Math.sin(a * 1.3) * 1.2, 10 + Math.sin(a * 3) * 4);
@@ -383,7 +457,7 @@ export class Renderer {
       });
     }
     // Schwalben jagen Insekten in schnellen Schleifen (tagsüber)
-    if (licht.dunkel < .3) (fx.schwalben || []).forEach(([gx, gy, r], zi) => {
+    if (licht.dunkel < .3 && Wx.regen < .5) (fx.schwalben || []).forEach(([gx, gy, r], zi) => {
       for (let i = 0; i < 3; i++) {
         const a = t * (1.1 + i * .17) + i * 2.1 + zi;
         const [x, y] = toScreen(gx + .5 + Math.cos(a) * r * .5, gy + .5 + Math.sin(a * 2) * r * .3, 34 + Math.sin(a * 3 + i) * 14);
@@ -395,7 +469,7 @@ export class Renderer {
     });
     // Vögel, die über den Wald ziehen (alle 90 s)
     const vp = (t % 90) / 22;
-    if (vp < 1 && licht.dunkel < .3) {
+    if (vp < 1 && licht.dunkel < .3 && Wx.regen < .1 && Wx.nebel < .3) {
       const W = welt.W;
       for (let i = 0; i < 5; i++) {
         const [x, y] = toScreen(-4 + vp * (W + 10) + (i % 3) * .6, W * .35 + i * .7 - vp * 10, 240 + (i * 7) % 11);
@@ -406,7 +480,7 @@ export class Renderer {
   }
 
   gluehwuermchen(t, dunkel) {
-    if (dunkel < .3) return;
+    if (dunkel < .3 || (this.W && this.W.regen > .1)) return;
     const g = this.g, zentren = this.welt.def.effekte?.gluehwuermchen || [];
     zentren.forEach(([zx, zy, rad0], zi) => {
       for (let i = 0; i < 26; i++) {
@@ -423,12 +497,47 @@ export class Renderer {
     });
   }
 
+  // Boden + nasser Boden in der Mischung „stufe“ (0..1), in Streifen zu 64 Zeilen. Sichtbare Streifen werden zuerst
+  // nachgeführt (höchstens 4 pro Bild, nie gezeichnete sofort), unsichtbare nebenher (1 pro Bild).
+  nassMix(B, N, stufe, sy0, sy1) {
+    const SH = 64;
+    if (!this.mix || this.mix.B !== B) {
+      const c = document.createElement('canvas'); c.width = B.c.width; c.height = B.c.height;
+      this.mix = { B, c, g: c.getContext('2d'), lvl: new Float32Array(Math.ceil(B.c.height / SH)).fill(-1) };
+    }
+    const M = this.mix, w = B.c.width;
+    const auf = (i) => {
+      const y = i * SH, h = Math.min(SH, B.c.height - y);
+      M.g.clearRect(0, y, w, h);
+      M.g.globalAlpha = 1; M.g.drawImage(B.c, 0, y, w, h, 0, y, w, h);
+      M.g.globalAlpha = stufe; M.g.drawImage(N.c, 0, y, w, h, 0, y, w, h);
+      M.g.globalAlpha = 1; M.lvl[i] = stufe;
+    };
+    const i0 = Math.floor(sy0 / SH), i1 = Math.min(M.lvl.length - 1, Math.floor((sy1 - 1) / SH));
+    let budget = 4;
+    for (let i = i0; i <= i1; i++) if (M.lvl[i] < 0 || (M.lvl[i] !== stufe && budget-- > 0)) auf(i);
+    for (let i = 0, n = 1; i < M.lvl.length && n > 0; i++) if ((i < i0 || i > i1) && M.lvl[i] >= 0 && M.lvl[i] !== stufe) { auf(i); n--; }
+    return M.c;
+  }
+
   beleuchtung(t, licht, list, figs, ox, oy, z) {
-    if (licht.dunkel <= 0.01) return;
+    // Dunkelheit aus Tageszeit und Wetter (graues Licht bei Wolken, Regen, Nebel)
+    const tr = licht.trueb || 0, alpha = 1 - (1 - licht.dunkel) * (1 - tr);
+    if (alpha <= 0.01) return;
+    const anteil = tr / Math.max(1e-6, licht.dunkel + tr);
+    const farbe = licht.farbe.map((c, i) => Math.round(c + ([64, 76, 98][i] - c) * anteil));
+    // Am Tag (nur Wolken, Regen oder Nebel dämpfen das Licht) gibt es keine sichtbaren Lichtkegel:
+    // ein einfacher grauer Schleier direkt auf dem Bild, ohne Licht-Ebene (spart viel Zeit)
+    if (licht.dunkel < .04) {
+      const g = this.g;
+      g.fillStyle = `rgba(${farbe.join(',')},${alpha})`;
+      g.fillRect(0, 0, this.cv.width, this.cv.height);
+      return;
+    }
     const L = this.light, lg = L.getContext('2d');
     lg.globalCompositeOperation = 'source-over';
     lg.clearRect(0, 0, L.width, L.height);
-    lg.fillStyle = `rgba(${licht.farbe.join(',')},${licht.dunkel})`;
+    lg.fillStyle = `rgba(${farbe.join(',')},${alpha})`;
     lg.fillRect(0, 0, L.width, L.height);
     const lights = [];
     for (const e of list) {
@@ -455,7 +564,7 @@ export class Renderer {
     const g = this.g;
     g.drawImage(L, 0, 0);
     g.globalCompositeOperation = 'lighter';
-    const k = Math.min(1, licht.dunkel * 1.4);
+    const k = Math.min(1, alpha * 1.4);
     for (const l of lights) {
       const gr = g.createRadialGradient(l.x, l.y, 0, l.x, l.y, l.r * .8);
       gr.addColorStop(0, `rgba(${l.farbe},${.32 * l.s * k})`); gr.addColorStop(1, `rgba(${l.farbe},0)`);
@@ -551,4 +660,5 @@ export class Renderer {
 function roundRect(g, x, y, w, h, r) {
   g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath();
 }
+function mixArr(a, b, k) { return a.map((v, i) => v + (b[i] - v) * k); }
 function mixRGB(a, b, k) { k = Math.max(0, Math.min(1, k * 1.4)); return `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * k)).join(',')})`; }

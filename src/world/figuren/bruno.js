@@ -23,10 +23,10 @@ export default {
   },
   tempo: 1.5,
   start: { pos: [48, 44], tu: 'laden', blick: 'SW', taetigkeit: 'Lädt an der Sonnenbank' },
-  tagesablauf: ({ baum, baumPos: [bx, by] }) => {
+  tagesablauf: ({ baum, baumPos: [bx, by], wetter }) => {
     const beimStamm = [bx + 2, by + 1];
     return [
-      { t: '2:13', tu: 'stehen', sag: 'Auftrag von Linde erhalten. Ich komme.', blase: 3 },
+      { t: '2:13', tu: 'stehen', sag: wetter.id === 'regen' ? 'Auftrag von Linde erhalten. Schutzart IP67. Ich komme.' : wetter.id === 'wind' ? 'Auftrag von Linde erhalten. Böen bis 15 Meter pro Sekunde. Ich lade niedrig.' : 'Auftrag von Linde erhalten. Ich komme.', blase: 3.5 },
       { t: '2:15', geh: beimStamm, taetigkeit: 'Stapft zur Wechselparzelle' },
       { t: '2:26', blick: [bx + 2, by], tu: 'saegen', dauer: 9, sag: 'Schnittplan berechnet. Vierzehn Stücke, kein Verschnitt.', blase: 5, taetigkeit: 'Zerteilt den Stamm' },
       { t: '2:35', traegt: 'holz', geh: STAPEL, taetigkeit: 'Trägt Holz zum Stapel (1. Fuhre)' },

@@ -1,4 +1,5 @@
 import { vorlage } from '../../catalog/figuren.js';
+import { ratPlatz, ratImSaal } from '../begegnungen/dorf-dorfrat.js';
 
 // Ines Okafor, Energiewartin von Lindmoor und Gärtnerin, Mutter von Lene.
 // Orte: Bett (27, 115) · Küche (29..31, 119) -> davor (30, 118) · Stuhl (27, 119) am Tisch (28, 119)
@@ -32,49 +33,90 @@ export default {
       { von: 280, bis: 340, text: 'Lindengrün. Ich hab für Weiß gestimmt. Fledermäuse sehen Helles besser.' },
       { von: 340, bis: 400, text: 'Tomaten. Schon wieder Tomaten. Ich liebe diesen Garten.' },
       { von: 400, bis: 500, text: 'Heute 412 kWh Sonne. Lindmoor hat 31 Prozent mehr erzeugt als gebraucht.' },
+      { von: 25, bis: 78, wetter: 'regen', text: 'Kein Gießen heute. Der Himmel übernimmt, ab 8:28, sagt Volta.' },
+      { von: 400, bis: 500, wetter: 'regen', text: 'Wenig Sonne, viel Wind, volle Zisternen. Auch eine Bilanz.' },
+      { von: 25, bis: 78, wetter: 'nebel', text: 'Tau auf jedem Blatt. Gießen kann ich mir sparen.' },
+      { von: 150, bis: 235, wetter: 'wind', text: 'Sieben Beaufort. Die Kleinwindräder singen. Ich hör mal nach, ob richtig.' },
       { von: 500, bis: 600, text: 'Zzz … Kilowattstunden … zzz.' },
     ],
   },
   ki: { name: 'Volta' },
   tempo: 1.5,
   start: { pos: [27, 115], hoehe: 9, tu: 'bettschlaf', blick: 'S', taetigkeit: 'Schläft' },
-  tagesablauf: [
+  kleider: { regen: { kopf: { stil: 'kapuze', farbe: 'tuerkis' }, oberteil: { stil: 'jacke', farbe: 'orange', farbe2: 'senf' } } },
+  // Regen: Zisterne prüfen statt gießen, Cape, Abend zu Hause. Nebel: kein Gießen. Wind: Windräder auf dem Windbuckel.
+  tagesablauf: (ctx) => {
+    const { wetter } = ctx;
+    const regen = wetter.id === 'regen', nebel = wetter.id === 'nebel', wind = wetter.id === 'wind';
+    const saal = ratImSaal(ctx);
+    return [
     { t: '0:25', hoehe: 0, geh: [28, 116], taetigkeit: 'Steht auf', welt: [{ item: 'bett-ines', zustand: 'leer' }, { item: 'okafor', zustand: 'licht' }] },
     { t: '0:27', blick: 'S', tu: 'strecken', dauer: 3 },
-    { t: '0:30', ki: 'Guten Morgen, Ines. Speicher 81 Prozent, Sonne ab halb acht. Zelle 31 ist etwas warm.', blase: 5 },
+    { t: '0:30', ki: regen ? `Guten Morgen, Ines. Speicher 81 Prozent. ${wetter.vorhersage()}. Wenig Sonne, aber Wind. Zelle 31 ist etwas warm.`
+      : nebel ? `Guten Morgen, Ines. Speicher 81 Prozent. ${wetter.vorhersage()}. Zelle 31 ist etwas warm.`
+      : wind ? 'Guten Morgen, Ines. Speicher 81 Prozent, Westwind sechs bis sieben. Die Kleinwindräder laufen am Limit. Zelle 31 ist etwas warm.'
+      : 'Guten Morgen, Ines. Speicher 81 Prozent, Sonne ab halb acht. Zelle 31 ist etwas warm.', blase: regen ? 6.5 : 5 },
     { t: '0:36', geh: [30, 118], taetigkeit: 'Macht Frühstück' },
     { t: '0:40', blick: [30, 119], tu: 'kochen', dauer: 6 },
-    { t: '0:47', geh: [40, 119], taetigkeit: 'Gießt den Gemeinschaftsgarten', welt: { item: 'okafor', zustand: 'dunkel' } },
-    { t: '1:00', blick: [40, 120], tu: 'giessen', dauer: 12 },
+    ...(regen ? [
+      // Gießen fällt aus: Sie prüft die Gartenzisterne, die gleich vollläuft
+      { t: '0:47', geh: [37, 118], taetigkeit: 'Prüft die Gartenzisterne (Gießen fällt aus)', kleid: 'regen', welt: { item: 'okafor', zustand: 'dunkel' } },
+      { t: '1:00', blick: [37, 119], tu: 'pruefen', dauer: 12, sag: 'Gießen fällt aus. Ab 8:28 gießt der Himmel.', blase: 3.5 },
+    ] : nebel ? [
+      { t: '0:47', geh: [40, 119], taetigkeit: 'Schaut nach dem Garten (Gießen fällt aus, alles ist taunass)', welt: { item: 'okafor', zustand: 'dunkel' } },
+      { t: '1:00', blick: [40, 120], tu: 'beruehren', dauer: 6, denk: 'Tau auf jedem Blatt. Der Nebel gießt mit.', blase: 4 },
+      { t: '1:06', tu: 'stehen', blick: 'O' },
+    ] : [
+      { t: '0:47', geh: [40, 119], taetigkeit: 'Gießt den Gemeinschaftsgarten', welt: { item: 'okafor', zustand: 'dunkel' } },
+      { t: '1:00', blick: [40, 120], tu: 'giessen', dauer: 12 },
+    ]),
     { t: '1:13', geh: [39, 112], taetigkeit: 'Gemüsestand auf dem Tauschmarkt' },
     // 1:20 – 1:44: Begegnung „Tauschmarkt“ (Mira)
     { t: '1:45', blick: 'SW', tu: 'stehen', taetigkeit: 'Verkauft Gemüse' },
     { t: '1:58', tu: 'winken', dauer: 2, sag: 'Jonte! Fahr vorsichtig, die Bremse ist neu!', blase: 3.5 },
-    { t: '2:10', tu: 'reden', dauer: 4, sag: 'Zwei Salat gegen ein Glas Honig? Abgemacht.', blase: 3.5 },
-    { t: '2:30', geh: [54, 109], taetigkeit: 'Wartet den Quartierspeicher' },
-    { t: '2:45', blick: [54, 108], tu: 'pruefen', dauer: 26 },
-    { t: '2:52', ki: 'Zelle 31: 2,1 Grad über dem Durchschnitt. Kontakt prüfen?', blase: 4 },
-    { t: '2:57', sag: 'Machen wir nachher mit Jonte. Er soll das lernen.', blase: 3.5 },
+    { t: '2:10', tu: 'reden', dauer: 4, sag: regen ? 'Zwei Salat gegen ein Glas Honig? Abgemacht. Der Salat ist frisch gewaschen.' : 'Zwei Salat gegen ein Glas Honig? Abgemacht.', blase: 3.5 },
+    ...(wind ? [
+      // Windtag: Die Kleinwindräder laufen am Limit, Ines hört sie ab
+      { t: '2:30', geh: [20, 99], taetigkeit: 'Prüft die Kleinwindräder auf dem Windbuckel' },
+      { t: '2:50', blick: [19, 97], tu: 'pruefen', dauer: 18 },
+      { t: '2:53', ki: 'Windrad zwei: 410 Umdrehungen pro Minute, Lager ruhig. Ertrag heute dreimal so hoch wie gestern.', blase: 5 },
+      { t: '2:59', sag: 'Hört sich gesund an. Laut, aber gesund.', blase: 3.5 },
+    ] : [
+      { t: '2:30', geh: [54, 109], taetigkeit: 'Wartet den Quartierspeicher', ...(regen ? { kleid: null } : {}) },
+      { t: '2:45', blick: [54, 108], tu: 'pruefen', dauer: 26 },
+      { t: '2:52', ki: 'Zelle 31: 2,1 Grad über dem Durchschnitt. Kontakt prüfen?', blase: 4 },
+      { t: '2:57', sag: 'Machen wir nachher mit Jonte. Er soll das lernen.', blase: 3.5 },
+    ]),
     { t: '3:12', geh: [27, 119], taetigkeit: 'Mittagessen zu Hause' },
-    { t: '3:34', blick: 'O', tu: 'essen', hoehe: 7, dauer: 16 },
+    { t: wind ? '3:37' : '3:34', blick: 'O', tu: 'essen', hoehe: 7, dauer: wind ? 13 : 16 },
     { t: '3:51', hoehe: 0, geh: [54, 109], taetigkeit: 'Repariert mit Jonte Zelle 31' },
-    { t: '4:13', blick: [54, 108], tu: 'pruefen', dauer: 13 },
+    { t: '4:13', blick: [54, 108], tu: 'pruefen', dauer: saal ? 7 : 13 },
     { t: '4:16', sag: 'Siehst du? Grüner Belag am Kontakt. Reinigen, nicht schütteln.', blase: 4 },
-    { t: '4:27', geh: [41, 107], taetigkeit: 'Zum Dorfrat unter der Linde' },
-    { t: '4:39', blick: 'SO', tu: 'sitzen', hoehe: 7 },
+    { t: saal ? '4:21' : '4:27', geh: ratPlatz(ctx, 'ines'), taetigkeit: saal ? 'Zum Dorfrat im Lindenhaus (Cape)' : 'Zum Dorfrat unter der Linde', ...(saal ? { kleid: 'regen' } : {}) },
+    { t: '4:39', blick: saal ? 'N' : 'SO', tu: 'sitzen', hoehe: 7, ...(saal ? { kleid: null } : {}) },
     // 4:40 – 5:40: Begegnung „Der Dorfrat tagt unter der Linde“
     { t: '5:41', hoehe: 0, geh: [46, 119], taetigkeit: 'Erntet Tomaten im Garten' },
-    { t: '5:52', blick: [46, 120], tu: 'sammeln', dauer: 30 },
+    { t: saal ? '5:56' : '5:52', blick: [46, 120], tu: 'sammeln', dauer: saal ? 26 : 30 },
     { t: '6:22', traegt: 'gemuese', geh: [30, 118], taetigkeit: 'Kocht Abendessen' },
     { t: '6:38', blick: [30, 119], traegt: null, tu: 'kochen', dauer: 16, welt: { item: 'okafor', zustand: 'licht' } },
-    { t: '6:55', geh: [42, 109], taetigkeit: 'Holt Lene unter der Linde ab' },
-    { t: '7:08', blick: [41, 108], tu: 'reden', dauer: 3, sag: 'Lene! Zähneputzen!', blase: 3 },
+    ...(regen ? [
+      // Lene macht bei Regen am Küchentisch Hausaufgaben, Ines muss sie nicht abholen
+      { t: '6:55', blick: [27, 119], tu: 'stehen', taetigkeit: 'Schaut Lene bei den Hausaufgaben zu' },
+      { t: '7:08', blick: [27, 119], tu: 'reden', dauer: 3, sag: 'Lene! Zähneputzen!', blase: 3 },
+    ] : [
+      { t: '6:55', geh: [42, 109], taetigkeit: 'Holt Lene unter der Linde ab' },
+      { t: '7:08', blick: [41, 108], tu: 'reden', dauer: 3, sag: 'Lene! Zähneputzen!', blase: 3 },
+    ]),
     { t: '7:15', tu: 'lachen', dauer: 2, sag: 'Drei. Und keine Verhandlung.', blase: 3 },
     { t: '7:20', geh: [27, 119], taetigkeit: 'Macht die Energiebilanz des Tages' },
     { t: '7:34', blick: 'O', tu: 'lesen', hoehe: 7, dauer: 46 },
-    { t: '8:00', ki: 'Heute: 412 kWh Sonne, 96 kWh Wind. 31 Prozent mehr erzeugt als gebraucht. Der Rest ging nach Moorbach.', blase: 6 },
+    { t: '8:00', ki: regen ? 'Heute: 61 kWh Sonne, 240 kWh Wind. Knapp genug, der Speicher hat ausgeglichen. 19 Liter Regen auf den Quadratmeter.'
+      : nebel ? 'Heute: 330 kWh Sonne, der Morgen fehlte. 96 kWh Wind. 18 Prozent mehr erzeugt als gebraucht.'
+      : wind ? 'Heute: 380 kWh Sonne, 690 kWh Wind. Rekord für September. Moorbach bedankt sich.'
+      : 'Heute: 412 kWh Sonne, 96 kWh Wind. 31 Prozent mehr erzeugt als gebraucht. Der Rest ging nach Moorbach.', blase: 6 },
     { t: '8:21', hoehe: 0, geh: [27, 115], taetigkeit: 'Geht schlafen' },
     { t: '8:27', hoehe: 9, blick: 'S', tu: 'doomscrollen', taetigkeit: 'Schaut noch einmal auf den Speicher', welt: { item: 'bett-ines', zustand: 'belegt' } },
     { t: '8:40', tu: 'bettschlaf', taetigkeit: 'Schläft', welt: { item: 'okafor', zustand: 'dunkel' } },
-  ],
+    ];
+  },
 };

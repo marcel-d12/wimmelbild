@@ -1,4 +1,5 @@
 import { vorlage } from '../../catalog/figuren.js';
+import { ratPlatz, ratImSaal } from '../begegnungen/dorf-dorfrat.js';
 
 // Tilde Brack, Bäckermeisterin der Backstube „Krume & Korn“ am Lindenplatz.
 // Orte (Kacheln): Teigtisch (44, 94) -> davor (44, 95) · Ofen (41..42, 94) -> davor (41..42, 95)
@@ -32,19 +33,31 @@ export default {
       { von: 340, bis: 430, text: 'Der Ofen ist aus, die Theke ist sauber. Morgen wieder um vier.' },
       { von: 430, bis: 470, text: 'Ins Bett. Bäcker gehen schlafen, wenn andere ins Kino gehen.' },
       { von: 470, bis: 570, text: 'Zzz … Roggen … sechzig zu vierzig … zzz.' },
+      { von: 115, bis: 150, wetter: 'regen', text: 'Kaffee in der Ladentür. Regen bis 10:06, sagt Hefe. Dann der Hocker.' },
+      { von: 340, bis: 430, wetter: 'regen', text: 'Ladentür statt Hocker. Der Regen riecht nach Roggen. Oder ich.' },
+      { von: 0, bis: 115, wetter: 'nebel', text: 'Nebel. Bei Nebel kaufen sie mehr Brötchen. Ist so.' },
+      { von: 115, bis: 150, wetter: 'wind', text: 'Der Wind trägt den Brotduft bis Moorbach. Beste Werbung.' },
       { von: 570, bis: 600, text: 'Vier Uhr. Ofen an. Guten Morgen, Gertrud.' },
     ],
   },
   ki: { name: 'Hefe' },
   tempo: 1.3,
   start: { pos: [44, 95], tu: 'kneten', blick: 'N', taetigkeit: 'Knetet den Roggenteig' },
-  tagesablauf: [
+  // Regen: Kaffee und Feierabend in der Ladentür (42, 98), mit rotem Schirm zum Dorfrat ins Lindenhaus.
+  tagesablauf: (ctx) => {
+    const { wetter } = ctx;
+    const regen = wetter.id === 'regen', nebel = wetter.id === 'nebel', wind = wetter.id === 'wind';
+    const saal = ratImSaal(ctx);
+    return [
     { t: '0:18', denk: 'Gertrud ist heute gut gelaunt.', blase: 3.5 },
     { t: '0:37', geh: [43, 96], taetigkeit: 'Stellt die ersten Körbe ins Brotregal' },
     { t: '0:39', blick: 'S', tu: 'geben', dauer: 3 },
     { t: '0:44', geh: [42, 95], taetigkeit: 'Prüft den Ofen' },
     { t: '0:46', blick: [42, 94], tu: 'pruefen', dauer: 4, sag: 'Zweihundertvierzig Grad. Gut gemacht, Krume.', blase: 3.5 },
-    { t: '0:48', ki: 'Guten Morgen, Tilde. 212 Brote bestellt, 14 für Moorbach. Jonte holt um zehn nach neun.', blase: 5 },
+    { t: '0:48', ki: regen ? `Guten Morgen, Tilde. 212 Brote bestellt, 14 für Moorbach. Regen ab ${wetter.uhr('1:30')}, Jonte nimmt die Plane mit.`
+      : nebel ? 'Guten Morgen, Tilde. 212 Brote bestellt, 14 für Moorbach. Nebel bis 10:22, Jonte fährt mit Licht und Weste.'
+      : wind ? 'Guten Morgen, Tilde. 212 Brote bestellt, 14 für Moorbach. Gegenwind auf der Moorbacher Straße, Jonte braucht zehn Minuten länger.'
+      : 'Guten Morgen, Tilde. 212 Brote bestellt, 14 für Moorbach. Jonte holt um zehn nach neun.', blase: 5 },
     { t: '0:51', geh: [43, 96], taetigkeit: 'Öffnet den Laden' },
     { t: '0:54', blick: 'SW', welt: { item: 'backstube', zustand: 'dunkel' } },
     // 1:00 – 1:14: Begegnung „Brötchen für den Weg“ (Mira)
@@ -52,9 +65,16 @@ export default {
     // 1:26 – 1:52: Begegnung „Krume niest“ (Lene)
     { t: '1:53', tu: 'reden', dauer: 3, blick: [42, 97], sag: 'Vierzehn für Moorbach, Jonte. Der Korb steht bereit.', blase: 3.5 },
     { t: '1:57', tu: 'geben', dauer: 2, blick: [42, 97] },
-    { t: '2:00', geh: [44, 100], taetigkeit: 'Erster Kaffee auf dem Hocker vor der Tür' },
-    { t: '2:07', blick: 'SW', tu: 'sitzen', hoehe: 5 },
-    { t: '2:10', denk: 'Erster Kaffee. Um halb zehn. Was für ein Leben.', blase: 4 },
+    ...(regen ? [
+      // Es regnet bis 10:06: Kaffee in der Ladentür
+      { t: '2:00', geh: [42, 98], taetigkeit: 'Erster Kaffee in der Ladentür (es regnet)' },
+      { t: '2:04', blick: 'S', tu: 'trinken', dauer: 6 },
+      { t: '2:10', denk: 'Kaffee in der Tür. Und der Regen hört um 10:06 auf. Sagt Hefe. Sagt Bernd.', blase: 4.5, tu: 'stehen' },
+    ] : [
+      { t: '2:00', geh: [44, 100], taetigkeit: 'Erster Kaffee auf dem Hocker vor der Tür' },
+      { t: '2:07', blick: 'SW', tu: 'sitzen', hoehe: 5 },
+      { t: '2:10', denk: wind ? 'Erster Kaffee. Der Wind kühlt ihn schneller als ich trinke.' : 'Erster Kaffee. Um halb zehn. Was für ein Leben.', blase: 4 },
+    ]),
     { t: '2:24', hoehe: 0, geh: [42, 95], taetigkeit: 'Der Ofen darf ausgehen' },
     { t: '2:31', blick: [42, 94], tu: 'pruefen', dauer: 4, welt: { item: 'backofen', zustand: 'aus' } },
     { t: '2:35', blick: 'S', tu: 'reden', dauer: 4, sag: 'Streusel für den Dorfrat? Krume bringt ihn zur Sitzung.', blase: 4 },
@@ -66,16 +86,31 @@ export default {
     { t: '3:44', blick: [42, 94], tu: 'pruefen', dauer: 6 },
     { t: '3:51', blick: 'S', tu: 'stehen', taetigkeit: 'Wartet auf den Kuchen' },
     { t: '3:56', tu: 'trinken', dauer: 5 },
-    { t: '4:14', denk: 'Ob Krume schon repariert ist? Sie niest sonst den Dorfrat voll.', blase: 4 },
-    { t: '4:24', geh: [44, 105], taetigkeit: 'Zum Dorfrat unter der Linde' },
-    { t: '4:38', blick: 'SW', tu: 'sitzen', hoehe: 7 },
+    ...(saal ? [
+      // Der Rat tagt im Lindenhaus, der Weg ist weiter: früher los, mit Schirm
+      { t: '4:12', geh: ratPlatz(ctx, 'tilde'), schirm: 'rot', taetigkeit: 'Mit rotem Schirm zum Dorfrat ins Lindenhaus' },
+      { t: '4:14', denk: 'Ob Krume schon repariert ist? Sie niest sonst den Dorfrat voll.', blase: 4 },
+      { t: '4:38', blick: 'S', tu: 'sitzen', hoehe: 7, schirm: null },
+    ] : [
+      { t: '4:14', denk: 'Ob Krume schon repariert ist? Sie niest sonst den Dorfrat voll.', blase: 4 },
+      { t: '4:24', geh: ratPlatz(ctx, 'tilde'), taetigkeit: 'Zum Dorfrat unter der Linde' },
+      { t: '4:38', blick: 'SW', tu: 'sitzen', hoehe: 7 },
+    ]),
     // 4:40 – 5:40: Begegnung „Der Dorfrat tagt unter der Linde“
     { t: '5:41', hoehe: 0, geh: [42, 95], taetigkeit: 'Feierabend in der Backstube' },
-    { t: '5:55', blick: 'S', tu: 'waschen', dauer: 24, taetigkeit: 'Putzt Theke und Teigtisch' },
-    { t: '6:20', geh: [44, 100], taetigkeit: 'Sitzt abends auf dem Hocker' },
-    { t: '6:30', blick: 'SW', tu: 'sitzen', hoehe: 5 },
-    { t: '6:58', tu: 'lachen', dauer: 3, hoehe: 5 },
-    { t: '7:01', tu: 'sitzen', hoehe: 5 },
+    { t: saal ? '6:00' : '5:55', blick: 'S', tu: 'waschen', dauer: saal ? 19 : 24, taetigkeit: 'Putzt Theke und Teigtisch' },
+    ...(regen ? [
+      // Ab 18:24 regnet es: Feierabend in der Ladentür
+      { t: '6:20', geh: [42, 98], taetigkeit: 'Steht abends in der Ladentür und schaut dem Regen zu' },
+      { t: '6:30', blick: 'S', tu: 'stehen' },
+      { t: '6:58', tu: 'lachen', dauer: 3 },
+      { t: '7:01', tu: 'stehen' },
+    ] : [
+      { t: '6:20', geh: [44, 100], taetigkeit: 'Sitzt abends auf dem Hocker' },
+      { t: '6:30', blick: 'SW', tu: 'sitzen', hoehe: 5 },
+      { t: '6:58', tu: 'lachen', dauer: 3, hoehe: 5 },
+      { t: '7:01', tu: 'sitzen', hoehe: 5 },
+    ]),
     { t: '7:16', hoehe: 0, geh: [46, 97], taetigkeit: 'Geht schlafen' },
     { t: '7:26', welt: { item: 'backstube', zustand: 'licht' }, blick: 'S', tu: 'waschen', dauer: 6 },
     { t: '7:33', geh: [47, 97] },
@@ -87,5 +122,6 @@ export default {
     { t: '9:40', blick: [42, 94], tu: 'hocken', dauer: 5, welt: { t: '9:43', item: 'backofen', zustand: 'an' } },
     { t: '9:46', geh: [44, 95], taetigkeit: 'Knetet den Roggenteig' },
     { t: '9:48', blick: 'N', tu: 'kneten' },
-  ],
+    ];
+  },
 };

@@ -17,11 +17,17 @@ Hühnermobil, Storchenmast, Quartierspeicher, Kleinwindräder, Lastenrad-Station
 Dort leben Bäckerin **Tilde** mit Bäckerroboter **Krume** (die manchmal „niest“), Reparateur **Yusuf**,
 **Hanne** vom Lindenhaus, Energiewartin **Ines** mit Tochter **Lene**, Wetterwart **Bernd** mit Enkel **Jonte**,
 dazu Hühner, die Katze **Socke** und die Störche **Klapper** und **Adele**. Mira wohnt hier und geht jeden Tag
-in den Forst. Um T+4:40 tagt der Dorfrat unter der Linde. Die Kamera startet weiterhin bei der Hütte.
+in den Forst. Um T+4:40 tagt der Dorfrat unter der Linde (am Regentag im Saal des Lindenhauses). Die Kamera startet weiterhin bei der Hütte.
 
 Ein Tag dauert 10 Minuten (05:30 bis 05:30 Uhr). Jeder Tag ist ein bisschen anders: Auf der
 Wechselparzelle fällt Jorin jeden Tag einen anderen Baum, nach vier Tagen ist der Kreis herum.
 Manche Tiere leben in eigenen, kürzeren Loops, unabhängig vom Tag der Menschen.
+
+**Wetter:** Jeder der vier Tage hat sein eigenes Wetter (Plan in `src/world/wetter.js`): Tag 1 sonnig, Tag 2 Regen
+in drei Schauern, Tag 3 Morgennebel und danach heiter, Tag 4 windig mit ziehenden Wolkenschatten. Man sieht es
+(Regen, Pfützen, Nebelschwaden, Böen in Bäumen und Wäsche), hört es (Regen, Prasseln aufs Dach, Wind), und die
+Figuren richten sich danach: Regenjacken und Schirme, Planen auf dem Markt, Dorfrat im Lindenhaus, Sessel statt
+Hängematte, Drachen auf dem Windbuckel. Die Uhr zeigt „Tag 2 · Regen“.
 
 ## Ansehen
 
@@ -64,7 +70,8 @@ src/engine/
   gitter.js                     Item-Instanzen und Kollisionsgitter (läuft auch ohne Browser)
   welt.js                       Boden-Bild mit Schatten, Bild-Cache, Durchläufe (Tage)
   render.js                     Zeichnen, Häuser öffnen, Licht, Effekte, Sprechblasen, Anklicken
-  ton.js                        Geräusche (WebAudio), Hörer = verfolgte Figur
+  ton.js                        Geräusche (WebAudio), Hörer = verfolgte Figur, Regen/Wind/Dach
+  wetter-render.js              Wetter-Effekte: Regen, Ringe, Nebel, Wolkenschatten, Blätter, Schirm, Drachen
 src/catalog/
   farben.js                     Palette, Hauttöne, Stoff- und Haarfarben
   items.js                      Item-Katalog (Bäume, Wände, Dach, Möbel, Technik 2042, Natur ...)
@@ -75,9 +82,11 @@ src/catalog/
   tiere.js                      Tiere, Drohne, Rückeroboter
 src/world/
   index.js                      Welt zusammenstecken, Loop-Länge, Tageslicht, Durchläufe
+  wetter.js                     Wetterplan pro Tag (Daten) und ctx.wetter mit Hilfsfunktionen
   karte.js                      Boden, Wege, Teich, Hütten-Grundriss, platzierte Items, Wald
   dorf.js                       das Dorf Lindmoor: Häuser, Platz, Wege, Dorf-Items
   figuren/*.js                  eine Datei pro Figur: Aussehen, Profil, Lore, Tagesablauf
+  figuren/wetter-hilfe.js       unterschlupf(): Tiere mit eigenem Loop suchen bei Regen Schutz
   suchen.js                     Aufträge für das Suchspiel „Wo ist …?“
   begegnungen/*.js              Szenen mit mehreren Figuren
 tools/pruefen.mjs               Drehbuch ohne Browser prüfen: node tools/pruefen.mjs

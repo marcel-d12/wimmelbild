@@ -29,6 +29,20 @@ import dorfRadio from './begegnungen/dorf-radio.js';
 import dorfWasserkocher from './begegnungen/dorf-wasserkocher.js';
 import dorfReparatur from './begegnungen/dorf-reparatur.js';
 import dorfDorfrat from './begegnungen/dorf-dorfrat.js';
+import { wetterFuer } from './wetter.js';
+
+// Tageslicht über den Loop: t (Sekunden) -> Uhrzeit und Lichtstimmung
+const TAG = [
+  { t: 0, uhr: 5.5, farbe: '20,24,70', dunkel: 0.6 },
+  { t: 30, uhr: 6.5, farbe: '255,120,150', dunkel: 0.26 },
+  { t: 75, uhr: 8, farbe: '255,240,220', dunkel: 0 },
+  { t: 360, uhr: 17, farbe: '255,240,220', dunkel: 0 },
+  { t: 400, uhr: 19, farbe: '255,140,60', dunkel: 0.18 },
+  { t: 440, uhr: 20.5, farbe: '90,50,140', dunkel: 0.46 },
+  { t: 480, uhr: 22, farbe: '14,18,60', dunkel: 0.68 },
+  { t: 560, uhr: 27.5, farbe: '14,18,60', dunkel: 0.68 },
+  { t: 600, uhr: 29.5, farbe: '20,24,70', dunkel: 0.6 },
+];
 
 export default {
   titel: 'Lindmoorer Forst, 2042',
@@ -56,20 +70,12 @@ export default {
   // Auf der Wechselparzelle stehen vier Fichten in vier Wachstumsstufen. Jeden Tag wird
   // die ausgewachsene gefällt und durch einen Setzling ersetzt, über Nacht wachsen alle
   // eine Stufe weiter. Nach vier Tagen ist der Kreis einmal herum.
+  // Dazu hat jeder Tag sein eigenes Wetter (src/world/wetter.js): Tag 1 Sonne, Tag 2 Regen,
+  // Tag 3 Morgennebel, Tag 4 Wind. ctx.wetter sagt den Tagesabläufen, was der Himmel vorhat.
   varianten: PARZELLE.length,
-  kontext: (k) => ({ k, baum: 'parzelle-' + k, baumPos: PARZELLE[k], nr: 312 + k }),
+  kontext: (k) => ({ k, baum: 'parzelle-' + k, baumPos: PARZELLE[k], nr: 312 + k, wetter: wetterFuer(k, TAG) }),
   startZustaende: ({ k }) => Object.fromEntries(PARZELLE.map((_, i) => ['parzelle-' + i, ['steht', 'setzling', 'jung', 'halb'][(k - i + PARZELLE.length) % PARZELLE.length]])),
 
-  // Tageslicht über den Loop: t (Sekunden) -> Uhrzeit und Lichtstimmung
-  tag: [
-    { t: 0, uhr: 5.5, farbe: '20,24,70', dunkel: 0.6 },
-    { t: 30, uhr: 6.5, farbe: '255,120,150', dunkel: 0.26 },
-    { t: 75, uhr: 8, farbe: '255,240,220', dunkel: 0 },
-    { t: 360, uhr: 17, farbe: '255,240,220', dunkel: 0 },
-    { t: 400, uhr: 19, farbe: '255,140,60', dunkel: 0.18 },
-    { t: 440, uhr: 20.5, farbe: '90,50,140', dunkel: 0.46 },
-    { t: 480, uhr: 22, farbe: '14,18,60', dunkel: 0.68 },
-    { t: 560, uhr: 27.5, farbe: '14,18,60', dunkel: 0.68 },
-    { t: 600, uhr: 29.5, farbe: '20,24,70', dunkel: 0.6 },
-  ],
+  // Tageslicht über den Loop (siehe TAG oben)
+  tag: TAG,
 };

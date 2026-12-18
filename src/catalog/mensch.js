@@ -30,6 +30,15 @@ const weich = (k) => k * k * (3 - 2 * k);
 const stufe = (k, n) => Math.round(Math.max(0, Math.min(1, k)) * n) / n;
 export const MENSCH_ANIMS = {
   stehen: (t) => Pz({ blink: blinkAt(t) }),
+  // Pfützenhüpfen: in die Hocke, abspringen (Arme hoch), landen, kurz stehen. 1,1 s pro Sprung.
+  // Die Sprunghöhe (Bogen) und die Spritzer rechnet render.js aus derselben Zeit (siehe HUEPFEN).
+  huepfen: (t) => {
+    const u = t % 1.1;
+    if (u < .18) return Pz({ beine: 'hocke', armL: 'tief', armR: 'tief', mund: true });
+    if (u < .62) return Pz({ armL: 'oben', armR: 'oben', mund: true, bob: u < .3 || u > .5 ? 1 : 0 });
+    if (u < .8) return Pz({ beine: 'hocke', armL: 'vorn', armR: 'vorn', mund: true, blink: true });
+    return Pz({ armR: 'bauch', mund: true });
+  },
   gehen: (t) => {
     const f = Math.floor(t * 7) % 4;
     return Pz({ beine: 'geh', schritt: [1, 0, -1, 0][f], armL: ['vor', 'unten', 'zurueck', 'unten'][f], armR: ['zurueck', 'unten', 'vor', 'unten'][f], bob: f % 2 ? 1 : 0 });

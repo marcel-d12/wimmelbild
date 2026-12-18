@@ -1,6 +1,8 @@
 // Die Tiere von Lindmoor. Alle leben nach ihrer eigenen Uhr (`loop`), unabhängig vom Tag der Menschen.
 // Hühnermobil (53..54, 117..118) · Storchenmast mit Nest (62, 120), Nest in 76 px Höhe
 // Socke, die Dorfkatze, schläft am liebsten auf den warmen Steinen an der Ostecke der Backstube (49, 99).
+// Bei Regen (Tag 2) gehen die Hennen ins Hühnermobil und Socke unter den Dachvorsprung (siehe wetter-hilfe.js).
+import { unterschlupf, unterschlupfAktiv, unterschlupfStart } from './wetter-hilfe.js';
 
 const huhn = {
   charakter: ['laut', 'neugierig', 'halten das Hühnermobil für ihr Eigentum'],
@@ -8,13 +10,15 @@ const huhn = {
 };
 const hennenLore = 'Die drei Hennen wohnen im Hühnermobil der Dorfgemeinschaft, einem Stall auf Rädern, der jede Woche ein Stück weiterrollt, damit die Wiese sich erholt. Das Mobil hat ein Solardach, eine automatische Klappe (öffnet bei Sonnenaufgang, schließt bei Dunkelheit) und eine Waage unter den Sitzstangen. Wer frisst wie viel, weiß der Stall. Die Hühner sind keine Legehybride, sondern Bielefelder Kennhühner, eine alte Rasse: weniger Eier, längeres Leben.';
 
-const henne = (id, name, farbe, start, wege, aussehenText, eigen, text) => ({
+const henne = (id, name, farbe, start, wege, aussehenText, eigen, text, stall) => ({
   id, name, art: 'huhn', aussehen: { farbe },
-  loop: 150,
-  profil: { ...huhn, typ: 'Haushuhn (Bielefelder Kennhuhn)', alter: eigen.alter, aussehen: aussehenText, lore: eigen.lore + ' ' + hennenLore, gedanken: [{ von: 0, bis: 600, text }] },
+  // An Regentagen kein eigener Loop: Dann läuft der Tag mit Schauern, und die Hennen gehen ins Hühnermobil
+  loop: (ctx) => unterschlupfAktiv(ctx, 150) ? undefined : 150,
+  profil: { ...huhn, typ: 'Haushuhn (Bielefelder Kennhuhn)', alter: eigen.alter, aussehen: aussehenText, lore: eigen.lore + ' ' + hennenLore, gedanken: [{ von: 0, bis: 600, wetter: 'regen', text: 'Wasser von oben. Unerhört. Ich geh rein.' }, { von: 0, bis: 600, text }] },
   tempo: 1.1,
   start: { pos: start, blick: 'SW', tu: 'picken', taetigkeit: 'Pickt im Gras' },
-  tagesablauf: wege,
+  startFuer: (ctx) => unterschlupfStart(ctx, 150, wege, { pos: start, blick: 'SW', tu: 'picken', taetigkeit: 'Pickt im Gras' }),
+  tagesablauf: (ctx) => unterschlupf(ctx, 150, wege, { ort: stall, text: 'Läuft bei Regen ins Hühnermobil', drin: 'Sitzt im trockenen Hühnermobil', versteckt: true, raus: 'Kommt nach dem Schauer wieder heraus' }),
 });
 
 export const frieda = henne('frieda', 'Frieda', 'braun', [55, 116], [
@@ -28,7 +32,7 @@ export const frieda = henne('frieda', 'Frieda', 'braun', [55, 116], [
   { t: '1:34', tu: 'picken' },
   { t: '2:12', geh: [55, 116] },
   { t: '2:18', blick: 'SW', tu: 'picken' },
-], 'Rotbraun mit goldenem Halskragen und einem sehr strengen Blick.', { alter: '3 Jahre', lore: 'Frieda ist die Chefin. Sie legt fast jeden Tag ein Ei und lässt das alle wissen.' }, 'Mein Hof. Meine Wiese. Mein Wurm.');
+], 'Rotbraun mit goldenem Halskragen und einem sehr strengen Blick.', { alter: '3 Jahre', lore: 'Frieda ist die Chefin. Sie legt fast jeden Tag ein Ei und lässt das alle wissen.' }, 'Mein Hof. Meine Wiese. Mein Wurm.', [55, 117]);
 
 export const kluck = henne('kluck', 'Kluck', 'weiss', [56, 118], [
   { t: '0:00', tu: 'scharren' },
@@ -39,7 +43,7 @@ export const kluck = henne('kluck', 'Kluck', 'weiss', [56, 118], [
   { t: '1:44', tu: 'stehen' },
   { t: '1:48', geh: [56, 118] },
   { t: '1:53', blick: 'SW', tu: 'scharren', taetigkeit: 'Scharrt nach Würmern' },
-], 'Weiß, etwas rundlich, mit einem zu großen roten Kamm.', { alter: '2 Jahre', lore: 'Kluck gackert bei jedem Ei so laut, dass die Stallwaage die Erschütterung misst. Lene hat daraus eine Statistik gemacht.' }, 'Ei! Ei! Hat jemand das Ei gesehen? Ich hab ein Ei gelegt!');
+], 'Weiß, etwas rundlich, mit einem zu großen roten Kamm.', { alter: '2 Jahre', lore: 'Kluck gackert bei jedem Ei so laut, dass die Stallwaage die Erschütterung misst. Lene hat daraus eine Statistik gemacht.' }, 'Ei! Ei! Hat jemand das Ei gesehen? Ich hab ein Ei gelegt!', [55, 118]);
 
 export const paula = henne('paula', 'Paula', 'schwarz', [52, 118], [
   { t: '0:00', tu: 'sitzen', taetigkeit: 'Döst im Schatten' },
@@ -50,11 +54,11 @@ export const paula = henne('paula', 'Paula', 'schwarz', [52, 118], [
   { t: '1:31', blick: 'SO', tu: 'scharren' },
   { t: '1:58', geh: [52, 118] },
   { t: '2:04', blick: 'SW', tu: 'sitzen', taetigkeit: 'Döst im Schatten' },
-], 'Schwarz mit grünem Schimmer, sehr ruhig, meistens im Schatten.', { alter: '5 Jahre', lore: 'Paula ist die älteste und legt nur noch selten. Bernd nennt sie „unbezahlbar“. Im Dorfrat 2041 wurde einstimmig beschlossen, dass Paula bis zum Ende ihrer Tage bleibt.' }, 'Sonne. Schatten. Sonne. Schatten. Gut so.');
+], 'Schwarz mit grünem Schimmer, sehr ruhig, meistens im Schatten.', { alter: '5 Jahre', lore: 'Paula ist die älteste und legt nur noch selten. Bernd nennt sie „unbezahlbar“. Im Dorfrat 2041 wurde einstimmig beschlossen, dass Paula bis zum Ende ihrer Tage bleibt.' }, 'Sonne. Schatten. Sonne. Schatten. Gut so.', [52, 117]);
 
 export const socke = {
   id: 'socke', name: 'Socke', art: 'katze', aussehen: { farbe: 'schwarz' },
-  loop: 240,
+  loop: (ctx) => unterschlupfAktiv(ctx, 240) ? undefined : 240,
   profil: {
     typ: 'Dorfkatze', alter: '8 Jahre',
     charakter: ['gehört niemandem', 'gehört allen', 'liegt immer dort, wo gerade jemand hinwill', 'mag Krume, weil sie warm ist'],
@@ -67,7 +71,10 @@ export const socke = {
   },
   tempo: 1.4,
   start: { pos: [49, 99], blick: 'SW', tu: 'schlafen', taetigkeit: 'Schläft vor der Backstube' },
-  tagesablauf: [
+  startFuer: (ctx) => unterschlupfStart(ctx, 240, SOCKE, { pos: [49, 99], blick: 'SW', tu: 'schlafen', taetigkeit: 'Schläft vor der Backstube' }),
+  tagesablauf: (ctx) => unterschlupf(ctx, 240, SOCKE, { ort: [49, 99], text: 'Flüchtet vor dem Regen unter den Dachvorsprung der Backstube', drin: 'Liegt trocken unter dem Dachvorsprung der Backstube', tu: 'liegen', blick: 'SW', raus: 'Streckt die Pfote in den Regen. Nein. Doch. Raus.', weg: 22 }),
+};
+const SOCKE = [
     { t: '0:00', tu: 'schlafen' },
     { t: '0:50', tu: 'putzen', dauer: 8, taetigkeit: 'Putzt sich' },
     { t: '0:58', tu: 'stehen' },
@@ -82,8 +89,8 @@ export const socke = {
     { t: '3:12', geh: [49, 99], taetigkeit: 'Zurück zu den warmen Steinen' },
     { t: '3:24', blick: 'SW', tu: 'liegen' },
     { t: '3:34', tu: 'schlafen', taetigkeit: 'Schläft vor der Backstube' },
-  ],
-};
+];
+
 
 const storch = {
   charakter: ['würdevoll', 'laut (aber ohne Stimme)', 'kommen jedes Jahr wieder'],

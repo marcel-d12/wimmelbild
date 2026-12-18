@@ -31,6 +31,11 @@ export class Ton {
       this.dauer.grillen = this.summen(4300, 'sine', 'aussen', 17);
       this.dauer.drohne = this.summen(196, 'sawtooth', 'aussen', 31, 900);
       this.dauer.roboter = this.summen(62, 'square', 'aussen', 0, 300);
+      // Wetter: Regenrauschen (hell und dumpf), Prasseln aufs Dach (nur drinnen), Böen im Laub
+      this.dauer.regen = this.rauschen('highpass', 2400, .5, 'aussen');
+      this.dauer.regenTief = this.rauschen('lowpass', 800, .6, 'aussen');
+      this.dauer.dach = this.rauschen('bandpass', 1500, .9, 'innen');
+      this.dauer.laub = this.rauschen('bandpass', 3400, .7, 'aussen');
     }
     this.ac.resume();
     this.an = true;
@@ -77,7 +82,7 @@ export class Ton {
   }
 
   // Wird einmal pro Bild aufgerufen.
-  // i = { hoerer: [x, y], hoererInnen, schlaeft, zoom, dunkel, laeuft, tempo, figuren: [{ id, art, anim, at, x, y, moving, blase, innen, fliegt }], feuer: [x, y] | null, kocht: [x, y] | null, teich: [x, y], ereignisse: [{ art, x, y }] }
+  // i = { hoerer: [x, y], hoererInnen, schlaeft, zoom, dunkel, laeuft, tempo, wetter: { regen, nebel, boe, nass } | null, figuren: [{ id, art, anim, at, x, y, moving, blase, innen, fliegt }], feuer: [x, y] | null, kocht: [x, y] | null, teich: [x, y], ereignisse: [{ art, x, y }] }
   update(i) {
     if (!this.an || !this.ac) return;
     const ac = this.ac, [hx, hy] = i.hoerer;
@@ -91,7 +96,14 @@ export class Ton {
     this.master.gain.setTargetAtTime((i.schlaeft ? .2 : .8) * i.zoom, jetzt, .4);
 
     const tag = 1 - Math.min(1, i.dunkel * 1.8);
-    this.setze('wind', .05 + .03 * Math.sin(jetzt * .21) + .02 * Math.sin(jetzt * .37));
+    // Wetter (aus dem Wetterplan): Wind folgt den Böen, Regen rauscht draußen und prasselt drinnen aufs Dach
+    const W = i.wetter || { regen: 0, nebel: 0, boe: .2, nass: 0 };
+    const boe = Math.max(0, W.boe - .2);
+    this.setze('wind', .05 + .03 * Math.sin(jetzt * .21) + .02 * Math.sin(jetzt * .37) + boe * .22);
+    this.setze('laub', boe > .15 ? (boe - .15) * .05 * (1 + .5 * Math.sin(jetzt * .9)) : 0);
+    this.setze('regen', W.regen * .07);
+    this.setze('regenTief', W.regen * .05);
+    this.setze('dach', i.hoererInnen ? W.regen * .1 : 0);
     this.setze('grillen', (1 - tag) * .012);
     this.setze('wasser', nah(i.teich[0], i.teich[1], 'wasser') * .05);
     this.setze('feuer', i.feuer ? nah(i.feuer[0], i.feuer[1], 'feuer') * .12 : 0);
@@ -142,8 +154,19 @@ export class Ton {
       if (!laut) continue;
       if (e.art === 'krach') { const v = nah(e.x, e.y, 'krach'); this.knall(260, 1.3, v * .7, 'aussen', 0, 'lowpass'); this.knall(1800, .5, v * .3, 'aussen', .05); this.piep(70, .7, v * .5, 'sine', 'aussen', .1, .5); }
     }
-    // Vögel am Tag, Feuerknacken
-    if (laut && tag > .3 && Math.random() < .012 * tag) { const fr = 2200 + Math.random() * 1800; for (let k = 0; k < 2 + Math.floor(Math.random() * 3); k++) this.piep(fr * (1 + k * .06), .09, .018 * tag, 'sine', 'aussen', k * .11, 1.25); }
+    // Tropfen: einzelne helle „Plinks“ in Pfützen und Rinnen; drinnen klopft es aufs Dach
+    if (laut && W.regen > .05 && Math.random() < W.regen * .35) {
+      if (i.hoererInnen) this.knall(900 + Math.random() * 700, .04, .05 * W.regen, 'innen');
+      else this.piep(1700 + Math.random() * 1600, .06, .02 * W.regen, 'sine', 'aussen', 0, .55);
+    }
+    // Frösche: wenn der Boden nass ist, quaken sie am Teich (zwei, drei kurze, knarrende Rufe)
+    if (laut && W.nass > .35 && Math.random() < .02 * W.nass) {
+      const v = nah(i.teich[0], i.teich[1], 'harmonika') * .09 * W.nass, fr = 170 + Math.random() * 60;
+      for (let k = 0; k < 2 + Math.floor(Math.random() * 2); k++) { this.piep(fr, .11, v, 'sawtooth', 'aussen', k * .17, 1.4); this.knall(600, .06, v * .4, 'aussen', k * .17); }
+    }
+    // Vögel am Tag (bei Regen still, im Nebel selten), Feuerknacken
+    const vogel = tag * (1 - Math.min(1, W.regen * 2.5)) * (1 - W.nebel * .7);
+    if (laut && vogel > .3 && Math.random() < .012 * vogel) { const fr = 2200 + Math.random() * 1800; for (let k = 0; k < 2 + Math.floor(Math.random() * 3); k++) this.piep(fr * (1 + k * .06), .09, .018 * tag, 'sine', 'aussen', k * .11, 1.25); }
     if (laut && i.feuer && Math.random() < .08) this.knall(3000, .03, nah(i.feuer[0], i.feuer[1], 'feuer') * .25);
   }
 }

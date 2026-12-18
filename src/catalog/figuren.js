@@ -79,6 +79,9 @@ export function zeichneTraglast(g, was, x, y) {
     case 'gemuese':
       rect(g, x - 5, y - 4, 10, 5, F.holz[2]); for (let i = 0; i < 4; i++) ellipse(g, x - 3 + i * 2, y - 5, 1.4, 1.2, i % 2 ? '#d6303a' : '#70b23c');
       break;
+    case 'drachen': // Garnrolle in der Hand, der Drachen selbst fliegt (siehe Renderer)
+      rect(g, x - 2, y - 3, 4, 3, F.holzHell[2]); rect(g, x - 2, y - 2, 4, 1, '#f2f0f5');
+      break;
     case 'glas':
       rect(g, x - 2, y - 5, 5, 6, '#ffd14a'); rect(g, x - 2, y - 6, 5, 1, F.stein[3]); px(g, x - 1, y - 4, '#fff6b0');
       break;
@@ -130,6 +133,22 @@ export function figurSprite(fig, anim, t, face, traegt = null) {
   return s;
 }
 export const clearFigurCache = () => cache.clear();
+
+// Andere Kleidung (Schritt `kleid: 'regen'`): figur.kleider[kleid] ändert das Aussehen,
+// sonst gilt die Standardkleidung unten. Ergebnis wird gemerkt (eigene id für den Bild-Cache).
+export const STANDARD_KLEIDER = {
+  regen: { kopf: { stil: 'kapuze', farbe: 'gelb' }, oberteil: { stil: 'jacke', farbe: 'gelb', farbe2: 'senf' } },
+};
+export function figMitKleid(fig, kleid) {
+  if (!kleid || fig.art !== 'mensch') return fig;
+  if (!fig._kleider) Object.defineProperty(fig, '_kleider', { value: {}, enumerable: false });
+  if (!fig._kleider[kleid]) {
+    const ae = structuredClone(fig.aussehen || {});
+    for (const [k, v] of Object.entries(fig.kleider?.[kleid] ?? STANDARD_KLEIDER[kleid] ?? {})) ae[k] = (v && typeof v === 'object' && !Array.isArray(v)) ? { ...(ae[k] || {}), ...v } : v;
+    fig._kleider[kleid] = { ...fig, id: fig.id + '~' + kleid, aussehen: ae };
+  }
+  return fig._kleider[kleid];
+}
 
 // Vorlagen (Presets): Figuren müssen nicht jedes Mal neu gebaut werden.
 // vorlage('waldarbeiter', { haar: { farbe: 'rot' } }) -> komplettes Aussehen

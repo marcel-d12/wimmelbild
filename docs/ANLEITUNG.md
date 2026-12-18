@@ -63,13 +63,15 @@ Farben: siehe `STOFF` und `HAAR` in `src/catalog/farben.js`. Im Katalog (Reiter
 { t: '7:53', versteckt: true }                                      // z.B. in der Hütte
 { t: '0:46', folge: 'jorin', versatz: [-1, -1] }                    // einer Figur folgen
 { bis: '1:58', geh: [16, 13] }                                      // so losgehen, dass man um 1:58 ankommt
+{ t: '1:20', kleid: 'regen' }                                       // andere Kleidung (siehe Wetter), kleid: null = normal
+{ t: '1:28', schirm: 'nacht' }                                      // Regenschirm (Stofffarbe), offen nur, solange es regnet
 ```
 
 Animationen für Menschen: stehen, gehen, hacken, spalten, trinken, strecken, sitzen, essen,
 reichen, spielen, schnitzen, hocken, pflanzen, sammeln, beruehren, pruefen, winken, geben,
 reden, lachen, lesen, schlafen, handy, sitzhandy, kochen, waschen, liegen, doomscrollen, bettschlaf,
 kneten, schrauben, giessen (mit Wassertropfen), fegen, nicken, sitzreden, sitzlachen (die letzten beiden
-im Sitzen, mit `hoehe: 7` auf Bank oder Stuhl). Fuchs: stehen, gehen, sitzen, liegen, schnueffeln.
+im Sitzen, mit `hoehe: 7` auf Bank oder Stuhl), huepfen (Pfützenhüpfen: Sprungbogen und Spritzer, 1,1 s pro Sprung). Fuchs: stehen, gehen, sitzen, liegen, schnueffeln.
 Reh: stehen, gehen, grasen. Drohne: schweben, scannen, giessen, vorlesen, laden.
 Bäckerroboter (`art: 'krume'`): stehen, gehen, kneten, einschiessen, niesen (mit Mehlwolke), reichen,
 geben, reden, winken, laden, pruefen. Huhn: stehen, gehen, picken, scharren, sitzen
@@ -77,7 +79,7 @@ geben, reden, winken, laden, pruefen. Huhn: stehen, gehen, picken, scharren, sit
 schlafen (`farbe: 'schwarz' | 'grau'`). Storch: stehen, gehen, picken, klappern, fliegen, sitzen.
 
 Tragbares: holz, buendel, korb, pilzkorb, setzling, kanne, brot, glas, radio, toaster, kocher (Wasserkocher),
-eier, sensor, brotkorb, gemuese. Krume trägt selbst (mit beiden Armen vor der Brust).
+eier, sensor, brotkorb, gemuese, drachen (Garnrolle in der Hand, der Drache fliegt im Wind daneben). Krume trägt selbst (mit beiden Armen vor der Brust).
 
 Fliegen: `{ t: '0:24', geh: [57, 123], flieg: true, als: 'fliegen', hoehe: 0 }` fliegt in gerader Linie und
 gleitet dabei auf die neue Höhe (so landen die Störche vom Nest in 76 px Höhe auf der Wiese).
@@ -151,7 +153,89 @@ Neue Items in `src/catalog/items.js` (jedes zeichnet sich per Code, am einfachst
 - **Kopfbedeckung** neu: `kopf: { stil: 'kochmuetze', farbe: 'weiss' }` (Tilde).
 - Kontrollkarte in der Konsole: `node -e "import('./src/world/karte.js').then(m => console.log(m.ascii()))"`
 
-## 6. Prüfen
+## 6. Wetter
+
+Jeder Tag (Durchlauf) hat einen eigenen **Wetterplan**. Er steht als reine Daten in `src/world/wetter.js`
+(`WETTERTAGE`, Reihenfolge = Tag 1 bis 4):
+
+| Tag | Wetter | Plan (Loop-Zeit = Uhrzeit) |
+| --- | --- | --- |
+| 1 | Sonne | den ganzen Tag klar, schwacher Wind (Referenz) |
+| 2 | Regen | Schauer 1:30–2:22 (8:28–10:06), 4:25–5:40 (14:00–16:22, kräftig), 6:28–8:50 (18:24–1:26, leicht); dazwischen bewölkt |
+| 3 | Nebel | Morgennebel 0:00–2:30 (bis 10:22), löst sich in der letzten Minute auf; danach heiter |
+| 4 | Wind | Böen 0,8 den ganzen Tag, ziehende Wolkenschatten 0:30–9:10 (6:30–2:48 Uhr), ab 8:20 (23:22) flaut es ab |
+
+```js
+{
+  id: 'regen', name: 'Regentag', kurz: 'Regen',   // kurz steht in der Uhr: „Tag 2 · Regen“
+  grund: { wolken: .5, wind: .3 },                 // Grundwerte für den ganzen Tag (0 bis 1)
+  abschnitte: [
+    { von: '1:30', bis: '2:22', art: 'regen', staerke: .6 },
+    { von: '4:25', bis: '5:40', art: 'regen', staerke: 1, ein: 12, aus: 14 },  // ein/aus: weiche Übergänge in Sekunden
+    { von: '4:25', bis: '5:40', art: 'wind', staerke: .55 },
+  ],
+}
+```
+
+Arten: `regen`, `nebel`, `wind`, `wolken` (Himmel grauer, Licht trüber), `wolkenzug` (Wolkenschatten ziehen über den
+Boden). Jeder Abschnitt blendet sich innerhalb von `[von, bis]` weich ein und aus. Vor jedem Regen ziehen von allein
+Wolken auf. Daraus berechnet `wetter.js` einmal pro Sekunde: nasser Boden (trocknet langsam, auch über Nacht in den
+nächsten Tag), Füllstand der Regentanks und die Drehung der Windräder (schneller bei Wind).
+
+**In Tagesabläufen und Begegnungen** steht das Wetter als `ctx.wetter` bereit. Dafür wird der Tagesablauf eine
+Funktion:
+
+```js
+tagesablauf: ({ wetter }) => {
+  const regen = wetter.id === 'regen';        // 'sonne' | 'regen' | 'nebel' | 'wind'
+  return [
+    { t: '1:20', kleid: regen ? 'regen' : null },
+    ...(wetter.regnet('6:10') ? [/* Sessel am Ofen */] : [/* Hängematte */]),
+  ];
+}
+```
+
+| Hilfsfunktion | Ergebnis |
+| --- | --- |
+| `wetter.regnet(t, schwelle = .15)` | regnet es um T+t? (auch `neblig(t)`, `windig(t)`) |
+| `wetter.bei(t)` | alle Werte: `{ regen, nebel, wind, wolken, wolkenzug, nass, tank, phase, boe }` |
+| `wetter.schauer` | Liste `[[von, bis], …]` in Sekunden |
+| `wetter.uhr('1:30')` | Uhrzeit als Text (`'8:28'`), für minutengenaue Ansagen |
+| `wetter.ansage()` | `'8:28 bis 10:06, 14:00 bis 16:22 und ab 18:24'` |
+| `wetter.vorhersage()` | ein Satz, wie ihn Bernd und die KIs sagen (`'Regen 8:28 bis …'`, `'Nebel bis 10:22, danach Sonne'`) |
+| `wetter.morgen()` | dasselbe für den nächsten Tag (Bernds Radio-Ansage am Abend) |
+
+- **Kleidung:** In der Figur `kleider: { regen: { kopf: { stil: 'kapuze', farbe: 'moos' }, oberteil: { stil: 'jacke', … } } }`,
+  im Ablauf `kleid: 'regen'`. Ohne eigenen Eintrag gilt der gelbe Standard-Regenmantel (`STANDARD_KLEIDER` in
+  `src/catalog/figuren.js`). `kleid: null` zieht wieder die normale Kleidung an.
+- **Schirm:** `schirm: 'rot'` (Farbe aus `STOFF`). Der Schirm ist nur offen, solange es laut Plan regnet; beim
+  Betreten eines Hauses trotzdem `schirm: null` setzen.
+- **Begegnungen** dürfen ebenfalls vom Wetter abhängen: `ablauf: (ctx) => ({ … })`, `zeit: (ctx) => [von, bis]` und
+  `wenn: (ctx) => bool` (Begegnung findet nur statt, wenn wahr). Beispiel: Der Dorfrat tagt bei Regen im Saal des
+  Lindenhauses, die Sitzplätze stehen in `RAT_PLATZ` in `dorf-dorfrat.js`, und die Figuren laufen mit
+  `ratPlatz(ctx, 'tilde')` gleich dorthin.
+- **Tiere mit eigenem Loop** (Hühner, Katze) suchen mit `unterschlupf()` aus `src/world/figuren/wetter-hilfe.js`
+  Schutz: Der Loop wird über den Tag ausgerollt, in jedem Schauer geht das Tier an seinen Ort (`ort`, `versteckt`,
+  `tu`) und kommt danach wieder heraus.
+- **Gedanken** können am Wetter hängen: `{ von: 350, bis: 395, wetter: 'regen', text: '…' }` geht an dem Tag vor;
+  `ohne: 'regen'` blendet einen Gedanken am Regentag aus.
+- **Items** können auf das Wetter reagieren: `wind: true` (Windrad, Wetterstation: Bild folgt der Windphase),
+  `wetterZustand(W, wetter, zustand)` (Regentank füllt sich, Wäsche flattert, Dorfanzeige zeigt das Wettersymbol)
+  und `infoJetzt(W, wetter, t, uhr)` (Messwerte im Info-Fenster, passend zum Wetter: `messwerte()` in `items.js`).
+- **Effekte** (alle in `src/engine/wetter-render.js`, nur im sichtbaren Ausschnitt): Regenstriche (höchstens 650),
+  Spritzer und Ringe auf Wasser und Pfützen, nasser Boden mit Pfützen, Nebelschwaden über Teich, Bach und Wiesen,
+  Dunst in der Ferne, Wolkenschatten, fliegende Blätter (höchstens 46), Bäume und Gras neigen sich in Böen.
+  Nach dem Regen kommen Frösche, Schnecken und Würmer heraus (`froesche`, `schnecken`, `wuermer` in `EFFEKTE`).
+- **Ton** (`src/engine/ton.js`): Regenrauschen draußen, Prasseln aufs Dach (nur wenn der Hörer drinnen ist),
+  Tropfen, Wind und Laub nach den Böen, Frösche bei nassem Boden, Vögel schweigen im Regen.
+
+Ein neues Wetter (zum Beispiel Gewitter) ist ein weiterer Eintrag in `WETTERTAGE` und, falls es neue Arten braucht,
+ein Effekt in `wetter-render.js`. Tag k bekommt `WETTERTAGE[k % WETTERTAGE.length]`; die Zahl der Tage im Loop steht in
+`varianten` in `index.js` (4, wie die Bäume der Wechselparzelle). Am Ende jedes Tages leiten kurze Abschnitte in den
+nächsten über (Nebel nach der Regennacht, nächtliches Auffrischen vor dem Windtag), damit es beim Tageswechsel nicht springt.
+Prüfen, ob alles passt: Jeder Wettertag muss in `node tools/pruefen.mjs` ohne Warnungen durchlaufen.
+
+## 7. Prüfen
 
 ```
 node tools/pruefen.mjs              # Warnungen
@@ -160,7 +244,7 @@ node tools/pruefen.mjs --ereignisse # plus komplette Zeitleiste
 
 Das Gleiche zeigt das Admin-Tool unter „Prüfung“.
 
-## 7. So beschreibst du mir Änderungen
+## 8. So beschreibst du mir Änderungen
 
 Beispiele, die ich direkt umsetzen kann:
 

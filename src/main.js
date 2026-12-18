@@ -3,7 +3,7 @@ import { baueWelt, itemSprite } from './engine/welt.js';
 import { Renderer } from './engine/render.js';
 import { stateAt, posAt, fmt, zeit } from './engine/drehbuch.js';
 import { toScreen, toGrid } from './engine/iso.js';
-import { figurSprite, BAUKASTEN, ARTEN } from './catalog/figuren.js';
+import { figurSprite, BAUKASTEN, ARTEN, figMitKleid } from './catalog/figuren.js';
 import { ITEMS } from './catalog/items.js';
 import { Ton } from './engine/ton.js';
 import { SUCHAUFTRAEGE } from './world/suchen.js';
@@ -55,9 +55,15 @@ function setzeZeit(T) {
     if (S.auswahl?.kind === 'fig') { S.auswahl = { kind: 'fig', ref: welt.comp.figuren.get(S.auswahl.ref.id) }; if (!$('info').hidden) zeigeInfo(); }
     S.hover = null;
     if (typeof baueZeitleiste === 'function') baueZeitleiste();
-    $('tag-nr').textContent = 'Tag ' + (k + 1);
+    tagAnzeige();
   }
 }
+function tagAnzeige() {
+  const w = welt.ctx.wetter;
+  $('tag-nr').textContent = 'Tag ' + (welt.durchlauf + 1) + (w ? ' · ' + w.kurz : '');
+  $('tag-nr').title = w ? w.name + ': ' + w.beschreibung : '';
+}
+tagAnzeige();
 
 // ---------------- Hauptschleife ----------------
 let last = performance.now();
@@ -86,7 +92,9 @@ function hud() {
   const l = R.tageslicht(S.t);
   const h = Math.floor(l.uhr), m = Math.floor((l.uhr - h) * 60);
   $('uhrzeit').textContent = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
-  $('loopzeit').textContent = `Tag ${welt.durchlauf + 1} · T+${fmt(S.t)}`;
+  const wt = welt.ctx.wetter;
+  $('loopzeit').textContent = `Tag ${welt.durchlauf + 1}${wt ? ' · ' + wt.kurz : ''} · T+${fmt(S.t)}`;
+  $('loopzeit').title = wt ? wt.name + ': ' + wt.beschreibung : '';
   if (!$('admin').hidden) {
     $('kopfzeiger').style.left = (S.t / L * 100) + '%';
     if (document.activeElement !== $('regler')) $('regler').value = S.t;
@@ -218,7 +226,11 @@ function aktualisiereInfo(neu) {
   if (a.kind === 'fig') {
     const c = a.ref, f = c.fig, p = f.profil || {};
     const st = jetzt(c);
-    const ged = (p.gedanken || []).find(g => S.t >= g.von && S.t < g.bis)?.text || '';
+    // Gedanken können an ein Wetter gebunden sein (wetter: 'regen') oder bei einem Wetter fehlen (ohne: 'regen')
+    const wid = welt.ctx.wetter?.id;
+    // Gedanken fürs heutige Wetter (wetter: 'regen') gehen vor; ohne: 'regen' blendet einen Gedanken an dem Tag aus
+    const passt = (g) => S.t >= g.von && S.t < g.bis && (!g.ohne || g.ohne !== wid);
+    const ged = ((p.gedanken || []).find(g => g.wetter === wid && passt(g)) || (p.gedanken || []).find(g => !g.wetter && passt(g)))?.text || '';
     const sig = f.id + '|' + st.taetigkeit + '|' + ged + '|' + (S.folge === f.id) + '|' + Math.floor(S.t);
     if (!neu && sig === infoSig) return;
     const ersteMal = !box.dataset.id || box.dataset.id !== f.id || neu;
@@ -238,7 +250,7 @@ function aktualisiereInfo(neu) {
       $('btn-folge').onclick = () => { S.folge = S.folge === f.id ? null : f.id; aktualisiereFolgeKnopf(); };
       box.querySelectorAll('#info-ablauf li').forEach(li => li.onclick = () => springe(+li.dataset.t));
     }
-    const sp = figurSprite(f, st.anim, st.at, 'SO');
+    const sp = figurSprite(figMitKleid(f, st.kleid), st.anim, st.at, 'SO');
     const bild = $('info-bild');
     bild.replaceChildren(bildVon(sp, 2, 88, 108));
     $('info-jetzt').innerHTML = st.versteckt
@@ -251,11 +263,13 @@ function aktualisiereInfo(neu) {
   } else {
     const it = a.ref;
     const zst = welt.zustand(it, S.t);
-    const sig = it.uid + '|' + zst;
+    // Manche Items zeigen Messwerte, die sich mit Zeit und Wetter ändern (Wetterstation, Dorfanzeige)
+    const jetztText = it.def.infoJetzt ? it.def.infoJetzt(welt.wetterBei(S.t), welt.ctx.wetter, S.t, $('uhrzeit').textContent) : '';
+    const sig = it.uid + '|' + zst + '|' + jetztText;
     if (!neu && sig === infoSig) return;
     infoSig = sig;
     box.dataset.id = '';
-    const extra = it.def.info?.[zst];
+    const extra = jetztText || it.def.info?.[zst];
     box.innerHTML = `
       <div class="info-kopf"><div class="info-bild" id="info-bild"></div><div><h2>${esc(it.name)}</h2><div class="typ">${esc(it.def.kategorie)} · Kachel ${it.pos.join(', ')}</div></div></div>
       <p style="margin-top:12px">${esc(it.beschreibung)}</p>
@@ -330,7 +344,8 @@ function baueZeitleiste() {
   const stops = [];
   for (let i = 0; i <= 40; i++) {
     const t = i / 40 * L, l = R.tageslicht(t);
-    const day = [120, 196, 214], c = l.farbe, k = Math.min(1, l.dunkel * 1.5);
+    // Tageslicht und Wetter: Regen und Nebel machen die Leiste grauer
+    const tr = Math.min(1, (l.trueb || 0) * 2.2), day = [120, 196, 214].map((v, j) => v + ([128, 136, 150][j] - v) * tr), c = l.farbe, k = Math.min(1, l.dunkel * 1.5);
     stops.push(`rgb(${day.map((v, j) => Math.round(v + (c[j] * .5 - v) * k)).join(',')}) ${(i / 40 * 100).toFixed(1)}%`);
   }
   $('himmel').style.background = `linear-gradient(90deg, ${stops.join(',')})`;
@@ -392,7 +407,7 @@ function vertone() {
     hoerer, hoererInnen, schlaeft, zoom, dunkel: R.tageslicht(S.t).dunkel, laeuft: S.play, tempo: S.tempo,
     figuren: figs.map(e => ({ id: e.ref.id, art: e.ref.fig.art, anim: e.st.anim, at: e.st.at, x: e.gx, y: e.gy, moving: !!e.st.moving, blase: e.st.blase, innen: !!welt.inHaus(e.gx, e.gy), fliegt: (e.st.hoehe || 0) > 30 })),
     feuer: zst('feuer') === 'brennt' ? pos('feuer') : null, kocht: kocht ? [kocht.gx, kocht.gy] : null,
-    teich: WELT.effekte?.libellen?.[0] || [0, 0], ereignisse,
+    teich: WELT.effekte?.libellen?.[0] || [0, 0], ereignisse, wetter: welt.wetterBei(S.t),
   });
 }
 

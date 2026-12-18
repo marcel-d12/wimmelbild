@@ -178,6 +178,9 @@ export const PLATZIERT = [
   { id: 'haengematte', item: 'haengematte', pos: [31, 51] },
   // Technik 2042
   { item: 'regentank', pos: [33, 35] },
+  { item: 'vordach', pos: [39, 41] },
+  { id: 'bank-vordach', item: 'dorfbank', pos: [41, 41], name: 'Bank unter dem Vordach', beschreibung: 'Aus einem Brett der alten Scheune. Hier sitzt Jorin, wenn es regnet, mit Blick auf den Hof und die Regenrinne.' },
+  { id: 'waescheleine', item: 'waescheleine', pos: [32, 44] },
   { item: 'wetterstation', pos: [50, 41], beschreibung: 'Steht frei auf der Wiese, zehn Meter von Haus und Bäumen entfernt, die Messhütte zwei Meter über dem Gras: So schreibt es der Wetterdienst vor, damit weder Hauswand noch Schatten die Werte verfälschen. Misst Wind, Regen, Temperatur und Pollen. Jedes Haus hat eine, zusammen sind sie das genaueste Wettermodell, das es je gab.' },
   { item: 'windrad', pos: [30, 29] },
   { item: 'lastenrad', pos: [42, 42] },
@@ -266,6 +269,12 @@ export const EFFEKTE = {
   libellen: [[21, 49], [17, 46], [24, 51], ...DORF_EFFEKTE.libellen],
   gluehwuermchen: [[36, 46, 9], [31, 51, 4], [22, 49, 10], [55, 41, 6], [60, 60, 5], ...DORF_EFFEKTE.gluehwuermchen],
   schwalben: DORF_EFFEKTE.schwalben,
+  // Wetter: Nebelschwaden [x, y, Größe] über Wasser, Wiesen und Senken; Tiere, die bei nassem Boden herauskommen
+  nebel: [[21, 49, 7], [15, 45, 4], [24, 54, 5], [23, 35, 5], [40, 46, 6], [29, 42, 3], [55, 41, 5], [60, 60, 4], [62, 24, 4],
+    [41, 64, 4], [42, 74, 4], [20, 20, 6], [50, 15, 6], [70, 35, 6], [10, 65, 6], [30, 70, 5], [65, 75, 5], [8, 30, 5], [74, 55, 5], ...DORF_EFFEKTE.nebel],
+  froesche: [[29, 47], [27, 52], [23, 56], [16, 52], [13, 48], [19, 43], [26, 44], [32, 50], ...DORF_EFFEKTE.froesche],
+  schnecken: [[33, 42], [38, 45], [42, 47], [31, 44], [45, 45], [34, 39], [39, 49], ...DORF_EFFEKTE.schnecken],
+  wuermer: [[40, 45], [37, 44], [40, 50], [40, 54], [44, 44], [47, 44], [34, 46], ...DORF_EFFEKTE.wuermer],
 };
 
 // Kleine Kontrollkarte für die Konsole: node -e "import('./src/world/karte.js').then(m => console.log(m.ascii()))"

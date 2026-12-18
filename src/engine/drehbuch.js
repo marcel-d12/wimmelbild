@@ -20,6 +20,8 @@
 //   folge: 'jorin', versatz: [1, 0]   einer anderen Figur folgen
 //   hoehe: 12                 Schwebehöhe in Pixeln (Drohne)
 //   welt: { item: 'baum-alt', zustand: 'gefaellt' }  Zustand eines Items ändern
+//   kleid: 'regen' | null     andere Kleidung (figur.kleider.regen, z.B. Regenjacke mit Kapuze)
+//   schirm: 'rot' | null      einen Regenschirm (in dieser Stofffarbe) aufspannen bzw. schließen
 
 export const zeit = (v) => {
   if (v == null) return v;
@@ -58,8 +60,11 @@ export function compile(world, grid, ctx = {}) {
     steps.set(f.id, ab.map(s => ({ ...s, _quelle: 'tagesablauf' })));
   }
   const weltEvents = (world.weltEreignisse || []).map(e => ({ ...e, t: zeit(e.t) }));
-  for (const b of world.begegnungen || []) {
-    const [a, e] = b.zeit.map(zeit);
+  // Begegnungen können vom Durchlauf abhängen: wenn: (ctx) => bool, zeit: (ctx) => [von, bis]
+  const begegnungen = (world.begegnungen || []).filter(b => !b.wenn || b.wenn(ctx));
+  for (const b of begegnungen) {
+    const [a, e] = (typeof b.zeit === 'function' ? b.zeit(ctx) : b.zeit).map(zeit);
+    b._zeit = [a, e];
     const abl = typeof b.ablauf === 'function' ? b.ablauf(ctx) : b.ablauf;
     b._ablauf = abl;
     for (const [id, list] of Object.entries(abl)) {
@@ -88,18 +93,22 @@ export function compile(world, grid, ctx = {}) {
 
   for (const id of order) {
     const f = byId.get(id);
-    const LF = f.loop || L; // eigene Loop-Länge möglich
+    // eigene Loop-Länge möglich; loop darf eine Funktion des Durchlaufs sein (z.B. Hühner bei Regen)
+    const LF = (typeof f.loop === 'function' ? f.loop(ctx) : f.loop) || L;
+    // startFuer(ctx): eigener Start für diesen Durchlauf (z.B. ein Tier-Loop, der mitten im Kreis beginnt)
+    const ab0 = f.startFuer ? f.startFuer(ctx) : null;
     const tempo = f.tempo || DEF_TEMPO;
     const list = steps.get(id)
       .map(s => ({ ...s, t: zeit(s.t), bis: zeit(s.bis) }))
       .sort((p, q) => (p.t ?? p.bis) - (q.t ?? q.bis));
-    const st = f.start || {};
+    const st = ab0 || f.start || {};
     let pos = [...(st.pos || [0, 0])].map(v => v);
     pos = [Math.floor(pos[0]) + .5, Math.floor(pos[1]) + .5];
     let face = st.blick || 'SO';
     let hoehe = st.hoehe || 0;
     const segs = [];
-    const ch = { traegt: [{ t: -1, v: st.traegt ?? null }], versteckt: [{ t: -1, v: !!st.versteckt }], taetigkeit: [{ t: -1, v: st.taetigkeit || '' }], hoehe: [{ t: -1, v: hoehe }] };
+    const ch = { traegt: [{ t: -1, v: st.traegt ?? null }], versteckt: [{ t: -1, v: !!st.versteckt }], taetigkeit: [{ t: -1, v: st.taetigkeit || '' }], hoehe: [{ t: -1, v: hoehe }], kleid: [{ t: -1, v: st.kleid ?? null }], schirm: [{ t: -1, v: st.schirm ?? null }] };
+    const KANAELE = ['traegt', 'versteckt', 'kleid', 'schirm'];
     const bubbles = [];
     let cur = { t0: 0, typ: 'steh', pos: [...pos], anim: st.tu || 'stehen', face, animStart: 0 };
     let cursor = 0; // ab hier ist die Figur frei
@@ -145,8 +154,7 @@ export function compile(world, grid, ctx = {}) {
         if (T < cursor - 0.01) { warn(id, T, `Zeitkonflikt: Losgehen, bevor die Figur angekommen ist (${fmt(cursor)})`); T = cursor; }
         close(T);
         blaseVon(s, T, bubbles);
-        if (s.traegt !== undefined) setCh('traegt', s.traegt, T);
-        if (s.versteckt !== undefined) setCh('versteckt', s.versteckt, T);
+        for (const k of KANAELE) if (s[k] !== undefined) setCh(k, s[k], T);
         if (s.hoehe !== undefined) { ch.hoehe.push({ t: T, v: s.hoehe, von: hoehe, dauer: dur }); hoehe = s.hoehe; }
         if (label) setCh('taetigkeit', label, T);
         segs.push({ t0: T, t1: T + dur, typ: 'geh', pts, len: pathLength(pts), fly: !!s.flieg, anim: s.als });
@@ -161,8 +169,7 @@ export function compile(world, grid, ctx = {}) {
         const bewegt = s.tu || s.blick || s.folge;
         if (bewegt && T < cursor - 0.01) { warn(id, T, `Zeitkonflikt: Schritt beginnt, bevor die Figur angekommen ist (${fmt(cursor)})`); T = cursor; }
         blaseVon(s, T, bubbles);
-        if (s.traegt !== undefined) setCh('traegt', s.traegt, T);
-        if (s.versteckt !== undefined) setCh('versteckt', s.versteckt, T);
+        for (const k of KANAELE) if (s[k] !== undefined) setCh(k, s[k], T);
         if (s.hoehe !== undefined) { ch.hoehe.push({ t: T, v: s.hoehe, von: hoehe, dauer: 1.5 }); hoehe = s.hoehe; }
         if (label) setCh('taetigkeit', label, T);
       }
@@ -199,7 +206,8 @@ export function compile(world, grid, ctx = {}) {
     close(LF);
 
     // Loop-Prüfung: Ende muss zum Anfang passen
-    const endP = segs.length ? segEnd(segs[segs.length - 1]) : null;
+    // (f.anschluss: Die Figur endet absichtlich woanders, weil der nächste Tag dort weitermacht)
+    const endP = segs.length && !(ab0 && ab0.anschluss) ? segEnd(segs[segs.length - 1]) : null;
     if (endP && st.pos && (Math.abs(endP[0] - (Math.floor(st.pos[0]) + .5)) > 0.01 || Math.abs(endP[1] - (Math.floor(st.pos[1]) + .5)) > 0.01))
       warn(id, LF, `Loop-Bruch: endet bei [${endP.map(v => Math.floor(v))}] statt Start [${st.pos}]`);
 
@@ -208,7 +216,7 @@ export function compile(world, grid, ctx = {}) {
     for (const s of list) if (s.taetigkeit) events.push({ t: s.t ?? s.bis, wer: id, text: s.taetigkeit, quelle: s._quelle });
   }
 
-  for (const b of world.begegnungen || []) if (!b.still) events.push({ t: zeit(b.zeit[0]), wer: Object.keys(b._ablauf).join(' + '), text: '★ ' + b.titel, quelle: b.id, begegnung: true });
+  for (const b of begegnungen) if (!b.still) events.push({ t: b._zeit[0], wer: Object.keys(b._ablauf).join(' + '), text: '★ ' + b.titel, quelle: b.id, begegnung: true });
   events.sort((a, b) => a.t - b.t);
   weltEvents.sort((a, b) => a.t - b.t);
   return { loop: L, figuren: compiled, order, events, weltEvents, warnungen };
@@ -262,6 +270,8 @@ export function stateAt(c, t) {
     versteckt: chAt(c.ch.versteckt, t),
     taetigkeit: chAt(c.ch.taetigkeit, t),
     hoehe: hoeheAt(c.ch.hoehe, t),
+    kleid: chAt(c.ch.kleid, t),
+    schirm: chAt(c.ch.schirm, t),
     blase: bub,
   };
 }

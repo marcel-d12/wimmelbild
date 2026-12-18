@@ -50,14 +50,14 @@ export const SUCHAUFTRAEGE = [
     id: 'funke-brot',
     text: 'Funke, während er sich sein Brot holt',
     hinweis: 'Er tut so, als wäre das Zufall.',
-    tipp: 'Am Feuerplatz auf dem Hof, während Jorin Mittagspause macht, am Nachmittag gegen 15 Uhr.',
+    tipp: 'Am Feuerplatz auf dem Hof, während Jorin Mittagspause macht, am Nachmittag gegen 15 Uhr. An Regentagen sitzen beide unter dem Vordach der Hütte.',
     ziel: { figur: 'funke', zeit: ['5:03', '5:50'] },
   },
   {
     id: 'jorin-matte',
     text: 'Jorin in der Hängematte',
     hinweis: 'Offiziell „Waldbeobachtung“.',
-    tipp: 'Am Ostufer des Teichs, am frühen Abend gegen 18 Uhr, nachdem Jorin nach den Bienen gesehen hat. Lange bleibt er nicht liegen.',
+    tipp: 'Am Ostufer des Teichs, am frühen Abend gegen 18 Uhr, nachdem Jorin nach den Bienen gesehen hat. Lange bleibt er nicht liegen. Nicht am Regentag (Tag 2): Dann ist die Hängematte nass und Jorin sitzt im Sessel am Ofen.',
     ziel: [{ figur: 'jorin', anim: 'haengen' }, { item: 'haengematte', zustand: 'belegt' }],
   },
   {
@@ -78,8 +78,8 @@ export const SUCHAUFTRAEGE = [
     id: 'tau-sensor',
     text: 'Tau, das Kitz, am blinkenden Sensor',
     hinweis: 'Es blinkt. Warum blinkt es?',
-    tipp: 'Auf der Rehwiese im Nordwesten, links oberhalb der Hütte, früh am Morgen, gegen 8 bis 9 Uhr. Tau ist kleiner als seine Mutter und gepunktet.',
-    ziel: { figur: 'tau', zeit: ['1:20', '1:50'] },
+    tipp: 'Auf der Rehwiese im Nordwesten, links oberhalb der Hütte, früh am Morgen, gegen 8 bis 9 Uhr (am Regentag nur bis 8:30, dann geht es mit Mama unter die Fichten). Tau ist kleiner als seine Mutter und gepunktet.',
+    ziel: { figur: 'tau', zeit: ['1:20', '1:50'], taetigkeit: 'Pilzsensor' },
   },
   {
     id: 'graf',
@@ -100,7 +100,7 @@ export const SUCHAUFTRAEGE = [
     id: 'uhla-nacht',
     text: 'Uhla, die Eule, bei Nacht',
     hinweis: 'Tagsüber schläft sie unsichtbar in der Eulen-Eiche.',
-    tipp: 'Nachts über Hof, Teich und Hütte; zwischendurch sitzt sie auf dem Vogelhaus rechts neben der Hütte. Wach ist sie ab etwa 22 Uhr bis kurz vor dem Morgengrauen.',
+    tipp: 'Nachts über Hof, Teich und Hütte; zwischendurch sitzt sie auf dem Vogelhaus rechts neben der Hütte. Wach ist sie ab etwa 22 Uhr bis kurz vor dem Morgengrauen. Wenn es regnet, wartet sie in der Eiche, bis es aufhört.',
     ziel: { figur: 'uhla', nacht: true },
   },
   {
