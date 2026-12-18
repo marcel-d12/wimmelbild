@@ -2,8 +2,8 @@
 // Gemüsestand (38..39, 113), Ines dahinter (39, 112), Mira davor (38, 114)
 export default {
   id: 'dorf-tauschmarkt',
-  titel: 'Tauschmarkt am Lindenplatz',
-  beschreibung: 'Auf dem Tauschmarkt gibt es keine Preise, nur Absprachen. Mira tauscht Pilze gegen Bohnen-Saatgut, und Ines hat eine Theorie, warum Miras Pilzsensor 14 seit gestern schweigt.',
+  titel: 'Markt am Lindenplatz',
+  beschreibung: 'Auf dem Dorfmarkt feilschen sonst die Fürsprecher-KIs um jeden Cent. Mira und Ines tauschen trotzdem, Pilze gegen Bohnen-Saatgut, aus Prinzip und ohne KI, und Ines hat eine Theorie, warum Miras Pilzsensor 14 seit gestern schweigt.',
   zeit: ['1:20', '1:44'],
   // Bei Regen (ab 8:28) spannt Ines vorher die Plane über ihren Stand.
   ablauf: ({ wetter }) => { const regen = wetter.id === 'regen'; return {

@@ -1,4 +1,5 @@
 import { vorlage } from '../../catalog/figuren.js';
+import { klo } from './bedarf.js';
 
 export default {
   id: 'mira',
@@ -15,7 +16,7 @@ export default {
     charakter: ['herzlich', 'laut', 'neugierig', 'kann nicht still sitzen', 'verliert ständig etwas aus ihrer Tasche'],
     aussehen: 'Roter Zopf, Sommersprossen, grüner Filzhut mit Fasanenfeder (gefunden, nicht gerupft). Senfgelbe Jacke, Petrolrock, Ledertasche voller Notizbücher und Äpfel.',
     taetigkeiten: ['kartiert das Pilznetz im Forst', 'wartet die Pilzsensoren des Wurzelnetzes', 'tauscht Pilze gegen Feuerholz', 'singt falsch, aber gern'],
-    lore: 'Mira ist eine der „Übersetzerinnen“ von Lindmoor: Sie liest die Pilzfäden, die das Wurzelnetz als Ohren benutzt, und meldet der KI, wenn ein Sensor zuwächst. In Lindmoor wird nichts mehr gekauft, was sich tauschen lässt, also tauscht Mira Pilze gegen Holz. Jeden Tag läuft sie den Pilzkreis ab und macht einen Umweg über Jorins Hütte. Sie sagt, wegen des Holzes. Moos hat ausgerechnet, dass der Umweg 1,7 Kilometer lang ist.',
+    lore: 'Mira ist eine der „Übersetzerinnen“ von Lindmoor: Sie liest die Pilzfäden, die das Wurzelnetz als Ohren benutzt, und meldet der KI, wenn ein Sensor zuwächst. Ihre Fürsprecher-KI könnte Feuerholz für 38 Cent den Scheit besorgen, geliefert von Kiepe. Mira tauscht trotzdem Pilze gegen Holz, bei Jorin. Jeden Tag läuft sie den Pilzkreis ab und macht einen Umweg über Jorins Hütte. Sie sagt, wegen des Holzes. Moos hat ausgerechnet, dass der Umweg 1,7 Kilometer lang ist.',
     gedanken: [
       { von: 0, bis: 30, text: 'Zzz … Krause Glucke … Sensor 14 … zzz.' },
       { von: 30, bis: 52, text: 'Hyphen, Hyphen, Hyphen. Das Netz ist über Nacht zwei Meter gewachsen.' },
@@ -55,10 +56,11 @@ export default {
       : nebel ? `Morgen, Mira. ${wetter.vorhersage()}. Sensor 14 am Pilzkreis meldet seit gestern Abend nichts mehr.`
       : wind ? 'Morgen, Mira. Böen bis sieben Beaufort, lass den Hut hier. Sensor 14 meldet seit gestern nichts mehr.'
       : 'Morgen, Mira. Sensor 14 am Pilzkreis meldet seit gestern Abend nichts mehr.', blase: regen ? 6 : 4.5 },
+    { t: '0:35.5', ...klo('mira', 2.5) },
     { t: '0:39', geh: [28, 95], taetigkeit: 'Zeichnet die Myzelkarte nach' },
     { t: '0:41', blick: 'S', tu: 'pruefen', dauer: 4, sag: 'Zwei Meter in einer Nacht! Du Angeber.', blase: 3.5 },
     { t: '0:46', traegt: 'pilzkorb', geh: [41, 97], taetigkeit: regen ? 'Holt Brötchen in der Backstube (im Regencape)' : 'Holt Brötchen in der Backstube', welt: { item: 'mirahaus', zustand: 'dunkel' }, ...(regen ? { kleid: 'regen' } : wind ? { kleid: 'wind' } : {}) },
-    // 1:00 – 1:14: Begegnung „Brötchen für den Weg“, 1:20 – 1:44: „Tauschmarkt“
+    // 1:00 – 1:14: Begegnung „Brötchen für den Weg“, 1:20 – 1:44: „Markt“
     { t: '1:14', geh: [38, 114], taetigkeit: 'Zum Gemüsestand am Lindenplatz' },
     { t: '1:45', denk: 'Lindenfest: noch 19 Tage. Heute frag ich ihn.', blase: 3.5 },
     { bis: '2:08', geh: [42, 79], taetigkeit: 'Über den Südweg in den Forst' },
@@ -69,8 +71,9 @@ export default {
     // 4:40 – 5:40: Begegnung „Der Dorfrat tagt unter der Linde“ (Mira kommt dazu)
     { t: '5:41', geh: [28, 95], taetigkeit: 'Nach Hause, Pilze braten', ...(regen ? { kleid: 'cape' } : {}) },
     { t: '6:00', traegt: null, blick: 'N', tu: 'kochen', dauer: 14, welt: { item: 'mirahaus', zustand: 'licht' }, ...(regen ? { kleid: null } : {}) },
-    { t: '6:15', tu: 'trinken', dauer: 5, blick: 'S' },
-    { t: '6:21', blick: 'S', tu: 'pruefen', dauer: 39, taetigkeit: 'Trägt die Funde in die Myzelkarte ein' },
+    { t: '6:14', tu: 'stehessen', dauer: 9, blick: 'S', taetigkeit: 'Isst die Pilzpfanne direkt aus der Pfanne' },
+    { t: '6:23', tu: 'trinken', dauer: 3, blick: 'S' },
+    { t: '6:26', blick: 'S', tu: 'pruefen', dauer: 34, taetigkeit: 'Trägt die Funde in die Myzelkarte ein' },
     { t: '6:40', ki: 'Eingetragen: 14 Steinpilze, 1 Krause Glucke, 1 Sensor mit Schnecke.', blase: 4.5 },
     ...(regen ? [
       // Seit 18:24 regnet es wieder: Abend zu Hause am Mikroskop statt unter der Linde
@@ -87,8 +90,9 @@ export default {
     ]),
     { t: '7:58', welt: { item: 'mirahaus', zustand: 'licht' }, blick: 'S', tu: 'pruefen', dauer: 4, sag: 'Morchel, Wecker auf halb sieben.', blase: 3 },
     { t: '8:02', ki: 'Halb sieben. Und ich erinnere dich ans Lindenfest.', blase: 3.5 },
-    { t: '8:05', geh: [26, 94] },
-    { t: '8:07', hoehe: 9, blick: 'S', tu: 'bettschlaf', taetigkeit: 'Schläft', welt: [{ item: 'bett-mira', zustand: 'belegt' }, { item: 'mirahaus', zustand: 'dunkel' }] },
+    { t: '8:02.5', ...klo('mira', 2) },
+    { t: '8:05.5', geh: [26, 94] },
+    { t: '8:07.5', hoehe: 9, blick: 'S', tu: 'bettschlaf', taetigkeit: 'Schläft', welt: [{ item: 'bett-mira', zustand: 'belegt' }, { item: 'mirahaus', zustand: 'dunkel' }] },
     ];
   },
 };

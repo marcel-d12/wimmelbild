@@ -31,10 +31,16 @@ const S = {
 
 // Start-Zeit aus dem Link (#t75) oder Figur (#jorin)
 function ausHash() {
-  const h = location.hash.slice(1);
-  const m = h.match(/^t(\d+)$/);
-  if (m) springe(Math.min(L - .01, +m[1]));
-  else if (welt.comp.figuren.has(h)) { S.folge = h; S.auswahl = { kind: 'fig', ref: welt.comp.figuren.get(h) }; zeigeInfo(); }
+  // Teile mit Komma kombinierbar: #jorin,t67,d2,p = Jorin verfolgen, Tag 2, T+67 s, angehalten
+  const teile = location.hash.slice(1).split(',').filter(Boolean);
+  const tag = teile.map(x => x.match(/^d(\d+)$/)).find(Boolean);
+  if (tag) setzeZeit((+tag[1] - 1) * L);
+  for (const h of teile) {
+    const m = h.match(/^t(\d+(?:\.\d+)?)$/);
+    if (m) springe(Math.min(L - .01, +m[1]));
+    else if (h === 'p') setzePlay(false);
+    else if (welt.comp.figuren.has(h)) { S.folge = h; S.auswahl = { kind: 'fig', ref: welt.comp.figuren.get(h) }; zeigeInfo(); }
+  }
 }
 
 // Kamera auf die Hütte

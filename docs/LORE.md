@@ -114,10 +114,28 @@ der alte Wald angerührt wird. Nachts holt die Genossenschaft das Holz vom Stape
 | Graf Grau | Graureiher, eigener Loop (2:50) | bewegt sich nur, wenn niemand hinsieht |
 | Bertha | Biberin, eigener Loop (3:20) | hält den Teich voll, baut ohne Genehmigung |
 
+## Lindmoor im Holzland bei Jena
+
+Seit Dezember 2026 spielt die Welt im fiktiven **Jena 2042** und seinem Umland. Lindmoor ist ein erfundenes
+Dorf im Thüringer Holzland, rund 15 km östlich von Jena. Die Holzlandbahn hält jenseits des Lindbachs am
+**Halt Lindmoor Süd** und fährt weiter bis Moorbach. Alles Weitere (Zeitleiste 2025–2042, Stadt-KI ABBE,
+Grundmodell MERIDIAN, Rechendividende, Fraktionen, Volksentscheid) steht in [WELT-JENA-2042.md](WELT-JENA-2042.md).
+
+**Hain, die Dorf-KI.** Lindmoor hat seit 2038 eine eigene KI mit drei Unter-KIs: **Wolke** (Wetter),
+**Spur** (Tierbeobachtung, zählt Tiere und Menschen an den Messknoten) und **Vorrat** (sendet Brot, Eier,
+Holz und Leihgeräte offen in den **Bestandsfunk**). Persönliche KIs koppeln sich an Hain. Gekauft wird über
+die Fürsprecher-KIs, die jeden Preis aushandeln; bezahlt wird in digitalen Euro, Lindmoor-Talern oder
+Dorfstunden. Wer an der Dorfanzeige nachts genau liest, findet bei Spur einen Eintrag, der gelöscht wurde.
+
+**Bäder.** Seit dem Umbauprogramm 2036 hat jedes Haus eine gedruckte Nasszelle (Lampe grün/rot). Auf dem
+Lindenplatz steht eine öffentliche **Diagnose-Toilette** nach dem Gesundheitsgesetz 2036: Sie misst und
+meldet anonym, Hersteller unbekannt, nur eine Stiftungsnummer. Alle Menschen im Bild gehen am Tag ein- bis
+viermal aufs Klo und essen ein- bis dreimal.
+
 ## Lindmoor, das Dorf im Süden
 
 Lindmoor liegt auf einer großen Lichtung südlich des Forsts. Von Jorins Hütte führt der **Südweg**
-durch den Wald hinunter, von Osten kommt der **Ostweg** aus Moorbach (11 km, Kreisstadt). Am Südrand
+durch den Wald hinunter, von Osten kommt der **Ostweg** aus Moorbach (11 km, Kleinstadt mit Sägewerk, Endhalt der Holzlandbahn). Am Südrand
 fließt der **Lindbach** (renaturiert 2030), dahinter liegen Felder. Lindmoor ist seit 2033 autofrei
 und erzeugt im Jahr rund ein Drittel mehr Strom, als es braucht; der Rest geht nach Moorbach.
 
@@ -129,10 +147,10 @@ und erzeugt im Jahr rund ein Drittel mehr Strom, als es braucht; der Rest geht n
   Linde Durst hat. Der Dorfrat tagt hier, im Juni ist das Lindenfest.
 - **Bänke** „Bienenkönigin“ und „Ruhe bitte“ (Eiche von der Sturmeiche 2029, Füße aus Bahnschienen).
 - **Trinkwasserstelle** (2037): Quellwasser, UV-entkeimt, läuft nur bei Hand unter dem Sensor, unten eine Schale für Tiere.
-- **Tauschmarkt**: drei Stände (Gemüse von Ines, Eier und Honig von Bernd, „Dinge“). Bezahlt wird in
-  Lindmoor-Talern, Dorfstunden oder gar nicht. Reste gehen abends in den Gemeinschaftskühlschrank.
-- **Dorfanzeige** (E-Papier, 2036, von der Dorfschule programmiert): Strom heute, Speicherstand,
-  Saftfluss der Linde, Tage bis zum Lindenfest.
+- **Dorfmarkt**: drei Stände (Gemüse von Ines, Eier und Honig von Bernd, Tauschregal für Reparaturen).
+  Preise handeln die Fürsprecher-KIs mit Vorrat aus; nur Mira und Ines tauschen noch, aus Prinzip. Reste gehen abends in den Gemeinschaftskühlschrank.
+- **Dorfanzeige** (E-Papier, 2036, von der Dorfschule programmiert): zeigt live, was Hain meldet: Wolke,
+  Vorrat (Bestandsfunk), Strom, Spur, Tage bis zum Lindenfest.
 - Vier **Laternen**, die Hanne abends auf „Abendbetrieb“ schaltet (warmes Licht, insektenfreundlich), und ein Wegweiser.
 
 ### Die Häuser (alle aus dem Grundriss-System, einsehbar, mit Solardach)
@@ -186,7 +204,7 @@ und erzeugt im Jahr rund ein Drittel mehr Strom, als es braucht; der Rest geht n
 | Zeit | Begegnung | Wer | Wo (Kachel) |
 |---|---|---|---|
 | T+1:00–1:14 | Brötchen für den Weg | Mira, Tilde, Krume | Backstube, Theke (41, 97) |
-| T+1:20–1:44 | Tauschmarkt am Lindenplatz | Mira, Ines | Gemüsestand (38, 113) |
+| T+1:20–1:44 | Markt am Lindenplatz | Mira, Ines | Gemüsestand (38, 113) |
 | T+1:26–1:52 | Krume niest | Lene, Tilde, Krume | Backstube (41, 97) |
 | T+2:00–2:26 | Bernd holt sein Radio ab | Bernd, Yusuf | Reparatur-Café (53, 96) |
 | T+3:18–4:00 | Lene bringt den Wasserkocher | Lene, Yusuf, Hanne | Café (53, 96), dann Lindenhaus-Tür (36, 109) |
@@ -234,8 +252,8 @@ morgens die Fuhre von Tag 4 ankommen: Der Tag beginnt mit dem Wetter von gestern
 ## Besuch: das verirrte Wandererpaar
 
 **Paul Behrens** (43, Informatiklehrer, Fach „Verantwortung im Netz“, Pflicht seit 2034) und **Sanne
-Okonkwo-Behrens** (41, Hebamme im Geburtshaus Linden) aus Hannover wandern zehn Tage den Heideweg nach
-Lüneburg. Paul vertraut seiner KI **Lotse** blind, weil sie in elf Jahren nur dreimal falsch lag. Sanne hat eine
+Okonkwo-Behrens** (41, Hebamme im Geburtshaus Plagwitz) aus Leipzig wandern die SaaleHorizontale rund um Jena.
+Sanne war 2039 ein halbes Jahr im Lebenshaus Lobeda und ist gegangen, weil „die Zahlen nicht stimmten“. Paul vertraut seiner KI **Lotse** blind, weil sie in elf Jahren nur dreimal falsch lag. Sanne hat eine
 Papierkarte von 2019 vom Flohmarkt und den Messingkompass ihrer Großmutter; ihre KI **Kranich** ist im
 Urlaubsmodus und meldet sich nur bei Notfällen und bei Nachrichten von ihrer Mutter in Enugu. Lotse plant mit den
 Daten der **Kartenkooperative**, und die kennt die Rückegasse im Lindmoorer Forst noch als Weg. Sie ist seit 2038

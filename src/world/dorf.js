@@ -174,16 +174,26 @@ export const DORF_PLATZIERT = [
   { id: 'bank-nord', item: 'dorfbank', pos: [44, 105], name: 'Bank „Bienenkönigin“', beschreibung: 'Namensschild von Lene, 9: „Hier sitzt die Bienenkönigin (Opa Bernd)“.' },
   { id: 'bank-west', item: 'dorfbank', pos: [41, 107], r: 3, name: 'Bank „Ruhe bitte“', beschreibung: 'Das Schild haben die Kinder 2040 für Bernd gemalt, weil er hier jeden Mittag schläft.' },
   { item: 'trinkbrunnen', pos: [42, 113] },
-  { id: 'stand-gemuese', item: 'marktstand', pos: [38, 113], variante: 0, name: 'Gemüsestand', beschreibung: 'Tomaten, Salat und Möhren aus dem Gemeinschaftsgarten. Ines tauscht gegen alles außer Zucchini („Davon haben wir selbst zu viele“).' },
-  { id: 'stand-eier', item: 'marktstand', pos: [47, 103], variante: 1, name: 'Eier und Honig', beschreibung: 'Eier vom Hühnermobil, Honig von Jorins Bienen (getauscht gegen Brot). Bernd führt Buch, mit Bleistift.' },
+  { id: 'stand-gemuese', item: 'marktstand', pos: [38, 113], variante: 0, name: 'Gemüsestand', beschreibung: 'Tomaten, Salat und Möhren aus dem Gemeinschaftsgarten. Den Preis handelt Vorrat mit den Fürsprechern der Kundschaft aus. Ines tauscht nur mit Mira, und nie gegen Zucchini („Davon haben wir selbst zu viele“).' },
+  { id: 'stand-eier', item: 'marktstand', pos: [47, 103], variante: 1, name: 'Eier und Honig', beschreibung: 'Eier vom Hühnermobil, Honig von Jorins Bienen. Die Fürsprecher handeln die Preise aus, Bernd schreibt sie trotzdem mit Bleistift ins Heft. „Falls der Strom ausfällt.“' },
   { id: 'stand-dinge', item: 'marktstand', pos: [49, 107], r: 1, variante: 2, name: 'Tauschregal', beschreibung: 'Bücher, Toaster, Spielzeug: Was repariert ist und keiner mehr braucht, kommt hierher. Nimm eins, bring eins.' },
   { item: 'dorfanzeige', pos: [36, 111] },
   { item: 'laterne', id: 'dorf-laterne-1', pos: [38, 106] }, { item: 'laterne', id: 'dorf-laterne-2', pos: [48, 112] },
   { item: 'laterne', id: 'dorf-laterne-3', pos: [39, 98] }, { item: 'laterne', id: 'dorf-laterne-4', pos: [51, 104] },
   { item: 'blumen', pos: [36, 107], variante: 1 }, { item: 'blumen', pos: [36, 112], variante: 2 }, { item: 'blumen', pos: [46, 100], variante: 3 },
-  { item: 'wegweiser', pos: [39, 100], name: 'Wegweiser am Lindenplatz', beschreibung: '„Lindmoorer Forst 1,7 km · Moorbach (Bahnhof) 6 km · Lindenfest: noch 19 Tage“. Der letzte Arm wird jeden Morgen von Lene umgedreht.' },
+  { item: 'wegweiser', pos: [39, 100], name: 'Wegweiser am Lindenplatz', beschreibung: '„Lindmoorer Forst 1,7 km · Halt Lindmoor Süd (Holzlandbahn) 0,6 km · Moorbach 11 km · Jena 15 km · Lindenfest: noch 19 Tage“. Der letzte Arm wird jeden Morgen von Lene umgedreht.' },
 
   // --- Backstube ---
+  // Bäder: In jedem Haus eine gedruckte Nasszelle (Programm von 2036), Tür nach +x (r: 3) bzw. +y (r: 0).
+  // Wer drin ist, ist versteckt; die Lampe über der Tür zeigt rot. Stehplatz davor: BAD[...] in figuren/bedarf.js
+  { id: 'bad-backstube', item: 'nasszelle', pos: W('backstube', 5, 5), r: 3, innen: true, zustand: 'frei' },
+  { id: 'bad-cafe', item: 'nasszelle', pos: W('cafe', 1, 5), r: 3, innen: true, zustand: 'frei', beschreibung: 'Die Café-Toilette. An der Tür ein Zettel von Yusuf: „Spülung repariert. Wieder. Bitte nicht zu fest drücken.“ Es gibt keine Spülung, es ist eine Trenntoilette. Der Zettel ist ein Witz, den nur Stammgäste verstehen.' },
+  { id: 'bad-lindenhaus', item: 'nasszelle', pos: W('lindenhaus', 1, 3), r: 3, innen: true, zustand: 'frei' },
+  { id: 'bad-mira', item: 'nasszelle', pos: W('mirahaus', 1, 3), r: 3, innen: true, zustand: 'frei' },
+  { id: 'bad-okafor', item: 'nasszelle', pos: W('okafor', 2, 1), innen: true, zustand: 'frei', beschreibung: 'Das Bad der Okafors. Morgens um 6:40 wird hier verhandelt, wer zuerst darf. Lene verliert fast immer, weil Pünktchen ihr erklärt, dass Erwachsene länger brauchen.' },
+  { id: 'bad-bernd', item: 'nasszelle', pos: W('bernd', 2, 1), innen: true, zustand: 'frei', beschreibung: 'Bernd hat das gedruckte Bad 2036 zuerst abgelehnt („Ein Klo aus dem Drucker, was kommt als Nächstes?“) und dann als Erster im Dorf gelobt. Jonte hat drinnen ein Radio montiert.' },
+  // Öffentliche Diagnose-Toilette am Lindenplatz (Gesundheitsgesetz 2036)
+  { id: 'klo-platz', item: 'diagnoseklo', pos: [53, 103], r: 3, zustand: 'frei' },
   { id: 'backofen', item: 'backofen', pos: W('backstube', 1, 1), innen: true, zustand: 'an' },
   { item: 'teigtisch', pos: W('backstube', 4, 1), innen: true },
   { item: 'mehlsaecke', pos: W('backstube', 6, 1), innen: true },
@@ -226,7 +236,6 @@ export const DORF_PLATZIERT = [
 
   // --- Haus Okafor ---
   { id: 'bett-ines', item: 'bett', pos: W('okafor', 1, 1), innen: true, zustand: 'belegt', name: 'Ines’ Bett', beschreibung: 'Daneben ein Tablet mit den Werten des Quartierspeichers. Ines schaut nachts nur einmal drauf. Sagt sie.' },
-  { item: 'schrank', pos: W('okafor', 2, 1), innen: true, name: 'Schrank', beschreibung: 'Gartenkleidung, Arbeitskleidung, ein Kleid aus Lagos von der Großmutter.' },
   { id: 'bett-lene', item: 'bett', pos: W('okafor', 5, 1), innen: true, zustand: 'belegt', name: 'Lenes Bett', beschreibung: 'Voller Kuscheltiere. Eins davon ist ein gestrickter Bäckerroboter.' },
   { item: 'regal', pos: W('okafor', 4, 1), innen: true, name: 'Lenes Regal', beschreibung: 'Steine, Federn, ein Storchenei (leer, offiziell gefunden), und 31 Bücher über Tiere.' },
   { item: 'kueche', pos: W('okafor', 3, 5), innen: true, name: 'Küche', beschreibung: 'Kocht mit Strom vom eigenen Dach. Auf dem Kühlschrank: der Gartendienst-Plan und ein Bild von Krume mit Schnupfen.' },
@@ -250,6 +259,7 @@ export const DORF_PLATZIERT = [
 
   // --- Holzhof der Forstgenossenschaft (Trockenlager, Stützpunkt der Abhol-Karawane, siehe figuren/karawane.js) ---
   { id: 'holzhof', item: 'holzhof', pos: [70, 97] },
+  { id: 'bad-holzhof', item: 'nasszelle', pos: [75, 99], r: 3, zustand: 'frei', name: 'Nasszelle am Holzhof', beschreibung: 'Für die Nachtschicht: Seit 2037 steht am Holzhof ein Mini-Bad, weil der Betriebsrat der Genossenschaft fand, dass „hinter den Holzstapel“ kein Arbeitsplatz ist. Wiebke hat für die Tür gestimmt.' },
 
   // --- Windbuckel ---
   { item: 'kleinwindrad', pos: [19, 96] }, { item: 'kleinwindrad', pos: [17, 101] }, { item: 'kleinwindrad', pos: [22, 101] },

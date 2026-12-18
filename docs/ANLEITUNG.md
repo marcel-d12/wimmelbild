@@ -67,6 +67,18 @@ Farben: siehe `STOFF` und `HAAR` in `src/catalog/farben.js`. Im Katalog (Reiter
 { t: '1:28', schirm: 'nacht' }                                      // Regenschirm (Stofffarbe), offen nur, solange es regnet
 ```
 
+**Klo:** `klo('cafe', 3, 'Zurück in die Werkstatt')` aus `figuren/bedarf.js` erzeugt einen Schritt
+`{ geh: [53, 97], klo: 'bad-cafe', dauer: 3, taetigkeit: … }`: Die Figur geht vor das Bad, verschwindet für
+`dauer` Sekunden (1 s Loop = 2,4 Minuten), die Lampe am Bad wird rot und danach wieder grün. Die Bäder stehen
+in `BAD` (backstube, cafe, lindenhaus, mira, okafor, bernd, platz = Diagnose-Toilette, holzhof).
+`node tools/pruefen.mjs` zählt am Ende für jeden Menschen Klobesuche und Mahlzeiten an Tag 1.
+
+**Hinsetzen und Aufstehen** passieren von selbst: Wechselt ein Mensch von Höhe 0 auf eine Sitzhöhe (bis 8 px,
+Bank, Stuhl, Bettkante), knickt er in 0,9 s in fünf Stufen ein (`hinsetzen`); beim Aufstehen beginnt die
+Bewegung bis zu 1 s *vor* dem nächsten Schritt (`aufstehen`), damit er pünktlich losgeht. Steht in einem
+Sitz-Abschnitt `tu: 'stehen'`, `'reden'`, `'lachen'` oder `'handy'`, wird automatisch die Sitz-Variante genommen.
+Essen im Stehen: `tu: 'stehessen'`.
+
 Animationen für Menschen: stehen, gehen, hacken, spalten, trinken, strecken, sitzen, essen,
 reichen, spielen, schnitzen, hocken, pflanzen, sammeln, beruehren, pruefen, winken, geben,
 reden, lachen, lesen, schlafen, handy, sitzhandy, kochen, waschen, liegen, doomscrollen, bettschlaf,
@@ -253,9 +265,13 @@ Prüfen, ob alles passt: Jeder Wettertag muss in `node tools/pruefen.mjs` ohne W
 ## 7. Prüfen
 
 ```
-node tools/pruefen.mjs              # Warnungen
+node tools/pruefen.mjs              # Warnungen, plus Klo und Mahlzeiten je Mensch
 node tools/pruefen.mjs --ereignisse # plus komplette Zeitleiste
+node tools/segmente.mjs tilde 1 2:00 3:00   # Abschnitte einer Figur (Tag, von, bis) mit Warnungen
+node tools/foto.mjs '#tilde,d2,t130,p' bild.png 1400 900 2   # Bildschirmfoto (braucht einen lokalen Server auf Port 8123 und Playwright)
 ```
+
+Die Adresse kann Teile mit Komma verbinden: `#tilde,d2,t130,p` heißt Tilde verfolgen, Tag 2, Zeit 130 s, Pause.
 
 Das Gleiche zeigt das Admin-Tool unter „Prüfung“.
 

@@ -1,4 +1,4 @@
-// Das verirrte Wandererpaar: Paul Behrens und Sanne Okonkwo-Behrens aus Hannover
+// Das verirrte Wandererpaar: Paul Behrens und Sanne Okonkwo-Behrens aus Leipzig (wandern die SaaleHorizontale rund um Jena)
 //
 // Sie kommen am Vormittag über den Ostweg (Kartenrand bei 79, 103), sehen am Holzhof die Lastenroboter,
 // streiten an der Gabelung am Südweg liebevoll über KI gegen Papierkarte, nehmen Lotses „Abkürzung“
@@ -18,6 +18,7 @@
 //   6:38  über den Ostweg nach Moorbach, ab ~7:02 außer Sicht
 import { vorlage } from '../../catalog/figuren.js';
 import { zeit } from '../../engine/drehbuch.js';
+import { klo } from './bedarf.js';
 
 const zeitPlus = (t, d) => zeit(t) + d;
 
@@ -68,12 +69,12 @@ export const paul = {
     wind: { kopf: { stil: 'muetze', farbe: 'petrol' } },
   },
   profil: {
-    typ: 'Wanderer aus Hannover, Informatiklehrer',
+    typ: 'Wanderer aus Leipzig, Informatiklehrer',
     alter: 43,
     charakter: ['begeisterungsfähig', 'vertraut seiner KI blind', 'liest jede Bewertung', 'gibt nie zu, dass er sich verlaufen hat', 'kann zehn Minuten Stille kaum aushalten'],
     aussehen: 'Hellblonde Stoppelhaare, kurzer Bart, Brille. Petrolfarbene Funktionsjacke mit orangen Nähten, graue Wandershorts in jedem Wetter, ein orangefarbener Rucksack mit Solarpaneel auf der Klappe.',
-    taetigkeiten: ['wandert mit Sanne den Heideweg von Hannover nach Lüneburg', 'fragt Lotse alles', 'fotografiert Roboter'],
-    lore: 'Paul unterrichtet am Leibniz-Gymnasium „Verantwortung im Netz“, ein Pflichtfach seit 2034. Er weiß genau, dass man einer KI nicht blind vertrauen soll, und tut es trotzdem, weil Lotse in elf Jahren nur dreimal falsch lag. Lotse plant Wege aus den Daten der Kartenkooperative, und die kennt die Rückegasse im Lindmoorer Forst noch als Weg. Der Heideweg ist Pauls und Sannes Urlaub, zehn Tage zu Fuß, mit Übernachtungen in Dorfgasthäusern, die es seit der Stillen Wende wieder überall gibt.',
+    taetigkeiten: ['wandert mit Sanne die SaaleHorizontale und einen Abstecher ins Holzland', 'fragt Lotse alles', 'fotografiert Roboter'],
+    lore: 'Paul unterrichtet am Leibniz-Gymnasium „Verantwortung im Netz“, ein Pflichtfach seit 2034. Er weiß genau, dass man einer KI nicht blind vertrauen soll, und tut es trotzdem, weil Lotse in elf Jahren nur dreimal falsch lag. Lotse plant Wege aus den Daten der Kartenkooperative, und die kennt die Rückegasse im Lindmoorer Forst noch als Weg. Die SaaleHorizontale rund um Jena, mit einem Abstecher ins Holzland, ist Pauls und Sannes Urlaub, zehn Tage zu Fuß, mit Übernachtungen in Dorfgasthäusern, die es seit der Stillen Wende wieder überall gibt.',
     gedanken: [
       { von: 60, bis: 100, text: 'Lotse sagt, die Fuhre ist klimaneutral. Natürlich ist sie das. Trotzdem toll.' },
       { von: 100, bis: 118, text: 'Elf Minuten Abkürzung. Lotse hat 4,8 Sterne. Was soll schiefgehen?' },
@@ -169,12 +170,12 @@ export const sanne = {
     regen: { kopf: { stil: 'kapuze', farbe: 'rot' }, oberteil: { stil: 'mantel', farbe: 'rot', farbe2: 'senf' } },
   },
   profil: {
-    typ: 'Wanderin aus Hannover, Hebamme',
+    typ: 'Wanderin aus Leipzig, Hebamme',
     alter: 41,
     charakter: ['ruhig', 'trocken humorvoll', 'liest Papierkarten wie andere Leute Romane', 'hat einen Kompass von ihrer Großmutter', 'gewinnt jeden Streit, ohne laut zu werden'],
     aussehen: 'Schwarze Locken unter einem roten Stirnband, senfgelbe Weste, Wanderhose in Moosgrün, ein roter Rucksack. In der Westentasche eine gefaltete Wanderkarte von 2019 und ein Messingkompass.',
-    taetigkeiten: ['wandert mit Paul den Heideweg', 'liest die Papierkarte', 'erkennt Tiere vor allen anderen'],
-    lore: 'Sanne arbeitet im Geburtshaus Linden und hat in zwölf Jahren 600 Kindern auf die Welt geholfen, oft nachts, oft ohne Netz. Ihre eigene KI heißt Kranich und ist im Urlaubsmodus: Kranich meldet sich nur bei Notfällen und bei Nachrichten von ihrer Mutter in Enugu. Die Wanderkarte von 2019 hat sie auf einem Flohmarkt gekauft, weil darauf die alten Rückegassen eingezeichnet sind, „damit ich weiß, wo ich nicht langgehen soll“.',
+    taetigkeiten: ['wandert mit Paul die SaaleHorizontale', 'liest die Papierkarte', 'erkennt Tiere vor allen anderen'],
+    lore: 'Sanne arbeitet im Geburtshaus Plagwitz und hat in zwölf Jahren 600 Kindern auf die Welt geholfen, oft nachts, oft ohne Netz. 2039 hat sie ein halbes Jahr im Lebenshaus Lobeda in Jena hospitiert, wo Kinder in künstlichen Gebärmüttern heranwachsen. Darüber redet sie nicht gern. Sie sagt nur, die Zahlen hätten nicht gestimmt. Ihre eigene KI heißt Kranich und ist im Urlaubsmodus: Kranich meldet sich nur bei Notfällen und bei Nachrichten von ihrer Mutter in Enugu. Die Wanderkarte von 2019 hat sie auf einem Flohmarkt gekauft, weil darauf die alten Rückegassen eingezeichnet sind, „damit ich weiß, wo ich nicht langgehen soll“.',
     gedanken: [
       { von: 60, bis: 100, text: 'Holzhof. Steht nicht auf meiner Karte. Steht aber da.' },
       { von: 100, bis: 118, text: 'Ich gebe uns zwanzig Minuten. Dann zählt Papier.' },
@@ -235,8 +236,12 @@ export const sanne = {
       { t: w.regen ? '6:17' : '6:19', tu: 'sitzreden', dauer: 3, sag: 'Kranich, sag Mama: Wir haben uns verlaufen, und es war wunderschön.', blase: 3.5 },
       { t: w.regen ? '6:20' : '6:22', tu: 'sitzen' },
       ...(w.regen ? [] : [{ t: '6:29', tu: 'sitzlachen', dauer: 2.5, sag: 'Morgen nehm ich die Karte.', blase: 2.5 }, { t: '6:31.5', tu: 'sitzen' }]),
-      { t: w.regen ? '6:23.5' : '6:38.5', hoehe: 0, geh: RAND, taetigkeit: 'Wandert weiter nach Moorbach', ...(w.regen ? { kleid: 'regen' } : {}) },
-      { t: w.regen ? '6:48.5' : '7:03.5', versteckt: true, taetigkeit: 'Übernachtet im Gasthaus in Moorbach' },
+      ...(w.regen ? [] : [
+        // Vor dem Weiterwandern noch zur Diagnose-Toilette am Platz. Sanne ist Hebamme und liest das Display.
+        { t: '6:38.5', hoehe: 0, ...klo('platz', 2) },
+      ]),
+      { t: w.regen ? '6:23.5' : '6:48.2', hoehe: 0, geh: RAND, taetigkeit: 'Wandert weiter nach Moorbach', ...(w.regen ? { kleid: 'regen' } : { sag: 'Grünes Lämpchen. In Leipzig piepen die dabei.', blase: 3 }) },
+      { t: w.regen ? '6:48.5' : '7:06.5', versteckt: true, taetigkeit: 'Übernachtet im Gasthaus in Moorbach' },
     ];
   },
 };

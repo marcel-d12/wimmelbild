@@ -1,5 +1,6 @@
 import { vorlage } from '../../catalog/figuren.js';
 import { ratPlatz, ratImSaal } from '../begegnungen/dorf-dorfrat.js';
+import { klo } from './bedarf.js';
 
 // Lene Okafor, 9, Tochter von Ines.
 // Orte: Bett (31, 115) · Küchenstuhl (27, 119) · Dorfschule im Lindenhaus: Stuhl (31, 110)
@@ -50,8 +51,9 @@ export default {
     return [
     { t: '0:35', hoehe: 0, geh: [30, 116], taetigkeit: 'Steht auf', welt: { item: 'bett-lene', zustand: 'leer' } },
     { t: '0:37', blick: 'S', tu: 'strecken', dauer: 3 },
-    { t: '0:41', tu: 'hocken', dauer: 6, taetigkeit: 'Sucht ihren zweiten Schuh' },
-    { t: '0:50', geh: [27, 119], taetigkeit: 'Frühstückt' },
+    { t: '0:41', tu: 'hocken', dauer: 3, taetigkeit: 'Sucht ihren zweiten Schuh' },
+    { t: '0:44', ...klo('okafor', 1.5) },
+    { t: '0:51', geh: [27, 119], taetigkeit: 'Frühstückt' },
     { t: '0:55', blick: 'O', tu: 'essen', hoehe: 7, dauer: 8 },
     { t: '0:56', ki: regen ? `Guten Morgen, Lene. Regen ab ${wetter.uhr('1:30')}. Mama sagt: Regenmantel. Und Zähne.` : nebel ? 'Guten Morgen, Lene. Nebel bis 10:22. Bleib auf dem Weg. Und Mama sagt: Zähne.' : wind ? 'Guten Morgen, Lene. Viel Wind heute, Drachenwetter ab dem Nachmittag. Und Mama sagt: Zähne.' : 'Guten Morgen, Lene. Heute: Schule, Hühner, und Mama sagt: Zähne.', blase: 4.5 },
     { t: '1:03', hoehe: 0, geh: [41, 97], taetigkeit: regen ? 'Holt Brötchen in der Backstube (im Regenmantel)' : 'Holt Brötchen in der Backstube', ...(regen ? { kleid: 'regen' } : {}) },
@@ -67,7 +69,12 @@ export default {
       { t: '1:52', geh: [31, 110], taetigkeit: 'Geht zur Dorfschule im Lindenhaus' },
       { t: '2:08', traegt: null, blick: 'NO', tu: 'lesen', hoehe: 7, taetigkeit: 'Dorfschule: Mathe per Video aus Moorbach' },
     ]),
+    { t: '2:24', tu: 'essen', hoehe: 7, dauer: 8, taetigkeit: 'Pausenbrot in der Dorfschule' },
+    { t: '2:32', tu: 'lesen', hoehe: 7, taetigkeit: 'Dorfschule: Mathe per Video aus Moorbach' },
     { t: '2:40', denk: 'Sieben mal acht ist sechsundfünfzig. Sieben Hühner mal acht Eier ist Frühstück.', blase: 5 },
+    { t: '2:46', hoehe: 0, ...klo('lindenhaus', 2, 'Dorfschule') },
+    { t: '2:54.5', geh: [31, 110] },
+    { t: '3:00.5', blick: 'NO', tu: 'lesen', hoehe: 7 },
     { t: '3:05', hoehe: 0, geh: [53, 96], taetigkeit: 'Holt Hannes Wasserkocher im Reparatur-Café' },
     // 3:18 – 4:00: Begegnung „Lene bringt den Wasserkocher“
     { t: '4:01', geh: [52, 116], taetigkeit: 'Füttert die Hühner und sammelt Eier', ...(regen ? { kleid: 'regen' } : {}) },
@@ -93,17 +100,17 @@ export default {
       ...(regen ? [
         // Ab 18:24 regnet es wieder: Hausaufgaben am Küchentisch statt Linde
         { t: '6:37', geh: [27, 119], taetigkeit: 'Hausaufgaben am Küchentisch (draußen regnet es)', kleid: 'regen' },
-        { t: '6:52', blick: 'O', tu: 'lesen', hoehe: 7, kleid: null },
+        { t: '6:52', blick: 'O', tu: 'essen', hoehe: 7, dauer: 10, kleid: null, taetigkeit: 'Abendbrot am Küchentisch, dann Hausaufgaben' },
+        { t: '7:02', tu: 'lesen', hoehe: 7 },
       ] : [
         { t: '6:37', geh: [41, 108], taetigkeit: 'Abends unter der Linde' },
-        { t: '6:52', blick: 'SO', tu: 'sitzen', hoehe: 7 },
+        { t: '6:52', blick: 'SO', tu: 'essen', hoehe: 7, dauer: 10, taetigkeit: 'Isst ein Brot unter der Linde' },
       ]),
     ]),
     { t: '7:10', tu: 'sitzreden', hoehe: 7, dauer: 4, sag: regen ? 'Noch fünf Aufgaben! Dann fertig!' : 'Noch fünf Minuten!', blase: 2.5 },
     { t: '7:14', tu: regen ? 'lesen' : 'sitzen', hoehe: 7 },
-    { t: '7:20', hoehe: 0, geh: [30, 116], taetigkeit: 'Geht schlafen' },
-    { t: '7:36', blick: 'S', tu: 'strecken', dauer: 3 },
-    { t: '7:40', geh: [31, 115] },
+    { t: '7:20', hoehe: 0, ...klo('okafor', 2.5, 'Geht schlafen') },
+    { t: '7:34.5', geh: [31, 115] },
     { t: '7:42', hoehe: 9, blick: 'S', tu: 'liegen', taetigkeit: 'Fragt Pünktchen noch etwas über Störche', welt: { item: 'bett-lene', zustand: 'belegt' } },
     { t: '7:45', ki: 'Störche fliegen bis nach Afrika. Klapper war schon dreimal dort. Gute Nacht, Lene.', blase: 5 },
     { t: '7:52', tu: 'bettschlaf', taetigkeit: 'Schläft' },

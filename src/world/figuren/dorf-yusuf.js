@@ -1,5 +1,6 @@
 import { vorlage } from '../../catalog/figuren.js';
 import { ratPlatz, ratImSaal } from '../begegnungen/dorf-dorfrat.js';
+import { klo } from './bedarf.js';
 
 // Yusuf Demir, Reparateur im Reparatur-Café „Zweites Leben“.
 // Orte: Werkbank (52..53, 93) -> davor (52, 94) · Abholregal (52, 96), davor (53, 96)
@@ -52,7 +53,8 @@ export default {
     { t: '0:40', hoehe: 0, geh: [56, 94], taetigkeit: 'Steht auf', welt: [{ item: 'bett-yusuf', zustand: 'leer' }, { item: 'cafe', zustand: 'licht' }] },
     { t: '0:42', blick: 'S', tu: 'strecken', dauer: 3 },
     { t: '0:45', ki: `Guten Morgen, Yusuf. ${wetter.vorhersage()}. Offen: Lastenrad 2 (Bremse). Fertig zum Abholen: Bernds Radio, Hannes Wasserkocher.`, blase: 6 },
-    { t: '0:51', geh: [55, 96], taetigkeit: 'Frühstück im eigenen Café' },
+    { t: '0:45.5', ...klo('cafe', 2) },
+    { t: '0:51.5', geh: [55, 96], taetigkeit: 'Frühstück im eigenen Café' },
     { t: '0:55', blick: 'O', tu: 'essen', hoehe: 7, dauer: 12 },
     { t: '1:07', hoehe: 0, geh: [52, 94], taetigkeit: 'Repariert die Bremse von Lastenrad 2', welt: { item: 'cafe', zustand: 'dunkel' } },
     { t: '1:11', blick: 'N', tu: 'schrauben', dauer: 47 },
@@ -80,8 +82,9 @@ export default {
       { t: '6:44', geh: [45, 105], taetigkeit: 'Abends unter der Linde' },
       { t: '7:08', blick: 'SW', tu: 'sitzen', hoehe: 7 },
     ] : [
-      { t: '5:41', hoehe: 0, geh: [52, 94], taetigkeit: 'Zeigt Jonte, wie man eine Akkuzelle misst', ...(saal ? { kleid: null } : {}) },
-      { t: saal ? '6:02' : '5:56', blick: 'N', tu: 'schrauben', dauer: saal ? 38 : 44 },
+      { t: '5:41', hoehe: 0, ...klo(saal ? 'lindenhaus' : 'cafe', 2.5) },
+      { t: saal ? '5:48' : '5:52.5', geh: [52, 94], taetigkeit: 'Zeigt Jonte, wie man eine Akkuzelle misst', ...(saal ? { kleid: null } : {}) },
+      { t: saal ? '6:14' : '5:56', blick: 'N', tu: 'schrauben', dauer: saal ? 26 : 44 },
       { t: '6:08', sag: 'Erst messen, dann schrauben. Nie andersrum, Jonte.', blase: 4 },
       { t: '6:30', sag: regen ? 'Gut gemacht. Und hör mal: 18:24, da ist er wieder. Morgen löten wir.' : 'Gut gemacht. Morgen löten wir.', blase: 3.5 },
       ...(regen ? [
@@ -94,15 +97,16 @@ export default {
       ]),
     ]),
     { t: '7:18', tu: 'sitzlachen', hoehe: 7, dauer: 4 },
-    { t: '7:22', tu: 'sitzen', hoehe: 7 },
+    { t: '7:22', tu: 'essen', hoehe: 7, dauer: 13, taetigkeit: 'Abendbrot: Brot aus dem Gemeinschaftskühlschrank' },
     ...(regen ? [
       { t: '7:40', tu: 'lesen', hoehe: 7, dauer: 51, taetigkeit: 'Liest im Café' },
     ] : [
       { t: '7:40', hoehe: 0, geh: [55, 96], taetigkeit: 'Liest im Café', welt: { t: '7:52', item: 'cafe', zustand: 'licht' } },
       { t: '7:53', blick: 'O', tu: 'lesen', hoehe: 7, dauer: 38 },
     ]),
-    { t: '8:32', hoehe: 0, geh: [57, 93], taetigkeit: 'Geht schlafen' },
-    { t: '8:38', hoehe: 9, blick: 'S', tu: 'bettschlaf', taetigkeit: 'Schläft', welt: [{ item: 'bett-yusuf', zustand: 'belegt' }, { item: 'cafe', zustand: 'dunkel' }] },
+    { t: '8:32', hoehe: 0, ...klo('cafe', 2.5, 'Geht schlafen') },
+    { t: '8:36.5', geh: [57, 93] },
+    { t: '8:42', hoehe: 9, blick: 'S', tu: 'bettschlaf', taetigkeit: 'Schläft', welt: [{ item: 'bett-yusuf', zustand: 'belegt' }, { item: 'cafe', zustand: 'dunkel' }] },
     ];
   },
 };

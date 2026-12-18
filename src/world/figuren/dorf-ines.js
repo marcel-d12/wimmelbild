@@ -1,5 +1,6 @@
 import { vorlage } from '../../catalog/figuren.js';
 import { ratPlatz, ratImSaal } from '../begegnungen/dorf-dorfrat.js';
+import { klo } from './bedarf.js';
 
 // Ines Okafor, Energiewartin von Lindmoor und Gärtnerin, Mutter von Lene.
 // Orte: Bett (27, 115) · Küche (29..31, 119) -> davor (30, 118) · Stuhl (27, 119) am Tisch (28, 119)
@@ -21,7 +22,7 @@ export default {
     alter: 39,
     charakter: ['schnell', 'praktisch', 'neckt gern', 'rechnet im Kopf in Kilowattstunden', 'kann Zucchini nicht mehr sehen'],
     aussehen: 'Schwarze Zöpfe unter einem türkisen Stirnband, gelbes Hemd, grüne Latzhose mit Erde an den Knien, orange Werkzeugtasche.',
-    taetigkeiten: ['wartet Quartierspeicher, Windräder und Solardächer', 'leitet den Gemeinschaftsgarten', 'führt den Gemüsestand auf dem Tauschmarkt', 'bringt Jonte bei, wie ein Speicher atmet'],
+    taetigkeiten: ['wartet Quartierspeicher, Windräder und Solardächer', 'leitet den Gemeinschaftsgarten', 'führt den Gemüsestand auf dem Dorfmarkt', 'bringt Jonte bei, wie ein Speicher atmet'],
     lore: 'Ines ist 2035 mit Lene aus Hamburg nach Lindmoor gezogen, als die Genossenschaft eine Energiewartin suchte. Lindmoor erzeugt im Jahr mehr Strom, als es braucht: Solardächer, drei Kleinwindräder und den Quartierspeicher aus alten Autoakkus. Den Rest bekommt Moorbach. Ines kennt jede Zelle des Speichers mit Nummer. Ihre persönliche KI heißt Volta und ist sehr direkt. Mira ist ihre beste Freundin, und Ines findet, dass Mira Jorin endlich zum Lindenfest einladen sollte. Sie sagt es ihr jeden Tag.',
     gedanken: [
       { von: 0, bis: 25, text: 'Zzz … Zelle 31 … zzz.' },
@@ -56,6 +57,7 @@ export default {
       : nebel ? `Guten Morgen, Ines. Speicher 81 Prozent. ${wetter.vorhersage()}. Zelle 31 ist etwas warm.`
       : wind ? 'Guten Morgen, Ines. Speicher 81 Prozent, Westwind sechs bis sieben. Die Kleinwindräder laufen am Limit. Zelle 31 ist etwas warm.'
       : 'Guten Morgen, Ines. Speicher 81 Prozent, Sonne ab halb acht. Zelle 31 ist etwas warm.', blase: regen ? 6.5 : 5 },
+    { t: '0:32.5', ...klo('okafor', 3) },
     { t: '0:36', geh: [30, 118], taetigkeit: 'Macht Frühstück' },
     { t: '0:40', blick: [30, 119], tu: 'kochen', dauer: 6 },
     ...(regen ? [
@@ -70,8 +72,8 @@ export default {
       { t: '0:47', geh: [40, 119], taetigkeit: 'Gießt den Gemeinschaftsgarten', welt: { item: 'okafor', zustand: 'dunkel' } },
       { t: '1:00', blick: [40, 120], tu: 'giessen', dauer: 12 },
     ]),
-    { t: '1:13', geh: [39, 112], taetigkeit: 'Gemüsestand auf dem Tauschmarkt' },
-    // 1:20 – 1:44: Begegnung „Tauschmarkt“ (Mira)
+    { t: '1:13', geh: [39, 112], taetigkeit: 'Gemüsestand auf dem Dorfmarkt' },
+    // 1:20 – 1:44: Begegnung „Markt“ (Mira)
     { t: '1:45', blick: 'SW', tu: 'stehen', taetigkeit: 'Verkauft Gemüse' },
     { t: '1:58', tu: 'winken', dauer: 2, sag: 'Jonte! Fahr vorsichtig, die Bremse ist neu!', blase: 3.5 },
     { t: '2:10', tu: 'reden', dauer: 4, sag: regen ? 'Zwei Salat gegen ein Glas Honig? Abgemacht. Der Salat ist frisch gewaschen.' : 'Zwei Salat gegen ein Glas Honig? Abgemacht.', blase: 3.5 },
@@ -87,8 +89,9 @@ export default {
       { t: '2:52', ki: 'Zelle 31: 2,1 Grad über dem Durchschnitt. Kontakt prüfen?', blase: 4 },
       { t: '2:57', sag: 'Machen wir nachher mit Jonte. Er soll das lernen.', blase: 3.5 },
     ]),
-    { t: '3:12', geh: [27, 119], taetigkeit: 'Mittagessen zu Hause' },
-    { t: wind ? '3:37' : '3:34', blick: 'O', tu: 'essen', hoehe: 7, dauer: wind ? 13 : 16 },
+    ...(wind ? [] : [{ t: '3:11.5', ...klo('platz', 2.5) }]),
+    { t: wind ? '3:12' : '3:19', geh: [27, 119], taetigkeit: 'Mittagessen zu Hause' },
+    { t: wind ? '3:37' : '3:43', blick: 'O', tu: 'essen', hoehe: 7, dauer: wind ? 13 : 7.5 },
     { t: '3:51', hoehe: 0, geh: [54, 109], taetigkeit: 'Repariert mit Jonte Zelle 31' },
     { t: '4:13', blick: [54, 108], tu: 'pruefen', dauer: saal ? 7 : 13 },
     { t: '4:16', sag: 'Siehst du? Grüner Belag am Kontakt. Reinigen, nicht schütteln.', blase: 4 },
@@ -114,8 +117,9 @@ export default {
       : nebel ? 'Heute: 330 kWh Sonne, der Morgen fehlte. 96 kWh Wind. 18 Prozent mehr erzeugt als gebraucht.'
       : wind ? 'Heute: 380 kWh Sonne, 690 kWh Wind. Rekord für September. Moorbach bedankt sich.'
       : 'Heute: 412 kWh Sonne, 96 kWh Wind. 31 Prozent mehr erzeugt als gebraucht. Der Rest ging nach Moorbach.', blase: 6 },
-    { t: '8:21', hoehe: 0, geh: [27, 115], taetigkeit: 'Geht schlafen' },
-    { t: '8:27', hoehe: 9, blick: 'S', tu: 'doomscrollen', taetigkeit: 'Schaut noch einmal auf den Speicher', welt: { item: 'bett-ines', zustand: 'belegt' } },
+    { t: '8:21', hoehe: 0, ...klo('okafor', 2.5, 'Geht schlafen') },
+    { t: '8:26.5', geh: [27, 115] },
+    { t: '8:28.5', hoehe: 9, blick: 'S', tu: 'doomscrollen', taetigkeit: 'Schaut noch einmal auf den Speicher', welt: { item: 'bett-ines', zustand: 'belegt' } },
     { t: '8:40', tu: 'bettschlaf', taetigkeit: 'Schläft', welt: { item: 'okafor', zustand: 'dunkel' } },
     ];
   },

@@ -22,7 +22,7 @@ const haar = (n) => ramp(HAAR[n] || n || '#5a3a22');
 // ---------- Posen ----------
 function Pz(o) {
   const p = { beine: 'steh', schritt: 0, armL: 'unten', armR: 'unten', bob: 0, blink: false, werkzeug: null, mund: false, ...o };
-  p.key = [p.beine, p.schritt, p.armL, p.armR, p.bob, p.blink ? 1 : 0, p.werkzeug || '', p.mund ? 1 : 0, p.neig || 0].join('.');
+  p.key = [p.beine, p.schritt, p.armL, p.armR, p.bob, p.blink ? 1 : 0, p.werkzeug || '', p.mund ? 1 : 0, p.neig || 0, p.knick ?? ''].join('.');
   return p;
 }
 const blinkAt = (t) => (t % 4.3) < 0.14;
@@ -72,6 +72,22 @@ export const MENSCH_ANIMS = {
   trinken: (t) => Pz({ armR: (t % 3) < 2 ? 'mund' : 'vorn', werkzeug: 'becher', blink: (t % 3) < 2 }),
   strecken: (t) => Pz({ armL: 'oben', armR: 'oben', blink: true, mund: true, bob: Math.floor(t * 2) % 2 }),
   sitzen: (t) => Pz({ beine: 'sitz', armL: 'knie', armR: 'knie', blink: blinkAt(t) }),
+  // Hinsetzen und Aufstehen (t = Phase 0..1, kommt aus drehbuch.js): Knie beugen sich in Stufen,
+  // der Oberkörper neigt sich nach vorn, die Arme gehen zum Abstützen nach vorn bzw. auf die Knie.
+  hinsetzen: (p) => {
+    const k = stufe(weich(Math.min(1, p)), 5);
+    if (k >= 1) return Pz({ beine: 'sitz', armL: 'knie', armR: 'knie' });
+    return Pz({ beine: 'halb', knick: k, armL: ['unten', 'vor', stufe(k * 2, 2)], armR: ['unten', 'vor', stufe(k * 2, 2)], neig: k > .15 && k < .9 ? 1 : 0 });
+  },
+  aufstehen: (p) => {
+    p = Math.min(1, p);
+    if (p < .3) return Pz({ beine: 'sitz', armL: 'knie', armR: 'knie', neig: 1 });           // Hände auf die Knie, Schwung holen
+    const k = stufe(1 - weich((p - .3) / .7), 5);
+    if (k <= 0) return Pz({ blink: true });
+    return Pz({ beine: 'halb', knick: k, armL: ['unten', 'knie', stufe(k, 2)], armR: ['unten', 'knie', stufe(k, 2)], neig: k > .2 ? 1 : 0 });
+  },
+  // Im Stehen essen (Brot, Apfel, Pfanne): Hand zum Mund, kauen, Hand zurück
+  stehessen: (t) => Pz({ armL: 'bauch', armR: (t % 2.6) < 0.8 ? 'mund' : 'bauch', werkzeug: 'brot', mund: (t % 2.6) < 1.3, blink: blinkAt(t) }),
   essen: (t) => Pz({ beine: 'sitz', armL: 'knie', armR: (t % 2.4) < 0.8 ? 'mund' : 'schoss', werkzeug: 'brot', mund: (t % 2.4) < 1.2 }),
   reichen: (t) => Pz({ beine: 'sitz', armL: 'knie', armR: 'vorn', werkzeug: 'brot', mund: true }),
   spielen: (t) => Pz({ beine: 'sitz', armL: 'mund', armR: 'mund', werkzeug: 'harmonika', blink: true, bob: Math.floor(t * 2.5) % 2 }),
@@ -145,8 +161,9 @@ export function zeichneMensch(look, pose, vi) {
 
   if (liegen) return zeichneLiegend(cv, look, pose, K, sk, Hr, T);
 
-  const sitz = pose.beine === 'sitz', hocke = pose.beine === 'hocke';
-  const drop = sitz ? K.bein - 5 : hocke ? K.bein - 6 : 0;
+  const halb = pose.beine === 'halb', knick = halb ? (pose.knick ?? .5) : 1;
+  const sitz = pose.beine === 'sitz' || halb, hocke = pose.beine === 'hocke';
+  const drop = halb ? Math.round(knick * (K.bein - 5)) : sitz ? K.bein - 5 : hocke ? K.bein - 6 : 0;
   const footY = MAY;
   const legTop = footY - K.bein + drop + pose.bob;
   const torsoB = legTop + 1;
@@ -229,7 +246,7 @@ export function zeichneMensch(look, pose, vi) {
   const zeichneBein = (x0, schritt, dunkel) => {
     const C = beinFarbe;
     if (sitz || hocke) {
-      const lenThigh = Math.round(2 + 4 * s), y = legTop;
+      const lenThigh = Math.round((2 + 4 * s) * knick), y = legTop;
       rect(g, x0, y, lw + lenThigh, 4, dunkel ? C[1] : C[2]);
       rect(g, x0 + lenThigh, y + 2, lw, footY - y - 3, dunkel ? C[1] : C[2]);
       if (!dunkel) rect(g, x0 + lenThigh, y + 2, 1, footY - y - 3, C[3]);

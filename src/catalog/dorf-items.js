@@ -15,6 +15,42 @@ const LINDE = ['#1d4a24', '#2f6e2c', '#4f9638', '#7cbc46', '#b6dc6a'];
 const GLAS = (lit) => lit ? '#ffcf6a' : F.solar[2];
 const GLANZ = (lit) => lit ? '#fff1b0' : F.solar[4];
 
+// Bestandsfunk von Lindmoor (Vorrat): was es gerade gibt, nach Uhrzeit im Loop (t in Sekunden, 0 = 5:30 Uhr)
+function bestand(t) {
+  const brot = t < 37 ? 'Brot: 212 im Ofen' : t < 430 ? `Brot: ${Math.max(14, Math.round(212 - (t - 37) * .52))} von 212 bei Krume & Korn` : 'Brot: 14 übrig, im Gemeinschaftskühlschrank, gratis';
+  const eier = t < 82 ? 'Eier: noch im Hühnermobil' : `Eier: ${Math.max(0, 11 - Math.floor((t - 82) / 30))} am Stand`;
+  const holz = t < 60 ? 'Holz: Nachtfuhre unterwegs' : 'Holz am Holzhof: 18,4 Raummeter';
+  const leih = t > 120 && t < 220 ? 'Leihgeräte: Lastenrad 2 in Reparatur' : 'Leihgeräte: alle da';
+  return [brot, eier, holz, leih].join(', ');
+}
+function spur(t) {
+  if (t < 75 || t > 480) return 'Uhla jagt, 2 Rehe am Teich, 1 Mensch ohne Eintrag am Messknoten 0417 (gelöscht 05:31)';
+  if (t < 200) return 'Rehe an der Rehwiese, Funke am Hof, Bertha baut';
+  return 'Wildschweine in der Suhle, Graf Grau am Teich, Störche über dem Garten';
+}
+
+function nasszelle(g, P, o, oeffentlich) {
+  const zu = o.zustand === 'besetzt';
+  const wand = oeffentlich ? '#7fb8a8' : '#e8d8bc', h = oeffentlich ? 40 : 34;
+  const t = [
+    { box: [.08, .08, 0, .84, .84, h], farbe: wand, oben: oeffentlich ? F.solar[2] : '#d8c6a6' },
+    // Tür vorn (+y), mit Griff
+    { box: [.3, .9, 1, .4, .05, h - 8], farbe: zu ? '#8a5a3a' : '#3a2a24', oben: '#6a4a34' },
+    { punkt: [.62, .97, h / 2 - 2], farbe: '#e8e0c0' },
+    // Lampe über der Tür: grün frei, rot besetzt
+    { box: [.44, .94, h - 5, .12, .05, 3], farbe: zu ? '#e04040' : '#40d070' },
+    // Lüftungsgitter oben rechts
+    { box: [.92, .3, h - 10, .04, .3, 5], farbe: '#9a9a9a' },
+  ];
+  if (oeffentlich) {
+    t.push({ box: [.02, .02, h, .96, .96, 3], farbe: F.solar[1], oben: F.solar[3] });   // Solardach
+    t.push({ box: [.92, .55, 18, .05, .3, 12], farbe: '#2a3040', oben: '#2a3040' });     // Diagnose-Display
+    t.push({ box: [.93, .6, 26, .04, .1, 2], farbe: '#50e080' });
+    t.push({ box: [.92, .1, 30, .05, .35, 6], farbe: '#f0f0f0', oben: '#f0f0f0' });       // Schild WC
+  }
+  baue(g, P, t, o.r, 1, 1);
+}
+
 // ---------------------------------------------------------------- Häuser
 // Wand: Holzständer mit Strohlehm, Kalkputz in Erdfarben (daten.farbe), Fensterläden (daten.akzent)
 function dorfwand(g, P, o) {
@@ -247,6 +283,22 @@ export const DORF_ITEMS = {
     zeichne: dorftuer,
   },
 
+  // ---------------------------------------------------------------- Bad
+  // Nasszelle: gedrucktes Mini-Bad (Toilette, Waschbecken) mit Tür und Besetzt-Lampe.
+  // zustand 'besetzt': Tür zu, Lampe rot (die Figur ist dann versteckt). Die Tür zeigt bei r = 0 nach +y.
+  nasszelle: {
+    name: 'Nasszelle', kategorie: 'Wohnen',
+    beschreibung: 'Ein Mini-Bad aus dem Lehmdrucker der Genossenschaft (2035): Trenntoilette, Waschbecken, Lüfter mit Wärmetauscher, alles in einem Stück gedruckt und in zwei Stunden eingebaut. Seit dem Umbauprogramm von 2036 hat jedes Haus in Lindmoor eins. Die Lampe über der Tür ist grün, wenn frei, und rot, wenn besetzt. Die Toilette misst nichts und meldet nichts: In Lindmoor hat der Dorfrat das 2037 so beschlossen.',
+    groesse: [1, 1], hoch: 50, rand: 4, blockiert: true, drehbar: true, zustaende: ['frei', 'besetzt'],
+    zeichne: (g, P, o) => nasszelle(g, P, o, false),
+  },
+  diagnoseklo: {
+    name: 'Öffentliche Toilette (Diagnose-Toilette)', kategorie: 'Dorf',
+    beschreibung: 'Seit dem Gesundheitsgesetz von 2036 hat jeder öffentliche Platz eine Diagnose-Toilette. Sie misst bei jedem Besuch Zucker, Entzündungswerte und Erreger und meldet anonym an die Gesundheits-KI des Landkreises. So erkennt man eine Grippewelle zwei Wochen früher. Das grüne Lämpchen heißt „alles in Ordnung“, ein gelbes heißt „bitte bei der Hausärztin melden“. Wer genau hinsieht, findet auf dem Typenschild keinen Hersteller, nur eine Stiftungsnummer.',
+    groesse: [1, 1], hoch: 58, rand: 4, blockiert: true, drehbar: true, zustaende: ['frei', 'besetzt'],
+    zeichne: (g, P, o) => nasszelle(g, P, o, true),
+  },
+
   // ---------------------------------------------------------------- Platz
   dorflinde: {
     name: 'Die Dorflinde', kategorie: 'Dorf',
@@ -301,8 +353,8 @@ export const DORF_ITEMS = {
     },
   },
   marktstand: {
-    name: 'Tauschstand', kategorie: 'Dorf', varianten: 3,
-    beschreibung: 'Der Lindmoorer Tauschmarkt, jeden Tag ab acht. Bezahlt wird in Lindmoor-Talern, in Dorfstunden oder gar nicht. Was übrig bleibt, geht abends in den Gemeinschaftskühlschrank.',
+    name: 'Marktstand', kategorie: 'Dorf', varianten: 3,
+    beschreibung: 'Der Lindmoorer Dorfmarkt, jeden Tag ab acht. Preisschilder gibt es keine: Die Fürsprecher-KIs der Kundschaft handeln jeden Preis mit Vorrat aus, minutengenau, bezahlt wird in digitalen Euro oder Lindmoor-Talern. Was abends übrig ist, meldet Vorrat in den Bestandsfunk, der Rest geht in den Gemeinschaftskühlschrank.',
     groesse: [2, 1], hoch: 46, rand: 8, blockiert: true, drehbar: true, schatten: [20, 7],
     // Bei Regen spannt Hanne durchsichtige Planen vor und neben die Stände
     zustaende: ['offen', 'plane'],
@@ -353,8 +405,8 @@ export const DORF_ITEMS = {
     },
   },
   dorfanzeige: {
-    name: 'Dorfanzeige am Lindenhaus', kategorie: 'Technik 2042',
-    beschreibung: 'E-Papier, braucht nur Strom, wenn sich etwas ändert. Zeigt, was Lindmoor heute erzeugt und verbraucht hat, den Füllstand des Quartierspeichers, den Saftfluss der Linde und die Tage bis zum Lindenfest. Aufgestellt 2036, programmiert von der Dorfschule.',
+    name: 'Dorfanzeige: Hain, die Dorf-KI', kategorie: 'Technik 2042',
+    beschreibung: 'E-Papier, braucht nur Strom, wenn sich etwas ändert. Aufgestellt 2036, programmiert von der Dorfschule. Seit 2040 spricht hier Hain, die Dorf-KI von Lindmoor, mit ihren drei Unter-KIs: Wolke rechnet aus den Hausstationen das Wetter, Spur beobachtet über Kameras und Mikrofone die Tiere im Forst, Vorrat sendet die Bestände des Dorfs in den Bestandsfunk. Alles, was hier steht, kann jede persönliche KI mitlesen: Brot, Eier, Holz, Strom, freie Leihgeräte. Menschen streamen nicht, Dinge schon. Ob Spur dabei Menschen filmt, darüber streitet der Dorfrat seit einem Jahr.',
     groesse: [1, 1], hoch: 44, rand: 6, blockiert: true, bilder: { standard: 4 }, schatten: [8, 4],
     licht: () => [{ gx: .5, gy: .5, z: 26, r: 12, farbe: '220,255,240', staerke: .4 }],
     // Rechts oben ein Wettersymbol fürs Wetter, das gerade ist (Sonne, Regen, Nebel, Wind)
@@ -365,7 +417,7 @@ export const DORF_ITEMS = {
       const jetzt = W.regen > .15 ? 'Regen' : W.nebel > .3 ? 'Nebel' : W.wind > .5 ? 'windig' : W.wolken > .4 ? 'bewölkt' : 'sonnig';
       // Tagesprognose wie in Ines' Energiebilanz am Abend (dorf-ines.js)
       const [sonne, wind] = { sonne: [412, 96], regen: [61, 240], nebel: [330, 96], wind: [380, 690] }[wetter.id] || [412, 96];
-      return `Anzeige um ${uhr}: Wetter ${jetzt}. Vorhersage: ${wetter.vorhersage()}. Heute erwartet: ${sonne} kWh Sonne, ${wind} kWh Wind. Lindenfest: noch 19 Tage.`;
+      return `Hain, Stand ${uhr}. Wolke: jetzt ${jetzt}, ${wetter.vorhersage()}. Vorrat (Bestandsfunk): ${bestand(t)}. Strom heute erwartet: ${sonne} kWh Sonne, ${wind} kWh Wind. Spur: ${spur(t)}. Lindenfest: noch 19 Tage.`;
     },
     zeichne: (g, P, o) => {
       baue(g, P, [

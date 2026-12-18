@@ -1,4 +1,5 @@
 import { vorlage } from '../../catalog/figuren.js';
+import { klo } from './bedarf.js';
 
 // Die Abhol-Karawane der Forstgenossenschaft Lindmoor: Nachtdisponentin Wiebke Stamer (KI „Funzel“)
 // mit den Lastenrobotern Kiepe und Kraxe. Jede Nacht holen sie das Holz vom Stapel an Jorins Hof
@@ -139,11 +140,13 @@ export const wiebke = {
       // 0:26 – 0:39: Begegnung „Ein warmes Brot für die Nachtschicht“ (Tilde; im Nebel bleibt Wiebke bei den Robotern)
       { t: m.nebel ? '0:44' : '0:39', geh: PARK.wiebke, tempo: tm, taetigkeit: 'Zum Holzhof, die Roboter warten schon' },
       // 0:57 – 1:24 (Nebel 1:08 – 1:35): Begegnung „Die Nachtfuhre kommt an“ (Abladen)
-      { t: m.nebel ? '1:36' : '1:25', geh: [79, 103], taetigkeit: 'Feierabend: nach Hause nach Moorbach' },
-      { t: '1:42', versteckt: true, taetigkeit: 'Schläft tagsüber in Moorbach' },
+      { t: m.nebel ? '1:36' : '1:25', ...klo('holzhof', 2) },
+      { t: m.nebel ? '1:41' : '1:30.5', geh: [79, 103], taetigkeit: 'Feierabend: nach Hause nach Moorbach' },
+      { t: m.nebel ? '1:47' : '1:42', versteckt: true, taetigkeit: 'Schläft tagsüber in Moorbach' },
       // ---- Abend: zurück zum Holzhof
       { t: '8:16', versteckt: false, geh: PARK.wiebke, taetigkeit: n.cape ? 'Kommt aus Moorbach zum Holzhof (im Regencape)' : 'Kommt aus Moorbach zum Holzhof', ...(n.cape ? { kleid: 'regen' } : {}) },
       { t: '8:22', blick: 'N', tu: 'pruefen', dauer: 4, taetigkeit: 'Weckt Kiepe und Kraxe' },
+      { t: '8:27', tu: 'stehessen', dauer: 7, taetigkeit: 'Isst ihr Pausenbrot, bevor es losgeht' },
       { t: '8:24', ki: n.regen ? `Guten Abend, Wiebke. Regen bis ${wetter.uhr('8:50')}, danach Nebel. Stapel Holt: 2,6 Raummeter. Die Plane liegt auf Kiepe.`
         : n.wind ? 'Guten Abend, Wiebke. Westwind, Böen bis sieben Beaufort. Stapel Holt: 2,6 Raummeter. Doppelt gurten.'
         : 'Guten Abend, Wiebke. Klare Nacht. Stapel Holt: 2,6 Raummeter, Schnittbericht liegt bei Bruno.', blase: 5 },

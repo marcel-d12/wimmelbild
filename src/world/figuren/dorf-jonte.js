@@ -1,5 +1,6 @@
 import { vorlage } from '../../catalog/figuren.js';
 import { ratPlatz, ratImSaal } from '../begegnungen/dorf-dorfrat.js';
+import { klo } from './bedarf.js';
 
 // Jonte Kowalczyk, 17, Bernds Enkel. Azubi Energietechnik (Teilzeit), fährt Lastenrad-Touren.
 // Orte: Bett (65, 97) · Lastenrad-Station (57..59, 105), davor (58, 106) · Backstube Kundenplatz (42, 97)
@@ -53,15 +54,16 @@ export default {
     { t: '0:50', tu: 'doomscrollen', hoehe: 9, taetigkeit: 'Wacht auf (fast)' },
     { t: '0:54', ki: regen ? `Jonte. Brotlieferung um halb zehn. Regen ab ${wetter.uhr('1:30')}, das Cape liegt im Lastenrad.` : nebel ? 'Jonte. Brotlieferung um halb zehn. Nebel, Sicht achtzig Meter: Warnweste und Licht.' : wind ? 'Jonte. Brotlieferung um halb zehn. Gegenwind auf dem Ostweg, plan zehn Minuten mehr ein.' : 'Jonte. Brotlieferung um halb zehn. Dein Opa ist schon bei den Hühnern.', blase: 4.5 },
     { t: '1:00', hoehe: 0, geh: [65, 98], taetigkeit: 'Steht auf', welt: { item: 'bett-jonte', zustand: 'leer' } },
-    { t: '1:02', blick: 'S', tu: 'strecken', dauer: 3 },
-    { t: '1:06', geh: [58, 106], taetigkeit: nebel ? 'Holt das Lastenrad an der Station (mit Warnweste)' : 'Holt das Lastenrad an der Station', ...(nebel ? { kleid: 'warn' } : {}) },
-    { t: '1:20', blick: 'N', tu: 'pruefen', dauer: 6, ki: nebel ? 'Akku 94 Prozent. Licht an, Nebelmodus an.' : 'Akku 94 Prozent. Reifendruck in Ordnung.', blase: 3.5 },
+    { t: '1:02', blick: 'S', tu: 'strecken', dauer: 2 },
+    { t: '1:04', ...klo('bernd', 2) },
+    { t: '1:13.5', geh: [58, 106], taetigkeit: nebel ? 'Holt das Lastenrad an der Station (mit Warnweste)' : 'Holt das Lastenrad an der Station', ...(nebel ? { kleid: 'warn' } : {}) },
+    { t: '1:22', blick: 'N', tu: 'pruefen', dauer: 4.5, ki: nebel ? 'Akku 94 Prozent. Licht an, Nebelmodus an.' : 'Akku 94 Prozent. Reifendruck in Ordnung.', blase: 3.5 },
     { t: '1:27', geh: [42, 97], taetigkeit: regen ? 'Holt die Brotlieferung in der Backstube (im Cape)' : 'Holt die Brotlieferung in der Backstube', ...(regen ? { kleid: 'regen' } : {}) },
     { t: '1:50', blick: 'N', tu: 'stehen' },
     { t: '1:53', tu: 'nicken', dauer: 2, sag: regen ? 'Morgen, Tilde. Die Plane ist dicht, ich auch.' : 'Morgen, Tilde.', blase: 2.5 },
     { t: '1:57', traegt: 'brotkorb', tu: 'stehen' },
     { t: '2:00', geh: [79, 103], taetigkeit: 'Fährt die Brotlieferung nach Moorbach' },
-    { t: '2:22', versteckt: true, taetigkeit: 'Unterwegs nach Moorbach (Ostweg)' },
+    { t: '2:22', versteckt: true, taetigkeit: 'In Moorbach: liefert Brot aus, isst in der Kantine der Berufsschule' },
     { t: '3:35', versteckt: false, traegt: null, geh: [55, 109], taetigkeit: 'Zurück aus Moorbach, zum Quartierspeicher', kleid: null },
     { t: '3:52', blick: 'N', tu: 'pruefen', dauer: 7 },
     { t: '4:00', tu: 'schrauben', dauer: 18, taetigkeit: 'Wartet mit Ines den Quartierspeicher' },
@@ -82,6 +84,7 @@ export default {
       { t: '5:41', geh: [57, 96], taetigkeit: 'Lernt im Reparatur-Café für die Prüfung', kleid: null },
       { t: saal ? '6:02' : '5:56', blick: 'W', tu: 'lesen', hoehe: 7 },
       { t: '6:20', ki: 'Frage 12: Wirkungsgrad eines LFP-Speichers? – Etwa 95 Prozent, Jonte.', blase: 4.5 },
+      { t: '6:36', tu: 'essen', hoehe: 7, dauer: 8, taetigkeit: 'Abendbrot im Café: Yusuf hat Linsen gekocht' },
       ...(regen ? [
         // Bei Regen bleibt er im Café und schreibt von hier nach Lagos
         { t: '6:45', tu: 'sitzhandy', hoehe: 7, taetigkeit: 'Schreibt mit Freunden in Lagos, im Café (draußen regnet es)' },
@@ -91,9 +94,9 @@ export default {
       ]),
     ]),
     { t: '7:25', ki: 'Nachricht von Mama: Foto vom neuen Solarpark. Und: „Grüß Opa.“', blase: 4.5 },
-    { t: '7:48', hoehe: 0, geh: [64, 98], taetigkeit: 'Geht nach Hause', ...(regen ? { kleid: 'regen' } : {}) },
-    { t: '8:12', geh: [65, 97], kleid: null },
-    { t: '8:14', hoehe: 9, blick: 'S', tu: 'doomscrollen', taetigkeit: 'Scrollt im Bett', welt: { item: 'bett-jonte', zustand: 'belegt' } },
+    { t: '7:48', hoehe: 0, ...klo('bernd', 2.5, 'Geht nach Hause'), ...(regen ? { kleid: 'regen' } : {}) },
+    { t: '8:08', geh: [65, 97], kleid: null },
+    { t: '8:16', hoehe: 9, blick: 'S', tu: 'doomscrollen', taetigkeit: 'Scrollt im Bett', welt: { item: 'bett-jonte', zustand: 'belegt' } },
     { t: '8:30', ki: 'Jonte, es ist Mitternacht. Morgen ist Lieferung.', blase: 3.5 },
     { t: '8:45', tu: 'bettschlaf', taetigkeit: 'Schläft', welt: { item: 'bernd', zustand: 'dunkel' } },
     ];

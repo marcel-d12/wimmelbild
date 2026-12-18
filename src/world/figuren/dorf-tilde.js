@@ -1,5 +1,6 @@
 import { vorlage } from '../../catalog/figuren.js';
 import { ratPlatz, ratImSaal } from '../begegnungen/dorf-dorfrat.js';
+import { klo } from './bedarf.js';
 
 // Tilde Brack, Bäckermeisterin der Backstube „Krume & Korn“ am Lindenplatz.
 // Orte (Kacheln): Teigtisch (44, 94) -> davor (44, 95) · Ofen (41..42, 94) -> davor (41..42, 95)
@@ -49,7 +50,9 @@ export default {
     const regen = wetter.id === 'regen', nebel = wetter.id === 'nebel', wind = wetter.id === 'wind';
     const saal = ratImSaal(ctx);
     return [
-    { t: '0:18', denk: 'Gertrud ist heute gut gelaunt.', blase: 3.5 },
+    { t: '0:04', ...klo('backstube', 3, 'Knetet den Roggenteig') },
+    { t: '0:12', geh: [44, 95] },
+    { t: '0:19', blick: 'N', tu: 'kneten', denk: 'Gertrud ist heute gut gelaunt.', blase: 3.5 },
     { t: '0:37', geh: [43, 96], taetigkeit: 'Stellt die ersten Körbe ins Brotregal' },
     { t: '0:39', blick: 'S', tu: 'geben', dauer: 3 },
     { t: '0:44', geh: [42, 95], taetigkeit: 'Prüft den Ofen' },
@@ -73,7 +76,7 @@ export default {
     ] : [
       { t: '2:00', geh: [44, 100], taetigkeit: 'Erster Kaffee auf dem Hocker vor der Tür' },
       { t: '2:07', blick: 'SW', tu: 'sitzen', hoehe: 5 },
-      { t: '2:10', denk: wind ? 'Erster Kaffee. Der Wind kühlt ihn schneller als ich trinke.' : 'Erster Kaffee. Um halb zehn. Was für ein Leben.', blase: 4 },
+      { t: '2:10', tu: 'essen', hoehe: 5, dauer: 11, taetigkeit: 'Frühstück auf dem Hocker: Kaffee und das krumme Brot vom Morgen', denk: wind ? 'Erster Kaffee. Der Wind kühlt ihn schneller als ich trinke.' : 'Erster Kaffee. Um halb zehn. Was für ein Leben.', blase: 4 },
     ]),
     { t: '2:24', hoehe: 0, geh: [42, 95], taetigkeit: 'Der Ofen darf ausgehen' },
     { t: '2:31', blick: [42, 94], tu: 'pruefen', dauer: 4, welt: { item: 'backofen', zustand: 'aus' } },
@@ -84,8 +87,8 @@ export default {
     { t: '3:19', blick: 'N', tu: 'waschen', dauer: 19 },
     { t: '3:40', geh: [42, 95], taetigkeit: 'Kuchen in den Ofen (Resthitze)' },
     { t: '3:44', blick: [42, 94], tu: 'pruefen', dauer: 6 },
-    { t: '3:51', blick: 'S', tu: 'stehen', taetigkeit: 'Wartet auf den Kuchen' },
-    { t: '3:56', tu: 'trinken', dauer: 5 },
+    { t: '3:50.5', ...klo('backstube', 2.5, 'Wartet auf den Kuchen') },
+    { t: '3:59', blick: 'S', tu: 'trinken', dauer: 4, taetigkeit: 'Ein Glas Wasser, wartet auf den Kuchen' },
     ...(saal ? [
       // Der Rat tagt im Lindenhaus, der Weg ist weiter: früher los, mit Schirm
       { t: '4:12', geh: ratPlatz(ctx, 'tilde'), schirm: 'rot', taetigkeit: 'Mit rotem Schirm zum Dorfrat ins Lindenhaus' },
@@ -108,18 +111,21 @@ export default {
     ] : [
       { t: '6:20', geh: [44, 100], taetigkeit: 'Sitzt abends auf dem Hocker' },
       { t: '6:30', blick: 'SW', tu: 'sitzen', hoehe: 5 },
+      { t: '6:32', tu: 'essen', dauer: 12, taetigkeit: 'Abendbrot auf dem Hocker' },
       { t: '6:58', tu: 'lachen', dauer: 3, hoehe: 5 },
       { t: '7:01', tu: 'sitzen', hoehe: 5 },
     ]),
     { t: '7:16', hoehe: 0, geh: [46, 97], taetigkeit: 'Geht schlafen' },
-    { t: '7:26', welt: { item: 'backstube', zustand: 'licht' }, blick: 'S', tu: 'waschen', dauer: 6 },
-    { t: '7:33', geh: [47, 97] },
-    { t: '7:35', hoehe: 9, blick: 'S', tu: 'liegen', taetigkeit: 'Liest noch eine Seite', welt: { item: 'bett-tilde', zustand: 'belegt' } },
+    { t: '7:26', welt: { item: 'backstube', zustand: 'licht' }, blick: 'S', tu: 'waschen', dauer: 6, taetigkeit: 'Zähne putzen' },
+    { t: '7:32', ...klo('backstube', 2) },
+    { t: '7:35', geh: [47, 97] },
+    { t: '7:37.5', hoehe: 9, blick: 'S', tu: 'liegen', taetigkeit: 'Liest noch eine Seite', welt: { item: 'bett-tilde', zustand: 'belegt' } },
     { t: '7:44', tu: 'bettschlaf', taetigkeit: 'Schläft', welt: { item: 'backstube', zustand: 'dunkel' } },
     // vier Uhr: aufstehen, Ofen anheizen, kneten
     { t: '9:30', ki: 'Vier Uhr, Tilde. Krume hat den Vorteig fertig.', blase: 4, welt: { item: 'backstube', zustand: 'licht' } },
-    { t: '9:33', hoehe: 0, geh: [42, 95], taetigkeit: 'Heizt den Holzbackofen an', welt: { item: 'bett-tilde', zustand: 'leer' } },
-    { t: '9:40', blick: [42, 94], tu: 'hocken', dauer: 5, welt: { t: '9:43', item: 'backofen', zustand: 'an' } },
+    { t: '9:33', hoehe: 0, ...klo('backstube', 3, 'Heizt den Holzbackofen an'), welt: { item: 'bett-tilde', zustand: 'leer' } },
+    { t: '9:37.5', geh: [42, 95] },
+    { t: '9:43', blick: [42, 94], tu: 'hocken', dauer: 2.8, welt: { t: '9:44', item: 'backofen', zustand: 'an' } },
     { t: '9:46', geh: [44, 95], taetigkeit: 'Knetet den Roggenteig' },
     { t: '9:48', blick: 'N', tu: 'kneten' },
     ];

@@ -1,4 +1,5 @@
 import { vorlage } from '../../catalog/figuren.js';
+import { klo } from './bedarf.js';
 
 // Bernd Kowalczyk, 78, Rentner, Wetterwart, Eierverkäufer. Wohnt mit Enkel Jonte im Haus am Ostweg.
 // Orte: Bett (61, 97) · Stuhl am Küchentisch (61, 100) · Tisch (62, 100), davor (62, 101)
@@ -52,8 +53,9 @@ export default {
     return [
     { t: '0:20', hoehe: 0, geh: [61, 98], taetigkeit: 'Steht auf', welt: [{ item: 'bett-bernd', zustand: 'leer' }, { item: 'bernd', zustand: 'licht' }] },
     { t: '0:22', blick: 'S', tu: 'strecken', dauer: 4 },
-    { t: '0:27', geh: [62, 101], taetigkeit: 'Macht Kaffee am Ofen' },
-    { t: '0:32', blick: 'O', tu: 'kochen', dauer: 6 },
+    { t: '0:26', ...klo('bernd', 2.5) },
+    { t: '0:29.5', geh: [62, 101], taetigkeit: 'Macht Kaffee am Ofen' },
+    { t: '0:34.5', blick: 'O', tu: 'kochen', dauer: 3.5 },
     { t: '0:38', geh: [61, 100] },
     { t: '0:40', blick: 'O', tu: 'essen', hoehe: 7, taetigkeit: 'Kaffee und Brot' },
     { t: '0:46', hoehe: 0, geh: [67, 111], taetigkeit: 'Liest die Wetterstation ab', welt: { item: 'bernd', zustand: 'dunkel' } },
@@ -69,18 +71,19 @@ export default {
     { t: '2:36', blick: 'S', tu: 'stehen', taetigkeit: 'Verkauft Eier, das Radio läuft' },
     { t: '2:44', geh: [62, 101], taetigkeit: 'Bringt das Radio nach Hause' },
     { t: '3:00', blick: 'N', tu: 'geben', dauer: 2, traegt: null },
+    { t: '3:02.5', ...klo('bernd', 2.5) },
     ...(regen ? [
       // Die Bank ist nass: Mittagsschlaf im Sessel, dann mit Schirm zum Dorfrat ins Lindenhaus
-      { t: '3:03', geh: [64, 100], taetigkeit: 'Mittagsschlaf im Sessel (die Bank ist nass)' },
-      { t: '3:09', blick: 'S', tu: 'sitzen', hoehe: 7 },
-      { t: '3:12', tu: 'schlafen', hoehe: 7 },
+      { t: '3:10', geh: [64, 100], taetigkeit: 'Mittagsschlaf im Sessel (die Bank ist nass)' },
+      { t: '3:17.5', blick: 'S', tu: 'sitzen', hoehe: 7 },
+      { t: '3:20', tu: 'schlafen', hoehe: 7 },
       { t: '3:58', hoehe: 0, tu: 'strecken', dauer: 3, sag: 'Gleich Regen. 14:00. Schirm, Bernd.', blase: 3 },
       { t: '4:01', geh: [32, 110], schirm: 'nacht', taetigkeit: 'Mit Schirm zum Dorfrat ins Lindenhaus' },
       { t: '4:39', blick: 'N', tu: 'sitzen', hoehe: 7, schirm: null },
     ] : [
-      { t: '3:03', geh: [41, 108], taetigkeit: 'Mittagsschlaf auf der Bank „Ruhe bitte“' },
-      { t: '3:27', blick: 'O', tu: 'sitzen', hoehe: 7 },
-      { t: '3:31', tu: 'schlafen', hoehe: 7, taetigkeit: 'Mittagsschlaf auf der Bank „Ruhe bitte“' },
+      { t: '3:10', geh: [41, 108], taetigkeit: 'Mittagsschlaf auf der Bank „Ruhe bitte“' },
+      { t: '3:38.5', blick: 'O', tu: 'sitzen', hoehe: 7 },
+      { t: '3:41', tu: 'schlafen', hoehe: 7, taetigkeit: 'Mittagsschlaf auf der Bank „Ruhe bitte“' },
     ]),
     // 4:40 – 5:40: Begegnung „Der Dorfrat tagt unter der Linde“ (bei Regen im Lindenhaus)
     { t: '5:41', hoehe: 0, geh: [62, 101], taetigkeit: 'Holt das Radio' },
@@ -99,10 +102,12 @@ export default {
       { t: '7:20', hoehe: 0, geh: [62, 101], taetigkeit: 'Geht nach Hause', welt: { t: '7:42', item: 'bernd', zustand: 'licht' } },
     ]),
     { t: '7:46', blick: 'N', tu: 'geben', dauer: 2, traegt: null },
-    { t: '7:49', geh: [61, 98] },
-    { t: '7:55', geh: [61, 97] },
-    { t: '7:57', hoehe: 9, blick: 'S', tu: 'liegen', taetigkeit: 'Liest noch im Wetterheft', welt: { item: 'bett-bernd', zustand: 'belegt' } },
-    { t: '8:05', tu: 'bettschlaf', taetigkeit: 'Schläft' },
+    { t: '7:48.5', geh: [61, 100], taetigkeit: 'Abendbrot am Küchentisch' },
+    { t: '7:51', blick: 'O', tu: 'essen', hoehe: 7, dauer: 7 },
+    { t: '7:58.5', hoehe: 0, ...klo('bernd', 2.5, 'Geht schlafen') },
+    { t: '8:04', geh: [61, 97] },
+    { t: '8:07', hoehe: 9, blick: 'S', tu: 'liegen', taetigkeit: 'Liest noch im Wetterheft', welt: { item: 'bett-bernd', zustand: 'belegt' } },
+    { t: '8:14', tu: 'bettschlaf', taetigkeit: 'Schläft' },
     ];
   },
 };

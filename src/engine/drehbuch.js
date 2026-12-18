@@ -22,6 +22,7 @@
 //   welt: { item: 'baum-alt', zustand: 'gefaellt' }  Zustand eines Items ändern
 //   kleid: 'regen' | null     andere Kleidung (figur.kleider.regen, z.B. Regenjacke mit Kapuze)
 //   schirm: 'rot' | null      einen Regenschirm (in dieser Stofffarbe) aufspannen bzw. schließen
+//   klo: 'bad-cafe'           nach Ankunft (bzw. sofort) für dauer Sekunden (Standard 3) in die Nasszelle
 
 export const zeit = (v) => {
   if (v == null) return v;
@@ -131,6 +132,20 @@ export function compile(world, grid, ctx = {}) {
       return facingFrom(tgt[0] - at[0], tgt[1] - at[1], face);
     };
 
+    // Toilette (klo: 'bad-id'): Die Figur verschwindet für s.dauer Sekunden (Standard 3 s = gut 7 Minuten)
+    // in der Nasszelle, deren Lampe so lange rot ist. Danach steht sie wieder vor der Tür.
+    const kloBesuch = (s, T) => {
+      const d = s.dauer || 3;
+      setCh0('versteckt', true, T); setCh0('versteckt', false, T + d);
+      weltEvents.push({ item: s.klo, zustand: 'besetzt', t: T }, { item: s.klo, zustand: 'frei', t: T + d });
+      ch.taetigkeit.push({ t: T, v: 'Auf der Toilette' });
+      if (s.taetigkeit) ch.taetigkeit.push({ t: T + d, v: s.taetigkeit });
+      klos.push(T);
+      cursor = Math.max(cursor, T + d);
+      return T + d;
+    };
+    const setCh0 = (k, v, tt) => ch[k].push({ t: tt, v });
+    const klos = [];
     for (let i = 0; i < list.length; i++) {
       const s = list[i];
       let T = s.t ?? s.bis;
@@ -165,7 +180,9 @@ export function compile(world, grid, ctx = {}) {
         cursor = T;
         if (s.bis != null && s.t != null && T > s.bis + 0.05) warn(id, T, `Kommt ${(T - s.bis).toFixed(1)}s zu spät an [${s.geh}]`);
         cur = { t0: T, typ: 'steh', pos: [...pos], anim: 'stehen', face, animStart: T };
+        if (s.klo) T = kloBesuch(s, T);
       } else {
+        if (s.klo) { const tk = Math.max(T, cursor); kloBesuch(s, tk); }
         const bewegt = s.tu || s.blick || s.folge;
         if (bewegt && T < cursor - 0.01) { warn(id, T, `Zeitkonflikt: Schritt beginnt, bevor die Figur angekommen ist (${fmt(cursor)})`); T = cursor; }
         blaseVon(s, T, bubbles);
@@ -204,6 +221,7 @@ export function compile(world, grid, ctx = {}) {
       }
     }
     close(LF);
+    if ((f.art || 'mensch') === 'mensch') sitzUebergaenge(segs, ch.hoehe);
 
     // Loop-Prüfung: Ende muss zum Anfang passen
     // (f.anschluss: Die Figur endet absichtlich woanders, weil der nächste Tag dort weitermacht)
@@ -211,7 +229,8 @@ export function compile(world, grid, ctx = {}) {
     if (endP && st.pos && (Math.abs(endP[0] - (Math.floor(st.pos[0]) + .5)) > 0.01 || Math.abs(endP[1] - (Math.floor(st.pos[1]) + .5)) > 0.01))
       warn(id, LF, `Loop-Bruch: endet bei [${endP.map(v => Math.floor(v))}] statt Start [${st.pos}]`);
 
-    const c = { id, fig: f, segs, ch, bubbles, tempo, loop: LF, _world: compiled };
+    for (const k of ['versteckt', 'taetigkeit']) ch[k].sort((a, b) => a.t - b.t);
+    const c = { id, fig: f, segs, ch, bubbles, tempo, loop: LF, _world: compiled, klos };
     compiled.set(id, c);
     for (const s of list) if (s.taetigkeit) events.push({ t: s.t ?? s.bis, wer: id, text: s.taetigkeit, quelle: s._quelle });
   }
@@ -221,6 +240,38 @@ export function compile(world, grid, ctx = {}) {
   weltEvents.sort((a, b) => a.t - b.t);
   return { loop: L, figuren: compiled, order, events, weltEvents, warnungen };
 }
+
+// ---- Hinsetzen und Aufstehen (nur Menschen) ----
+// Sitzhöhen sind 5 bis 8 Pixel (Bank, Stuhl, Toilette). Statt hochzuschweben, setzt sich die Figur in
+// SETZ Sekunden hin (Knie beugen, Oberkörper vor). Aufstehen dauert AUF Sekunden und liegt am Ende der
+// Sitzzeit, damit sich keine Zeitpläne verschieben. Wer auf einem Sitz „steht“, sitzt (SITZ_ERSATZ).
+export const SETZ = .9, AUF = 1;
+const istSitz = (h) => h > .5 && h <= 8;
+const SITZ_ERSATZ = { stehen: 'sitzen', nicken: 'sitzen', reden: 'sitzreden', lachen: 'sitzlachen', handy: 'sitzhandy', winken: 'sitzreden' };
+function sitzUebergaenge(segs, hoehe) {
+  const steh = segs.filter(x => x.typ === 'steh');
+  for (let i = 1; i < hoehe.length; i++) {
+    const e = hoehe[i];
+    if (!(e.von <= .5) || !istSitz(e.v)) continue;
+    e.dauer = SETZ; e.weich = true;
+    const sg = steh.find(x => e.t >= x.t0 - .01 && e.t < x.t1);
+    if (sg) sg.setzen = e.t;
+  }
+  for (let i = 1; i < hoehe.length; i++) {
+    const e = hoehe[i];
+    if (!istSitz(e.von) || e.v > .5) continue;
+    const prev = hoehe[i - 1], te = e.t;
+    const frei = te - (prev.t + (prev.dauer || 0));
+    const a = Math.max(.3, Math.min(AUF, frei));
+    e.t = te - a; e.dauer = a; e.weich = true;
+    for (const x of steh) if (x.t1 > e.t && x.t0 < te) x.aufstehen = [e.t, a];
+  }
+  for (const x of steh) {
+    const h = hoeheBei(hoehe, (x.t0 + x.t1) / 2);
+    if (istSitz(h) && SITZ_ERSATZ[x.anim]) x.anim = SITZ_ERSATZ[x.anim];
+  }
+}
+const hoeheBei = (arr, t) => { let v = arr[0].v; for (const k of arr) { if (k.t <= t) v = k.v; else break; } return v; };
 
 function segEnd(s) {
   if (s.typ === 'geh') return s.pts[s.pts.length - 1];
@@ -249,13 +300,15 @@ export function posAt(c, t, depth = 0) {
     const x = s.from[0] + (tx - s.from[0]) * k, y = s.from[1] + (ty - s.from[1]) * k;
     return { x, y, face: p.face, anim: p.moving ? 'gehen' : 'stehen', at: t, moving: p.moving };
   }
+  if (s.setzen != null && t >= s.setzen && t < s.setzen + SETZ) return { x: s.pos[0], y: s.pos[1], face: s.face, anim: 'hinsetzen', at: (t - s.setzen) / SETZ };
+  if (s.aufstehen && t >= s.aufstehen[0]) return { x: s.pos[0], y: s.pos[1], face: s.face, anim: 'aufstehen', at: (t - s.aufstehen[0]) / s.aufstehen[1] };
   return { x: s.pos[0], y: s.pos[1], face: s.face, anim: s.anim, at: t - s.animStart };
 }
 
 const hoeheAt = (arr, t) => {
   let k = arr[0];
   for (const x of arr) { if (x.t <= t) k = x; else break; }
-  if (k.dauer && t < k.t + k.dauer) return k.von + (k.v - k.von) * ((t - k.t) / k.dauer);
+  if (k.dauer && t < k.t + k.dauer) { const q = (t - k.t) / k.dauer; return k.von + (k.v - k.von) * (k.weich ? q * q * (3 - 2 * q) : q); }
   return k.v;
 };
 

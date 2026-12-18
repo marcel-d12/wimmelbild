@@ -1,5 +1,6 @@
 import { vorlage } from '../../catalog/figuren.js';
 import { ratPlatz, ratImSaal } from '../begegnungen/dorf-dorfrat.js';
+import { klo } from './bedarf.js';
 
 // Hanne Voss, Hausmeisterin des Lindenhauses und Moderatorin des Dorfrats.
 // Orte: Bett (28, 104) · Teeküche (28..30, 108) -> davor (29, 109) · Ratstisch-Stuhl (32, 108)
@@ -52,6 +53,7 @@ export default {
     { t: '0:30', hoehe: 0, geh: [29, 105], taetigkeit: 'Steht auf', welt: [{ item: 'bett-hanne', zustand: 'leer' }, { item: 'lindenhaus', zustand: 'licht' }] },
     { t: '0:32', blick: 'S', tu: 'strecken', dauer: 3 },
     { t: '0:36', ki: saal ? `Guten Morgen, Hanne. ${wetter.vorhersage()}. Den Dorfrat um halb drei habe ich in den Saal verlegt. Sieben Zusagen.` : nebel ? `Guten Morgen, Hanne. ${wetter.vorhersage()}. Dorfrat um halb drei unter der Linde. Sieben Zusagen.` : 'Guten Morgen, Hanne. Dorfrat heute um halb drei unter der Linde. Sieben Zusagen, Bernd hat „vielleicht“ gesagt.', blase: 5.5 },
+    { t: '0:37', ...klo('lindenhaus', 3) },
     { t: '0:42', geh: [29, 109], taetigkeit: 'Kocht Tee in der Teeküche' },
     { t: '0:53', blick: [29, 108], tu: 'kochen', dauer: 5 },
     { t: '0:58', geh: [40, 109], taetigkeit: 'Fegt den Lindenplatz', welt: { item: 'lindenhaus', zustand: 'dunkel' } },
@@ -75,9 +77,10 @@ export default {
     { t: '1:50', denk: regen ? 'Regentank Lindenhaus: 61 Prozent und steigend. Lindenfest: 19 Tage.' : 'Saftfluss der Linde: gut. Speicher: 78 Prozent. Lindenfest: 19 Tage.', blase: 4.5 },
     { t: '1:56', geh: [33, 105], taetigkeit: 'Ordnet die Bibliothek der Dinge', ...(regen ? { schirm: null } : {}) },
     { t: '2:06', blick: [33, 104], tu: 'pruefen', dauer: 10 },
-    { t: '2:17', geh: [42, 97], taetigkeit: 'Bestellt Kuchen für den Dorfrat' },
-    { t: '2:33', blick: 'N', tu: 'reden', dauer: 3, sag: 'Tilde, hast du Streuselkuchen für den Dorfrat?', blase: 3.5 },
-    { t: '2:40', tu: 'lachen', dauer: 2 },
+    { t: '2:16.5', ...klo('lindenhaus', 2) },
+    { t: '2:22', geh: [42, 97], taetigkeit: 'Bestellt Kuchen für den Dorfrat' },
+    { t: '2:40.5', blick: 'N', tu: 'reden', dauer: 1.3, sag: 'Tilde, hast du Streuselkuchen für den Dorfrat?', blase: 3.5 },
+    { t: '2:41.8', tu: 'lachen', dauer: 1.2 },
     { t: '2:43', geh: [32, 108], taetigkeit: 'Aufsicht in der Dorfschule' },
     { t: '2:57', blick: 'S', tu: 'lesen', hoehe: 7, dauer: 41 },
     { t: '3:01', sag: 'Sehr gut, Lene. Und jetzt ab, dein Wasserkocher wartet. Ich meine: meiner.', blase: 4.5 },
@@ -94,7 +97,8 @@ export default {
     ]),
     // 4:40 – 5:40: Begegnung „Der Dorfrat tagt unter der Linde“
     { t: '5:41', traegt: null, geh: [32, 108], taetigkeit: 'Schreibt das Protokoll' },
-    { t: '5:55', blick: 'S', tu: 'lesen', hoehe: 7, dauer: 44 },
+    { t: '5:55', blick: 'S', tu: 'essen', hoehe: 7, dauer: 10, taetigkeit: 'Spätes Mittagessen: der Rest vom Streuselkuchen' },
+    { t: '6:05', tu: 'lesen', hoehe: 7, dauer: 34, taetigkeit: 'Schreibt das Protokoll' },
     { t: '6:05', ki: 'Protokoll fertig: Lindengrün, sieben zu drei. Soll ich es in den Lindmoor-Funk stellen?', blase: 5 },
     { t: '6:11', sag: 'Ja. Und schreib dazu: Bernd hat nicht geschlafen. Fast nicht.', blase: 4 },
     { t: '6:40', hoehe: 0, geh: [38, 105], taetigkeit: 'Schaltet die Laternen auf Abend' },
@@ -107,8 +111,9 @@ export default {
     { t: '7:09', tu: 'stehen', blick: 'tilde' },
     { t: '7:30', geh: [30, 105], taetigkeit: 'Liest im Sessel', ...(regen ? { schirm: null } : {}) },
     { t: '7:46', welt: { item: 'lindenhaus', zustand: 'licht' }, blick: 'W', tu: 'lesen', hoehe: 7, dauer: 43 },
-    { t: '8:30', hoehe: 0, geh: [28, 104], taetigkeit: 'Geht schlafen' },
-    { t: '8:35', hoehe: 9, blick: 'S', tu: 'bettschlaf', taetigkeit: 'Schläft', welt: [{ item: 'bett-hanne', zustand: 'belegt' }, { item: 'lindenhaus', zustand: 'dunkel' }] },
+    { t: '8:30', hoehe: 0, ...klo('lindenhaus', 2.5, 'Geht schlafen') },
+    { t: '8:34.5', geh: [28, 104] },
+    { t: '8:37', hoehe: 9, blick: 'S', tu: 'bettschlaf', taetigkeit: 'Schläft', welt: [{ item: 'bett-hanne', zustand: 'belegt' }, { item: 'lindenhaus', zustand: 'dunkel' }] },
     { t: '9:00', welt: LAT('aus') },
     ];
   },
