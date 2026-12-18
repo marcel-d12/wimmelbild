@@ -2,10 +2,10 @@ import WELT from './world/index.js';
 import { baueWelt, itemSprite } from './engine/welt.js';
 import { Renderer } from './engine/render.js';
 import { stateAt, posAt, fmt, zeit } from './engine/drehbuch.js';
-import { toScreen } from './engine/iso.js';
+import { toScreen, toGrid } from './engine/iso.js';
 import { figurSprite, BAUKASTEN, ARTEN } from './catalog/figuren.js';
 import { ITEMS } from './catalog/items.js';
-import { STOFF, HAAR, HAUT } from './catalog/farben.js';
+import { Ton } from './engine/ton.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -16,30 +16,46 @@ const speicher = {
 };
 
 const welt = baueWelt(WELT);
-const L = welt.comp.loop;
+const L = welt.loop;
+const ton = new Ton();
 const cv = $('welt');
 const R = new Renderer(cv, welt);
-window.WIMMEL = { welt, R }; // fürs Debuggen in der Konsole
+window.WIMMEL = { welt, R, ton }; // fürs Debuggen in der Konsole
 
 const S = {
-  t: 0, play: true, tempo: 1,
+  T: 0, t: 0, play: true, tempo: 1, // T = absolute Zeit, t = Zeit im heutigen Tag (T % L)
   auswahl: null, hover: null, folge: null, maus: null,
-  o: { gitter: false, koordinaten: true, wege: true, namen: false, blasen: true, licht: true, ...speicher.get('optionen', {}) },
+  o: { gitter: false, koordinaten: true, wege: true, namen: false, blasen: true, licht: true, ...speicher.get('optionen', {}), dach: false },
 };
 
 // Start-Zeit aus dem Link (#t75) oder Figur (#jorin)
 function ausHash() {
   const h = location.hash.slice(1);
   const m = h.match(/^t(\d+)$/);
-  if (m) S.t = Math.min(L - .01, +m[1]);
+  if (m) springe(Math.min(L - .01, +m[1]));
   else if (welt.comp.figuren.has(h)) { S.folge = h; S.auswahl = { kind: 'fig', ref: welt.comp.figuren.get(h) }; zeigeInfo(); }
 }
 
 // Kamera auf die Hütte
 {
-  const [x, y] = toScreen(14, 13);
+  const [x, y] = toScreen(...(WELT.start || [welt.W / 2, welt.H / 2]));
   R.cam.x = x; R.cam.y = y;
   R.cam.zoom = window.innerWidth < 700 ? 2 : 3;
+}
+
+// Zustand einer Figur jetzt (Figuren mit eigenem Loop laufen nach absoluter Zeit)
+const jetzt = (c) => stateAt(c, welt.figurZeit(c, S.t, S.T));
+// Zeit setzen: wählt den passenden Durchlauf (Tag) und hält Auswahl und Listen aktuell
+function setzeZeit(T) {
+  S.T = Math.max(0, T); S.t = S.T % L;
+  const k = Math.floor(S.T / L);
+  if (k !== welt.durchlauf) {
+    welt.setzeDurchlauf(k);
+    if (S.auswahl?.kind === 'fig') { S.auswahl = { kind: 'fig', ref: welt.comp.figuren.get(S.auswahl.ref.id) }; if (!$('info').hidden) zeigeInfo(); }
+    S.hover = null;
+    if (typeof baueZeitleiste === 'function') baueZeitleiste();
+    $('tag-nr').textContent = 'Tag ' + (k + 1);
+  }
 }
 
 // ---------------- Hauptschleife ----------------
@@ -48,16 +64,17 @@ let infoTimer = 0;
 function tick(now) {
   const dt = Math.min(0.1, (now - last) / 1000);
   last = now;
-  if (S.play) S.t = (S.t + dt * S.tempo) % L;
+  if (S.play) setzeZeit(S.T + dt * S.tempo);
   if (S.folge) {
     const c = welt.comp.figuren.get(S.folge);
-    const st = stateAt(c, S.t);
-    const [x, y] = toScreen(st.x, st.y, (st.hoehe || 0) + 12);
+    const st = jetzt(c);
+    const [x, y] = toScreen(st.x, st.y, (st.hoehe || 0) + 24);
     const k = 1 - Math.pow(0.002, dt);
     R.cam.x += (x - R.cam.x) * k; R.cam.y += (y - R.cam.y) * k;
   }
   const wegeVon = S.o.wege && S.auswahl?.kind === 'fig' ? S.auswahl.ref : null;
-  R.frame(S.t, { ...S.o, t: S.t, auswahl: S.auswahl, hover: S.hover, maus: S.o.koordinaten ? S.maus : null, wegeVon });
+  R.frame(S.t, { ...S.o, t: S.t, T: S.T, auswahl: S.auswahl, hover: S.hover, maus: S.maus, wegeVon, folge: S.folge, dachWeg: S.o.dach });
+  if (ton.an) vertone();
   hud(now);
   infoTimer += dt;
   if (infoTimer > 0.25) { infoTimer = 0; if (!$('info').hidden) aktualisiereInfo(); }
@@ -68,7 +85,7 @@ function hud() {
   const l = R.tageslicht(S.t);
   const h = Math.floor(l.uhr), m = Math.floor((l.uhr - h) * 60);
   $('uhrzeit').textContent = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
-  $('loopzeit').textContent = `T+${fmt(S.t)} / ${fmt(L)}`;
+  $('loopzeit').textContent = `Tag ${welt.durchlauf + 1} · T+${fmt(S.t)}`;
   if (!$('admin').hidden) {
     $('kopfzeiger').style.left = (S.t / L * 100) + '%';
     if (document.activeElement !== $('regler')) $('regler').value = S.t;
@@ -186,7 +203,7 @@ function aktualisiereInfo(neu) {
   const box = $('info-inhalt');
   if (a.kind === 'fig') {
     const c = a.ref, f = c.fig, p = f.profil || {};
-    const st = stateAt(c, S.t);
+    const st = jetzt(c);
     const ged = (p.gedanken || []).find(g => S.t >= g.von && S.t < g.bis)?.text || '';
     const sig = f.id + '|' + st.taetigkeit + '|' + ged + '|' + (S.folge === f.id) + '|' + Math.floor(S.t);
     if (!neu && sig === infoSig) return;
@@ -209,7 +226,7 @@ function aktualisiereInfo(neu) {
     }
     const sp = figurSprite(f, st.anim, st.at, 'SO');
     const bild = $('info-bild');
-    bild.replaceChildren(bildVon(sp, 3, 88, 108));
+    bild.replaceChildren(bildVon(sp, 2, 88, 108));
     $('info-jetzt').innerHTML = st.versteckt
       ? `<b>Gerade:</b> ${esc(st.taetigkeit || 'nicht zu sehen')} <span class="typ">(nicht im Bild)</span>${ged ? `<div class="gedanke">„${esc(ged)}“</div>` : ''}`
       : `<b>Gerade:</b> ${esc(st.taetigkeit || '…')}${ged ? `<div class="gedanke">„${esc(ged)}“</div>` : ''}`;
@@ -257,7 +274,7 @@ $('btn-figuren').onclick = () => {
     const mini = document.createElement('span'); mini.className = 'mini';
     const sp = figurSprite(c.fig, 'stehen', 0, 'SO');
     mini.append(bildVon(sp, 2, 44, 44));
-    const st = stateAt(c, S.t);
+    const st = jetzt(c);
     const txt = document.createElement('span');
     txt.innerHTML = `<b>${esc(c.fig.name)}</b><small>${esc(c.fig.profil?.typ || '')}</small><small>${st.versteckt ? 'gerade nicht zu sehen' : esc(st.taetigkeit || '')}</small>`;
     b.append(mini, txt);
@@ -268,13 +285,15 @@ $('btn-figuren').onclick = () => {
 
 // ---------------- Admin ----------------
 function setzePlay(p) { S.play = p; $('play').textContent = p ? '❚❚' : '▶'; }
-function springe(t) { S.t = ((t % L) + L) % L; }
+function springe(t) { setzeZeit(welt.durchlauf * L + Math.max(0, Math.min(L - .01, t))); }
 $('play').onclick = () => setzePlay(!S.play);
 $('zurueck').onclick = () => springe(S.t - 10);
 $('vor').onclick = () => springe(S.t + 10);
 $('tempo').onchange = (e) => { S.tempo = +e.target.value; };
 $('regler').max = L;
-$('regler').addEventListener('input', (e) => { S.t = +e.target.value; });
+$('regler').addEventListener('input', (e) => { springe(+e.target.value); });
+$('tag-zurueck').onclick = () => setzeZeit(Math.max(0, S.T - L));
+$('tag-vor').onclick = () => setzeZeit(S.T + L);
 $('springe').addEventListener('submit', (e) => { e.preventDefault(); const v = zeit($('springe-zeit').value); if (!isNaN(v)) springe(v); });
 const schalter = { 'o-gitter': 'gitter', 'o-koord': 'koordinaten', 'o-wege': 'wege', 'o-namen': 'namen', 'o-blasen': 'blasen', 'o-licht': 'licht' };
 for (const [id, k] of Object.entries(schalter)) {
@@ -291,8 +310,8 @@ function toggleAdmin(force) {
 }
 $('btn-admin').onclick = () => toggleAdmin();
 
-// Zeitleiste: Tag/Nacht-Verlauf und Ereignismarken
-{
+// Zeitleiste: Tag/Nacht-Verlauf und Ereignismarken (wird für jeden Tag neu gebaut)
+function baueZeitleiste() {
   const stops = [];
   for (let i = 0; i <= 40; i++) {
     const t = i / 40 * L, l = R.tageslicht(t);
@@ -324,6 +343,36 @@ $('btn-admin').onclick = () => toggleAdmin();
   };
   panel('ereignisse', 'btn-ereignisse'); panel('warnungen', 'btn-warnungen');
 }
+baueZeitleiste();
+
+// ---------------- Dach und Ton ----------------
+$('btn-dach').onclick = () => { S.o.dach = !S.o.dach; $('btn-dach').classList.toggle('an', S.o.dach); $('btn-dach').setAttribute('aria-pressed', S.o.dach); $('btn-dach').textContent = S.o.dach ? 'Dach ab' : 'Dach'; };
+$('btn-ton').onclick = () => {
+  if (ton.an) ton.ausschalten(); else ton.einschalten();
+  $('btn-ton').classList.toggle('an', ton.an); $('btn-ton').setAttribute('aria-pressed', ton.an); $('btn-ton').textContent = ton.an ? 'Ton an' : 'Ton aus';
+};
+const SCHLAF = new Set(['bettschlaf', 'schlafen']);
+let baumVorher = null;
+function vertone() {
+  const figs = R.figs || [];
+  let hoerer, hoererInnen = false, schlaeft = false, zoom = Math.min(1, .35 + R.cam.zoom * .2);
+  const fe = S.folge && figs.find(e => e.ref.id === S.folge);
+  if (fe) { hoerer = [fe.gx, fe.gy]; hoererInnen = !!welt.inHaus(fe.gx, fe.gy); schlaeft = SCHLAF.has(fe.st.anim); zoom = 1; }
+  else { const [wx, wy] = R.screenToWorld(R.cssW / 2, R.cssH / 2); hoerer = toGrid(wx, wy); hoererInnen = !!welt.inHaus(hoerer[0], hoerer[1]) && R.offen?.size > 0; }
+  const zst = (id) => { const it = welt.byId.get(id); return it ? welt.zustand(it, S.t) : null; };
+  const pos = (id) => { const it = welt.byId.get(id); return [it.pos[0] + .5, it.pos[1] + .5]; };
+  const ereignisse = [];
+  const b = zst(welt.ctx.baum);
+  if (baumVorher && baumVorher[0] === welt.ctx.baum && baumVorher[1] !== 'gefaellt' && b === 'gefaellt') ereignisse.push({ art: 'krach', x: welt.ctx.baumPos[0], y: welt.ctx.baumPos[1] });
+  baumVorher = [welt.ctx.baum, b];
+  const kocht = figs.find(e => e.st.anim === 'kochen');
+  ton.update({
+    hoerer, hoererInnen, schlaeft, zoom, dunkel: R.tageslicht(S.t).dunkel, laeuft: S.play, tempo: S.tempo,
+    figuren: figs.map(e => ({ id: e.ref.id, art: e.ref.fig.art, anim: e.st.anim, at: e.st.at, x: e.gx, y: e.gy, moving: !!e.st.moving, blase: e.st.blase, innen: !!welt.inHaus(e.gx, e.gy), fliegt: (e.st.hoehe || 0) > 30 })),
+    feuer: zst('feuer') === 'brennt' ? pos('feuer') : null, kocht: kocht ? [kocht.gx, kocht.gy] : null,
+    teich: WELT.effekte?.libellen?.[0] || [0, 0], ereignisse,
+  });
+}
 
 // ---------------- Katalog ----------------
 let reiter = 'items';
@@ -342,7 +391,7 @@ function zeigeKatalog() {
     const r = document.createElement('div'); r.className = 'raster';
     for (const [key, it] of Object.entries(ITEMS)) {
       const zst = it.vorschau || (it.zustaende ? it.zustaende[0] : 'standard');
-      const inst = { typ: key, def: it, variante: 0, seed: 0 };
+      const inst = { typ: key, def: it, variante: 0, seed: 0, r: 0, daten: key === 'wand' ? { w: true, o: true, fenster: true } : key === 'tuer' ? { achse: 'x' } : null };
       const sp = itemSprite(inst, zst, 0);
       const k = document.createElement('div'); k.className = 'karte';
       const b = document.createElement('div'); b.className = 'bild';
@@ -376,7 +425,7 @@ function zeigeKatalog() {
         const k = document.createElement('div'); k.className = 'karte';
         const b = document.createElement('div'); b.className = 'bild';
         const anim = pick(['stehen', 'winken', 'reden', 'lachen', 'gehen']);
-        b.append(bildVon(figurSprite(fig, anim, Math.random() * 3, pick(['SO', 'SW'])), 3, 140, 136));
+        b.append(bildVon(figurSprite(fig, anim, Math.random() * 3, pick(['S', 'SO', 'SW', 'O', 'W'])), 2, 140, 136));
         const tx = document.createElement('div'); tx.className = 'text';
         tx.innerHTML = `<small>${esc(look.koerper)} · ${esc(look.haar.stil)} ${esc(look.haar.farbe)} · ${esc(look.oberteil.stil)} ${esc(look.oberteil.farbe)} · ${esc(look.hose.stil)} ${esc(look.hose.farbe)}${look.kopf.stil !== 'keine' ? ' · ' + esc(look.kopf.stil) : ''}${look.extras.length ? ' · ' + esc(look.extras.join(', ')) : ''}</small>`;
         k.append(b, tx); r.append(k);

@@ -7,6 +7,7 @@
 //   bis: '1:15'               statt t: Ankunftszeit (Start wird zurückgerechnet)
 //   geh: [x, y]               zur Kachel laufen (Wegsuche um Hindernisse)
 //   flieg: true               gerade Linie, ignoriert Hindernisse (Drohne, Vogel)
+//   als: 'schwimmen'          Animation während des Laufens (statt 'gehen')
 //   tu: 'hacken'              Animation abspielen, bis zum nächsten Schritt
 //   dauer: 10                 ... oder nur so lange
 //   blick: 'SO'|'SW'|'NO'|'NW' | [x, y] | 'figur-id'
@@ -37,7 +38,7 @@ import { facingFrom } from './iso.js';
 
 const DEF_TEMPO = 1.6; // Kacheln pro Sekunde
 
-export function compile(world, grid) {
+export function compile(world, grid, ctx = {}) {
   const L = world.loop;
   const warnungen = [];
   const warn = (wer, t, text) => warnungen.push({ wer, t, text });
@@ -45,11 +46,16 @@ export function compile(world, grid) {
 
   // 1) Tagesabläufe + Begegnungen zusammenführen
   const steps = new Map();
-  for (const f of world.figuren) steps.set(f.id, (f.tagesablauf || []).map(s => ({ ...s, _quelle: 'tagesablauf' })));
+  for (const f of world.figuren) {
+    const ab = typeof f.tagesablauf === 'function' ? f.tagesablauf(ctx) : (f.tagesablauf || []);
+    steps.set(f.id, ab.map(s => ({ ...s, _quelle: 'tagesablauf' })));
+  }
   const weltEvents = (world.weltEreignisse || []).map(e => ({ ...e, t: zeit(e.t) }));
   for (const b of world.begegnungen || []) {
     const [a, e] = b.zeit.map(zeit);
-    for (const [id, list] of Object.entries(b.ablauf)) {
+    const abl = typeof b.ablauf === 'function' ? b.ablauf(ctx) : b.ablauf;
+    b._ablauf = abl;
+    for (const [id, list] of Object.entries(abl)) {
       if (!byId.has(id)) { warn(id, a, `Begegnung „${b.titel}“: unbekannte Figur`); continue; }
       const own = steps.get(id).filter(s => { const st = zeit(s.t ?? s.bis); return !(st >= a && st < e); });
       for (const s of list) own.push({ ...s, _quelle: b.id });
@@ -75,6 +81,7 @@ export function compile(world, grid) {
 
   for (const id of order) {
     const f = byId.get(id);
+    const LF = f.loop || L; // eigene Loop-Länge möglich
     const tempo = f.tempo || DEF_TEMPO;
     const list = steps.get(id)
       .map(s => ({ ...s, t: zeit(s.t), bis: zeit(s.bis) }))
@@ -96,7 +103,7 @@ export function compile(world, grid) {
     };
     const resolveFace = (b, at) => {
       if (!b) return null;
-      if (typeof b === 'string' && /^[SN][OW]$/.test(b)) return b;
+      if (typeof b === 'string' && /^(S|SO|O|NO|N|NW|W|SW)$/.test(b)) return b;
       let tgt = null;
       if (Array.isArray(b)) tgt = [b[0] + .5, b[1] + .5];
       else if (compiled.has(b)) { const p = posAt(compiled.get(b), at); tgt = [p.x, p.y]; }
@@ -135,7 +142,7 @@ export function compile(world, grid) {
         if (s.versteckt !== undefined) setCh('versteckt', s.versteckt, T);
         if (s.hoehe !== undefined) { ch.hoehe.push({ t: T, v: s.hoehe, von: hoehe, dauer: dur }); hoehe = s.hoehe; }
         if (label) setCh('taetigkeit', label, T);
-        segs.push({ t0: T, t1: T + dur, typ: 'geh', pts, len: pathLength(pts), fly: !!s.flieg });
+        segs.push({ t0: T, t1: T + dur, typ: 'geh', pts, len: pathLength(pts), fly: !!s.flieg, anim: s.als });
         const last = pts.length > 1 ? along(pts, Infinity) : null;
         if (last && (last.dx || last.dy)) face = facingFrom(last.dx, last.dy, face);
         pos = target;
@@ -157,11 +164,11 @@ export function compile(world, grid) {
 
       if (s.folge) {
         close(T);
-        const nextT = list.slice(i + 1).map(x => x.t ?? x.bis).find(x => x != null) ?? L;
+        const nextT = list.slice(i + 1).map(x => x.t ?? x.bis).find(x => x != null) ?? LF;
         cur = { t0: T, typ: 'folge', ziel: s.folge, versatz: s.versatz || [1, 0], from: [...pos] };
         const tc = compiled.get(s.folge);
         if (tc) {
-          const p = posAt(tc, Math.min(nextT, L) - 1e-3);
+          const p = posAt(tc, Math.min(nextT, LF) - 1e-3);
           pos = [p.x + cur.versatz[0], p.y + cur.versatz[1]];
         }
         continue;
@@ -182,19 +189,19 @@ export function compile(world, grid) {
         }
       }
     }
-    close(L);
+    close(LF);
 
     // Loop-Prüfung: Ende muss zum Anfang passen
     const endP = segs.length ? segEnd(segs[segs.length - 1]) : null;
     if (endP && st.pos && (Math.abs(endP[0] - (Math.floor(st.pos[0]) + .5)) > 0.01 || Math.abs(endP[1] - (Math.floor(st.pos[1]) + .5)) > 0.01))
-      warn(id, L, `Loop-Bruch: endet bei [${endP.map(v => Math.floor(v))}] statt Start [${st.pos}]`);
+      warn(id, LF, `Loop-Bruch: endet bei [${endP.map(v => Math.floor(v))}] statt Start [${st.pos}]`);
 
-    const c = { id, fig: f, segs, ch, bubbles, tempo, _world: compiled };
+    const c = { id, fig: f, segs, ch, bubbles, tempo, loop: LF, _world: compiled };
     compiled.set(id, c);
     for (const s of list) if (s.taetigkeit) events.push({ t: s.t ?? s.bis, wer: id, text: s.taetigkeit, quelle: s._quelle });
   }
 
-  for (const b of world.begegnungen || []) events.push({ t: zeit(b.zeit[0]), wer: Object.keys(b.ablauf).join(' + '), text: '★ ' + b.titel, quelle: b.id, begegnung: true });
+  for (const b of world.begegnungen || []) if (!b.still) events.push({ t: zeit(b.zeit[0]), wer: Object.keys(b._ablauf).join(' + '), text: '★ ' + b.titel, quelle: b.id, begegnung: true });
   events.sort((a, b) => a.t - b.t);
   weltEvents.sort((a, b) => a.t - b.t);
   return { loop: L, figuren: compiled, order, events, weltEvents, warnungen };
@@ -216,12 +223,12 @@ export function posAt(c, t, depth = 0) {
   if (s.typ === 'geh') {
     const prog = Math.min(s.len, (t - s.t0) / (s.t1 - s.t0 || 1) * s.len);
     const p = along(s.pts, prog);
-    return { x: p.x, y: p.y, face: facingFrom(p.dx, p.dy, 'SO'), anim: 'gehen', at: t - s.t0, moving: true };
+    return { x: p.x, y: p.y, face: facingFrom(p.dx, p.dy, 'SO'), anim: s.anim || 'gehen', at: t - s.t0, moving: true };
   }
   if (s.typ === 'folge') {
     const tc = c._world?.get(s.ziel);
     if (!tc || depth > 3) return { x: s.from[0], y: s.from[1], face: 'SO', anim: 'stehen', at: 0 };
-    const p = posAt(tc, t, depth + 1);
+    const p = posAt(tc, t % tc.loop, depth + 1);
     const tx = p.x + s.versatz[0], ty = p.y + s.versatz[1];
     const k = Math.min(1, (t - s.t0) / 1.5);
     const x = s.from[0] + (tx - s.from[0]) * k, y = s.from[1] + (ty - s.from[1]) * k;
@@ -239,6 +246,7 @@ const hoeheAt = (arr, t) => {
 
 // Voller Zustand einer Figur zum Zeitpunkt t
 export function stateAt(c, t) {
+  t = t % c.loop;
   const p = posAt(c, t);
   const bub = c.bubbles.find(b => t >= b.t0 && t < b.t1) || null;
   return {

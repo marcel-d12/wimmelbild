@@ -4,9 +4,15 @@ Ein animiertes, isometrisches Pixel-Wimmelbild. Figuren leben in einer kleinen W
 machen jeden Loop dasselbe und begegnen sich. Alles ist Code: jede Figur, jedes Item,
 jeder Zeitpunkt. Die Welt soll über die Zeit wachsen.
 
-Start-Szene: **Jorin Holt**, Holzfäller und Waldpfleger, lebt in einer Hütte mitten im Wald.
-Bei ihm: **Moos** (Hüterdrohne, KI), **Funke** (Fuchs), **Knopf** (Hase), die Rehe **Eila** und **Tau**
-und Besuch von **Mira Feldmoos** (Pilzsammlerin). Loop: 10 Minuten, von 05:30 bis 05:30 Uhr.
+Start-Szene: **Jorin Holt**, Holzfäller und Waldpfleger, lebt in einer Blockhütte mitten in einem
+80×80 Kacheln großen Wald. Die Hütte ist einsehbar (Küche, Bad, Schlafkammer). Bei ihm:
+**Moos** (Hüterdrohne, KI), **Bruno** (Rückeroboter, KI), Besuch von **Mira Feldmoos** (Pilzsammlerin)
+und viele Tiere: Fuchs **Funke**, Hase **Knopf**, Eichhörnchen **Pieps**, die Rehe **Eila** und **Tau**,
+Wildschwein **Borste** mit Frischlingen, Eule **Uhla**, Reiher **Graf Grau** und Biberin **Bertha**.
+
+Ein Tag dauert 10 Minuten (05:30 bis 05:30 Uhr). Jeder Tag ist ein bisschen anders: Auf der
+Wechselparzelle fällt Jorin jeden Tag einen anderen Baum, nach vier Tagen ist der Kreis herum.
+Manche Tiere leben in eigenen, kürzeren Loops, unabhängig vom Tag der Menschen.
 
 ## Ansehen
 
@@ -20,8 +26,12 @@ python3 -m http.server 8000
 Läuft so auch auf GitHub Pages oder auf einer eigenen Domain (einfach die Dateien hochladen).
 
 **Bedienung:** ziehen = schwenken, Mausrad/Pinch = zoomen, klicken = Info (Figuren und Items),
-„Verfolgen“ = Kamera hängt an der Figur. **Admin** (Taste A): Zeit anhalten, spulen, Tempo,
-Zeitleiste mit allen Ereignissen, Gitter, Kachel unter der Maus, Wege, Prüfung des Drehbuchs.
+„Verfolgen“ = Kamera hängt an der Figur, Bäume vor ihr werden durchsichtig.
+**Dach**: nimmt das Hüttendach ab (auch: Maus über die Hütte halten oder eine Figur drinnen verfolgen).
+**Ton**: Alle Geräusche werden im Browser erzeugt. Beim Verfolgen hört man, was die Figur hört:
+Entferntes ist leiser, drinnen klingt draußen dumpf, wer schläft, hört fast nichts.
+**Admin** (Taste A): Zeit anhalten, spulen, Tempo, Tag wechseln, Zeitleiste mit allen Ereignissen,
+Gitter, Kachel unter der Maus, Wege, Prüfung des Drehbuchs.
 Link auf einen Zeitpunkt: `#t75` (= T+1:15), Link auf eine Figur: `#jorin`.
 
 ## Aufbau
@@ -33,16 +43,21 @@ src/engine/
   pixel.js                      Pixel-Werkzeuge (Polygone, Kugeln, Konturen, Sprites)
   iso.js                        Gitter <-> Bildschirm, Blickrichtung
   pfad.js                       Wegsuche (A*)
+  formen.js                     3D-Bausteine (Quader, Zylinder, Dach), drehbar in 4 Richtungen
   drehbuch.js                   Tagesabläufe + Begegnungen -> feste Zeitleiste
-  welt.js                       Item-Instanzen, Kollision, Boden-Bild, Bild-Cache
-  render.js                     Zeichnen, Licht, Effekte, Sprechblasen, Anklicken
+  gitter.js                     Item-Instanzen und Kollisionsgitter (läuft auch ohne Browser)
+  welt.js                       Boden-Bild mit Schatten, Bild-Cache, Durchläufe (Tage)
+  render.js                     Zeichnen, Häuser öffnen, Licht, Effekte, Sprechblasen, Anklicken
+  ton.js                        Geräusche (WebAudio), Hörer = verfolgte Figur
 src/catalog/
   farben.js                     Palette, Hauttöne, Stoff- und Haarfarben
-  items.js                      Item-Katalog (Bäume, Hütte, Möbel, Natur ...)
-  figuren.js                    Figuren-Baukasten (Mensch aus Teilen, Tiere, Drohne)
+  items.js                      Item-Katalog (Bäume, Wände, Dach, Möbel, Technik 2042, Natur ...)
+  figuren.js                    Figuren-Baukasten, Arten, Vorlagen
+  mensch.js                     Menschen aus Teilen, 8 Blickrichtungen, alle Posen
+  tiere.js                      Tiere, Drohne, Rückeroboter
 src/world/
-  index.js                      Welt zusammenstecken, Loop-Länge, Tageslicht
-  karte.js                      Boden, Wege, Teich, platzierte Items, Wald
+  index.js                      Welt zusammenstecken, Loop-Länge, Tageslicht, Durchläufe
+  karte.js                      Boden, Wege, Teich, Hütten-Grundriss, platzierte Items, Wald
   figuren/*.js                  eine Datei pro Figur: Aussehen, Profil, Lore, Tagesablauf
   begegnungen/*.js              Szenen mit mehreren Figuren
 tools/pruefen.mjs               Drehbuch ohne Browser prüfen: node tools/pruefen.mjs
@@ -52,7 +67,7 @@ docs/                           Lore und Anleitung
 ## Wie man die Welt ändert
 
 Siehe [docs/ANLEITUNG.md](docs/ANLEITUNG.md). Kurz: Du beschreibst, was passieren soll
-(„Mira kommt bei T+1:58 vorbei, bringt Pilze, geht wieder“), daraus wird eine Begegnung
+(„Mira kommt bei T+2:36 vorbei, bringt Pilze, geht wieder“), daraus wird eine Begegnung
 in `src/world/begegnungen/`. Beide Figuren passen sich automatisch an, und
 `node tools/pruefen.mjs` meldet Zeitkonflikte, fehlende Wege und Loop-Brüche.
 

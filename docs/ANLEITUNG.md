@@ -5,8 +5,15 @@
 - Der Loop dauert `loop` Sekunden (`src/world/index.js`, jetzt 600 = 10 Minuten).
 - Zeiten schreibt man als Sekunden (`75`) oder als `'1:15'`.
 - Alles ist deterministisch: Zum Zeitpunkt t ist der Zustand immer gleich. Darum kann man
-  im Admin-Tool beliebig spulen, und am Ende des Loops springt alles auf den Anfang zurück
-  (auch die gefällte Fichte steht wieder).
+  im Admin-Tool beliebig spulen.
+- **Durchläufe (Tage):** Nach jedem Loop beginnt ein neuer Tag. `varianten`, `kontext(k)` und
+  `startZustaende(ctx)` in `src/world/index.js` legen fest, was sich von Tag zu Tag ändert.
+  Jetzt: welcher Baum der Wechselparzelle dran ist (`ctx.baum`, `ctx.baumPos`, `ctx.nr`).
+  Ein Tagesablauf oder der `ablauf` einer Begegnung darf deshalb auch eine Funktion sein:
+  `tagesablauf: ({ baumPos: [bx, by] }) => [ { t: '1:23', geh: [bx - 1, by] }, ... ]`.
+- **Eigene Loops:** Hat eine Figur `loop: 140`, wiederholt sie ihren Ablauf alle 140 Sekunden,
+  unabhängig vom Tag (wie bei floor796). Gut für Tiere und alles, was „einfach immer läuft“.
+  Solche Figuren sollten keine Items verändern und nicht in Begegnungen mit Tages-Figuren stecken.
 - Tageslicht und Uhrzeit: Liste `tag` in `src/world/index.js`.
 
 ## 2. Figuren
@@ -82,17 +89,30 @@ export default {
 Danach macht jede Figur mit ihrem normalen Tagesablauf weiter. So kann man Begegnungen
 hinzufügen, ohne die Tagesabläufe umzuschreiben.
 
-## 5. Items
+## 5. Items, Häuser, Karte
 
-Neue Items in `src/catalog/items.js` (jedes zeichnet sich per Code). Platzieren in
+Neue Items in `src/catalog/items.js` (jedes zeichnet sich per Code, am einfachsten aus den
+3D-Bausteinen in `src/engine/formen.js`: Quader, Zylinder, Dach). Platzieren in
 `src/world/karte.js` in der Liste `PLATZIERT`:
 
 ```js
-{ id: 'feuer', item: 'lagerfeuer', pos: [10, 16], zustand: 'aus' }
-{ item: 'blumen', pos: [15, 16], variante: 1, beschreibung: 'Eigener Text nur für dieses Exemplar' }
+{ id: 'feuer', item: 'lagerfeuer', pos: [36, 47], zustand: 'aus' }
+{ item: 'stuhl', pos: [42, 39], r: 3, innen: true }   // r = Drehung 0..3 (je 90°)
+{ item: 'blumen', pos: [45, 47], variante: 1, beschreibung: 'Eigener Text nur für dieses Exemplar' }
 ```
 
-Der umgebende Wald wird aus einem festen Zufalls-Saatkorn erzeugt (`wald()` in `karte.js`).
+- **Häuser** entstehen aus einem Grundriss aus Buchstaben (`GRUNDRISS` in `karte.js`):
+  `W` Wand, `F` Fenster, `d` Zimmertür, `T` Haustür, `.` Boden. Daraus werden Wandstücke, Türen und
+  das Dach. Ist das Haus „offen“ (Dach-Knopf, Maus darüber, verfolgte Figur drinnen), verschwindet
+  das Dach und die vorderen Wände werden niedrig.
+- **Zustände:** Items wie Holzstapel (`n0` bis `n6`), Bett (`leer`/`belegt`), Ofen, Fällbaum
+  (`setzling`, `jung`, `halb`, `steht`, `markiert`, `gefaellt`, `stumpf`) wechseln per `welt: { item, zustand }`.
+- **Schatten:** Jedes Item mit `schatten: [rx, ry]` wirft einen Schatten auf den Boden. Im dichten
+  Wald überlagern sie sich, dort ist es dunkel.
+- **Der Wald** wird aus Regeln erzeugt (`wald()` in `karte.js`): Dichte, Baumarten nach Gegend,
+  Schilf am Ufer. Offene Flächen stehen in `FLAECHEN`, Wege in `WEGE`, baumfreie Wildwechsel in
+  `WECHSEL`. Vor Lichtungen (vom Betrachter aus) wächst nur Niedriges, damit man hineinsehen kann.
+- Kontrollkarte in der Konsole: `node -e "import('./src/world/karte.js').then(m => console.log(m.ascii()))"`
 
 ## 6. Prüfen
 
@@ -111,6 +131,8 @@ Beispiele, die ich direkt umsetzen kann:
   und fährt nach Süden weiter. Jorin unterbricht dafür das Spalten.“
 - „Neue Figur: Oma Hedda, 81, Kräuterfrau, schrullig, trägt Kopftuch und Brille, kommt abends ans Feuer.“
 - „Neues Item: Baumhaus in der Kiefer bei Kachel 22, 9, mit Strickleiter.“
+- „Bertha soll einen eigenen Loop von 3 Minuten haben und zwischendurch auf den Steg klettern.“
+- „An Tag 3 regnet es, und Jorin bleibt nach dem Fällen eine Minute länger in der Hütte.“
 - „Mach den Loop 12 Minuten lang und füge eine Regenschauer-Phase gegen Mittag ein.“
 
 Die Kachel-Koordinaten zeigt das Admin-Tool unten rechts („Kachel x, y“), wenn die Maus über der Karte ist.

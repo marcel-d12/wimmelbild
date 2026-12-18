@@ -4,7 +4,11 @@ import { TW, TH, hit, rect, px, line, ellipse } from './pixel.js';
 import { toScreen, toGrid } from './iso.js';
 import { itemSprite, silhouette } from './welt.js';
 import { stateAt } from './drehbuch.js';
-import { figurSprite, zeichneTraglast, ARTEN } from '../catalog/figuren.js';
+import { figurSprite, zeichneTraglast, ARTEN, RICHTUNG_VEKTOR } from '../catalog/figuren.js';
+
+const SCHRIFT = '"Atkinson Hyperlegible", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
+const LIEGT = new Set(['liegen', 'doomscrollen', 'bettschlaf']);
+const SCHATTEN = { reh: 7, fuchs: 6, hase: 3, hoernchen: 3, wildschwein: 8, roboter: 10, biber: 5, reiher: 4, eule: 4, drohne: 5, mensch: 7 };
 
 const FPS_ITEM = 6;
 
@@ -73,37 +77,81 @@ export class Renderer {
     this.wasser(t);
     if (o.gitter) this.gitter();
 
+    // Welche Häuser sind gerade einsehbar? (Schalter, Maus über dem Grundriss, verfolgte/gewählte Figur drinnen)
+    const T = o.T ?? t;
+    const offen = new Set();
+    const figPos = (id) => { const c = id && welt.comp.figuren.get(id); if (!c) return null; const st = stateAt(c, welt.figurZeit(c, t, T)); return [st.x, st.y]; };
+    for (const h of welt.haeuser) {
+      const drin = (p) => p && welt.inHaus(p[0], p[1]) === h;
+      if (o.dachWeg || drin(o.maus) || drin(figPos(o.folge)) || drin(o.auswahl?.kind === 'fig' ? figPos(o.auswahl.ref.id) : null)) offen.add(h);
+    }
+    this.offen = offen;
+    const hausVon = (it) => it.daten?.haus ? welt.haeuser.find(h => h.id === it.daten.haus) : null;
+
     // Zeichenliste
     const list = [];
+    const dynSchatten = [];
     for (const it of welt.items) {
       const [sx, sy] = toScreen(it.pos[0], it.pos[1]);
-      if (sx < view.x0 - 80 || sx > view.x1 + 80 || sy < view.y0 - 120 || sy > view.y1) continue;
-      const zst = welt.zustand(it, t);
+      if (sx < view.x0 - 160 || sx > view.x1 + 160 || sy < view.y0 - 60 || sy > view.y1 + 230) continue;
+      let zst = welt.zustand(it, t);
+      let key = it.key;
+      const h = hausVon(it);
+      if (h) {
+        const auf = offen.has(h);
+        if (it.def.istDach) { if (auf) continue; key = h.pos[0] + h.groesse[0] + h.pos[1] + h.groesse[1]; }
+        else {
+          const lit = welt.zustand(welt.byId.get(h.id), t) === 'licht';
+          zst = (auf && it.daten.vorn ? 'niedrig' : 'hoch') + (lit ? '-licht' : '');
+        }
+      }
       const nb = it.def.bilder?.[zst] ?? it.def.bilder?.standard ?? 1;
       const frame = nb > 1 ? Math.floor(t * FPS_ITEM) % nb : 0;
       const s = itemSprite(it, zst, frame);
-      list.push({ key: it.key, kind: 'item', ref: it, s, x: sx - s.ax, y: sy - s.ay, zst });
+      if (it.def.schatten && it.def.zustaende && (!it.def.schattenBei || it.def.schattenBei.includes(zst))) dynSchatten.push([it, it.def.schatten]);
+      list.push({ key, kind: 'item', ref: it, s, x: sx - s.ax, y: sy - s.ay, zst, gx: it.pos[0] + it.a / 2, gy: it.pos[1] + it.b / 2 });
     }
     const figs = [];
     for (const [id, c] of welt.comp.figuren) {
-      const st = stateAt(c, t);
+      const st = stateAt(c, welt.figurZeit(c, t, T));
       if (st.versteckt) continue;
       const art = ARTEN[c.fig.art] || ARTEN.mensch;
-      const s = figurSprite(c.fig, st.anim, st.at, st.face);
+      const s = figurSprite(c.fig, st.anim, st.at, st.face, st.traegt);
       const [sx, sy] = toScreen(st.x, st.y, st.hoehe || 0);
       const [gx0, gy0] = toScreen(st.x, st.y, 0);
-      const e = { key: st.x + st.y + (art.schwebt ? .3 : 0) + .001, kind: 'fig', ref: c, s, x: Math.round(sx) - s.ax, y: Math.round(sy) - s.ay, st, sx: Math.round(sx), sy: Math.round(sy), gx: gx0, gy: gy0, art };
+      const liegt = art === ARTEN.mensch && LIEGT.has(st.anim);
+      const e = { key: st.x + st.y + (art.schwebt ? .3 : 0) + (liegt ? 1.2 : 0) + .001, kind: 'fig', ref: c, s, x: Math.round(sx) - s.ax, y: Math.round(sy) - s.ay, st, sx: Math.round(sx), sy: Math.round(sy), gx: st.x, gy: st.y, bx: gx0, by: gy0, art, liegt };
       list.push(e); figs.push(e);
+    }
+    // Was vor einem geschlossenen Haus steht, muss nach dem Dach gemalt werden
+    for (const h of welt.haeuser) {
+      if (offen.has(h)) continue;
+      const x1 = h.pos[0] + h.groesse[0], y1 = h.pos[1] + h.groesse[1], K = x1 + y1;
+      for (const e of list) {
+        if (e.key >= K || (e.kind === 'item' && e.ref.def.istDach)) continue;
+        const sued = e.gy >= y1 && e.gx >= h.pos[0] - 1.5, ost = e.gx >= x1 && e.gy >= h.pos[1] - 1.5;
+        if (sued || ost) e.key = K + .01 + e.key * .001;
+      }
     }
     list.sort((a, b) => a.key - b.key || (a.kind === 'item' ? -1 : 1));
 
-    // Schatten der Figuren zuerst (liegen auf dem Boden)
-    for (const e of figs) {
-      const sw = e.art === ARTEN.reh ? 7 : e.art === ARTEN.hase ? 3 : e.art === ARTEN.fuchs ? 6 : 5;
-      const hh = e.st.hoehe || 0;
-      ellipse(g, e.gx, e.gy, Math.max(2, sw - hh / 12), Math.max(1, 2 - hh / 30), `rgba(24,10,48,${hh ? .16 : .25})`);
+    // Schatten von Items mit wechselndem Zustand (z.B. der Baum, der heute gefällt wird)
+    g.fillStyle = 'rgba(8,10,34,0.2)';
+    for (const [it, sch] of dynSchatten) {
+      const [x, y] = toScreen(it.pos[0] + it.a / 2, it.pos[1] + it.b / 2);
+      g.beginPath(); g.ellipse(x + sch[0] * .45, y + sch[1] * .3, sch[0], sch[1], 0, 0, Math.PI * 2); g.fill();
     }
 
+    // Schatten der Figuren zuerst (liegen auf dem Boden)
+    for (const e of figs) {
+      if (e.liegt) continue;
+      const sw = SCHATTEN[e.ref.fig.art] || 6;
+      const hh = e.st.hoehe || 0;
+      ellipse(g, e.bx, e.by, Math.max(2, sw - hh / 12), Math.max(1, sw * .4 - hh / 30), `rgba(24,10,48,${hh ? .16 : .28})`);
+    }
+
+    // Beim Verfolgen: Bäume, die die Figur verdecken, werden durchsichtig
+    const fe = o.folge ? figs.find(e => e.ref.id === o.folge) : null;
     const sel = o.auswahl, hov = o.hover;
     this.pickList = list;
     for (const e of list) {
@@ -116,7 +164,11 @@ export class Renderer {
         g.globalAlpha = 1;
       }
       if (e.kind === 'fig') this.figur(e, t, true);
+      let durch = false;
+      if (fe && e.kind === 'item' && e.ref.def.baum && e.key > fe.key && fe.sx > e.x + 4 && fe.sx < e.x + e.s.w - 4 && fe.sy > e.y + 10 && fe.sy - 40 < e.y + e.s.h - 14) durch = true;
+      if (durch) g.globalAlpha = .28;
       g.drawImage(e.s.img, e.x, e.y);
+      if (durch) g.globalAlpha = 1;
       if (e.kind === 'fig') this.figur(e, t, false);
     }
 
@@ -125,7 +177,7 @@ export class Renderer {
 
     // Licht
     g.setTransform(1, 0, 0, 1, 0, 0);
-    if (licht.dunkel > 0.01) this.beleuchtung(t, licht, list, figs, ox, oy, z);
+    this.beleuchtung(t, licht, list, figs, ox, oy, z);
     g.setTransform(z, 0, 0, z, ox, oy);
     this.gluehwuermchen(t, licht.dunkel);
 
@@ -140,10 +192,11 @@ export class Renderer {
 
   figur(e, t, davor) {
     const g = this.g, st = e.st;
-    const vorne = st.face[0] === 'S', rechts = st.face[1] === 'O';
-    if (st.traegt && e.art === ARTEN.mensch) {
+    const v = RICHTUNG_VEKTOR[st.face] || RICHTUNG_VEKTOR.SO;
+    const vorne = v[1] >= 0, rechts = v[0] >= 0;
+    if (st.traegt && e.art === ARTEN.mensch && !e.liegt) {
       if (davor === !vorne) {
-        const bx = e.sx + (rechts ? 5 : -5), by = e.sy - 14 + (st.anim === 'gehen' ? (Math.floor(st.at * 7) % 2) : 0);
+        const bx = e.sx + Math.round(v[0] * 8), by = e.sy - 22 + Math.round(v[1] * 2) + (st.anim === 'gehen' ? (Math.floor(st.at * 7) % 2) : 0);
         zeichneTraglast(g, st.traegt, bx, by);
       }
     }
@@ -155,14 +208,17 @@ export class Renderer {
       for (let i = 0; i < 5; i++) {
         const a = -1.2 - i * .45;
         const dir = rechts ? 1 : -1;
-        const x = e.sx + dir * (10 + Math.cos(a) * -p * 12 * (i % 2 ? 1 : .6)), y = e.sy - 6 + Math.sin(a) * p * 10 + p * p * 10;
+        const x = e.sx + dir * (14 + Math.cos(a) * -p * 12 * (i % 2 ? 1 : .6)), y = e.sy - 10 + Math.sin(a) * p * 10 + p * p * 10;
         px(g, x, y, i % 2 ? '#e8b866' : '#fbe3a0');
       }
     }
-    if (st.anim === 'scannen') {
+    if (st.anim === 'saegen') {
+      for (let i = 0; i < 6; i++) { const p = ((t * 2.2) + i / 6) % 1; px(g, e.sx + (rechts ? 12 : -12) + Math.sin(i * 2.1) * 6 * p, e.sy - 8 - Math.sin(p * 3.14) * 8, i % 2 ? '#fbe3a0' : '#e8b866'); }
+    }
+    if (st.anim === 'scannen' && e.art === ARTEN.drohne) {
       const dir = rechts ? 1 : -1, vz = vorne ? 1 : -1;
       g.fillStyle = 'rgba(127,247,230,0.28)';
-      const tx = e.sx + dir * 14, ty = e.gy + vz * 4;
+      const tx = e.sx + dir * 14, ty = e.by + vz * 4;
       g.beginPath(); g.moveTo(e.sx, e.sy - 6); g.lineTo(tx - 7, ty); g.lineTo(tx + 7, ty + 2); g.closePath(); g.fill();
       const sc = (t * 2) % 1;
       rect(g, tx - 7 + sc * 3, ty - 2 + sc * 4, 12, 1, 'rgba(200,255,250,0.9)');
@@ -173,12 +229,12 @@ export class Renderer {
     if (st.anim === 'spielen') {
       for (let i = 0; i < 3; i++) {
         const p = ((t * .5) + i / 3) % 1;
-        const x = e.sx + 6 + Math.sin(p * 6 + i) * 4, y = e.sy - 30 - p * 22;
+        const x = e.sx + 6 + Math.sin(p * 6 + i) * 4, y = e.sy - 46 - p * 22;
         const c = ['#fff3a0', '#ffd0ef', '#c8f6ff'][i];
         g.globalAlpha = 1 - p; rect(g, x, y, 1, 4, c); rect(g, x - 2, y + 3, 2, 2, c); px(g, x + 1, y, c); px(g, x + 2, y + 1, c); g.globalAlpha = 1;
       }
     }
-    if (st.anim === 'liegen' || st.anim === 'schlafen' || st.anim === 'laden') {
+    if (st.anim === 'liegen' || st.anim === 'schlafen' || st.anim === 'laden' || st.anim === 'bettschlaf') {
       const p = (t * .4) % 1;
       g.globalAlpha = 1 - p;
       const x = e.sx + 6 + p * 6, y = e.sy - 14 - p * 12;
@@ -231,51 +287,57 @@ export class Renderer {
   }
 
   effekte(t, licht, figs) {
-    const g = this.g, welt = this.welt;
-    // Rauch aus dem Schornstein
-    const hut = welt.byId.get('huette');
-    if (hut) {
-      const zst = welt.zustand(hut, t);
-      const an = zst === 'licht' || t < 70 || (t > 250 && t < 300);
-      if (an) {
-        const [cx, cy] = toScreen(hut.pos[0] + .8, hut.pos[1] + .8, 60);
-        for (let i = 0; i < 8; i++) {
-          const p = (t * .25 + i / 8) % 1;
-          const x = cx + Math.sin(p * 5 + i) * 3 + p * 14, y = cy - p * 40;
-          const r = 1.5 + p * 4;
-          g.globalAlpha = (1 - p) * .55;
-          ellipse(g, x, y, r, r * .8, p < .3 ? '#d8d4e0' : '#b8b4c8');
-        }
-        g.globalAlpha = 1;
+    const g = this.g, welt = this.welt, fx = welt.def.effekte || {};
+    // Rauch aus dem Schornstein, solange der Ofen brennt
+    for (const r of fx.rauch || []) {
+      const q = welt.byId.get(r.wenn);
+      if (!q || welt.zustand(q, t) !== r.zustand) continue;
+      const hs = welt.haeuser.find(h => h.id === r.haus);
+      if (hs && this.offen?.has(hs)) continue;
+      const [cx, cy] = toScreen(r.pos[0], r.pos[1], r.z);
+      for (let i = 0; i < 8; i++) {
+        const p = (t * .25 + i / 8) % 1;
+        const x = cx + Math.sin(p * 5 + i) * 3 + p * 14, y = cy - p * 40;
+        const rr = 1.5 + p * 4;
+        g.globalAlpha = (1 - p) * .55;
+        ellipse(g, x, y, rr, rr * .8, p < .3 ? '#d8d4e0' : '#b8b4c8');
       }
+      g.globalAlpha = 1;
     }
     // Feuer: Funken
     const feuer = welt.byId.get('feuer');
     if (feuer && welt.zustand(feuer, t) === 'brennt') {
-      const [fx, fy] = toScreen(feuer.pos[0] + .5, feuer.pos[1] + .5, 0);
+      const [x0, y0] = toScreen(feuer.pos[0] + .5, feuer.pos[1] + .5, 0);
       for (let i = 0; i < 6; i++) {
         const p = (t * .7 + i / 6) % 1;
-        px(this.g, fx + Math.sin(p * 9 + i * 2) * 5, fy - 14 - p * 30, p < .5 ? '#ffd14a' : '#ff8a3a');
+        px(this.g, x0 + Math.sin(p * 9 + i * 2) * 5, y0 - 14 - p * 30, p < .5 ? '#ffd14a' : '#ff8a3a');
       }
     }
     // Schmetterlinge am Tag
     if (licht.dunkel < .2) {
-      const spots = [[10, 11], [15, 16], [12, 19], [17, 16], [7, 13], [19, 13]];
-      spots.forEach(([gx, gy], i) => {
-        const a = t * (.6 + i * .07) + i * 2;
+      (fx.schmetterlinge || []).forEach(([gx, gy], i) => {
+        const a = t * (.6 + (i % 7) * .07) + i * 2;
         const [x, y] = toScreen(gx + .5 + Math.cos(a) * 1.2, gy + .5 + Math.sin(a * 1.3) * 1.2, 10 + Math.sin(a * 3) * 4);
         const flap = Math.floor(t * 10 + i) % 2;
-        const c = ['#ff7ab0', '#ffd23f', '#8ad8ff', '#ffffff', '#c38aff', '#ff9a45'][i];
+        const c = ['#ff7ab0', '#ffd23f', '#8ad8ff', '#ffffff', '#c38aff', '#ff9a45'][i % 6];
         px(g, x, y, '#2a1a30');
         if (flap) { px(g, x - 1, y - 1, c); px(g, x + 1, y - 1, c); }
         else { px(g, x - 1, y, c); px(g, x + 1, y, c); }
       });
+      // Libellen über dem Teich
+      (fx.libellen || []).forEach(([gx, gy], i) => {
+        const a = t * 1.1 + i * 2.3;
+        const [x, y] = toScreen(gx + Math.cos(a) * 2 + Math.cos(a * 3.1) * .4, gy + Math.sin(a * .8) * 2, 6);
+        px(g, x, y, '#35d0c0'); px(g, x + 1, y, '#35d0c0'); px(g, x + 2, y, '#1a7a8a');
+        if (Math.floor(t * 14) % 2) { px(g, x + 1, y - 1, '#e8ffff'); px(g, x + 1, y + 1, '#e8ffff'); }
+      });
     }
     // Vögel, die über den Wald ziehen (alle 90 s)
-    const vp = (t % 90) / 18;
+    const vp = (t % 90) / 22;
     if (vp < 1 && licht.dunkel < .3) {
+      const W = welt.W;
       for (let i = 0; i < 5; i++) {
-        const [x, y] = toScreen(-4 + vp * 40 + (i % 3) * .6, 6 + i * .7 - vp * 6, 120 + (i * 7) % 11);
+        const [x, y] = toScreen(-4 + vp * (W + 10) + (i % 3) * .6, W * .35 + i * .7 - vp * 10, 240 + (i * 7) % 11);
         const f = Math.floor(t * 8 + i) % 2;
         px(g, x, y, '#2a2238'); px(g, x - 1, y - f, '#2a2238'); px(g, x + 1, y - f, '#2a2238');
       }
@@ -284,21 +346,24 @@ export class Renderer {
 
   gluehwuermchen(t, dunkel) {
     if (dunkel < .3) return;
-    const g = this.g;
-    for (let i = 0; i < 40; i++) {
-      const a = i * 2.39996, rad = 6 + (i % 7) * .9;
-      const gx = 14.5 + Math.cos(a) * rad + Math.sin(t * .3 + i) * .8;
-      const gy = 13.5 + Math.sin(a) * rad + Math.cos(t * .27 + i * 1.7) * .8;
-      const blink = (Math.sin(t * (1.3 + (i % 5) * .2) + i) + 1) / 2;
-      if (blink < .45) continue;
-      const [x, y] = toScreen(gx, gy, 6 + Math.sin(t + i) * 4);
-      g.globalAlpha = Math.min(1, (dunkel - .25) * 3) * blink;
-      px(g, x, y, '#f4ff9a'); g.globalAlpha *= .4; px(g, x - 1, y, '#d6ff6a'); px(g, x + 1, y, '#d6ff6a'); px(g, x, y - 1, '#d6ff6a'); px(g, x, y + 1, '#d6ff6a');
-      g.globalAlpha = 1;
-    }
+    const g = this.g, zentren = this.welt.def.effekte?.gluehwuermchen || [];
+    zentren.forEach(([zx, zy, rad0], zi) => {
+      for (let i = 0; i < 26; i++) {
+        const a = i * 2.39996 + zi, rad = (2 + (i % 7)) / 8 * rad0;
+        const gx = zx + Math.cos(a) * rad + Math.sin(t * .3 + i) * .8;
+        const gy = zy + Math.sin(a) * rad + Math.cos(t * .27 + i * 1.7) * .8;
+        const blink = (Math.sin(t * (1.3 + (i % 5) * .2) + i) + 1) / 2;
+        if (blink < .45) continue;
+        const [x, y] = toScreen(gx, gy, 6 + Math.sin(t + i) * 4);
+        g.globalAlpha = Math.min(1, (dunkel - .25) * 3) * blink;
+        px(g, x, y, '#f4ff9a'); g.globalAlpha *= .4; px(g, x - 1, y, '#d6ff6a'); px(g, x + 1, y, '#d6ff6a'); px(g, x, y - 1, '#d6ff6a'); px(g, x, y + 1, '#d6ff6a');
+        g.globalAlpha = 1;
+      }
+    });
   }
 
   beleuchtung(t, licht, list, figs, ox, oy, z) {
+    if (licht.dunkel <= 0.01) return;
     const L = this.light, lg = L.getContext('2d');
     lg.globalCompositeOperation = 'source-over';
     lg.clearRect(0, 0, L.width, L.height);
@@ -312,6 +377,12 @@ export class Renderer {
         lights.push({ x: ox + wx * z, y: oy + wy * z, r: l.r * z * (l.flacker ? (1 + Math.sin(t * 13) * .04 + Math.sin(t * 7.3) * .03) : 1), farbe: l.farbe, s: l.staerke });
       }
     }
+    for (const h of this.welt.haeuser) {
+      if (!this.offen?.has(h) || this.welt.zustand(this.welt.byId.get(h.id), t) !== 'licht') continue;
+      for (const l of h.lichtInnen || []) { const [wx, wy] = toScreen(h.pos[0] + l[0], h.pos[1] + l[1], 20); lights.push({ x: ox + wx * z, y: oy + wy * z, r: l[2] * z, farbe: '255,200,120', s: .95 }); }
+    }
+    for (const e of figs) if (e.st.anim === 'doomscrollen' || e.st.anim === 'handy') lights.push({ x: ox + e.sx * z, y: oy + (e.sy - 10) * z, r: 16 * z, farbe: '127,224,255', s: .7 });
+    for (const e of figs) if (e.ref.fig.art === 'roboter') lights.push({ x: ox + e.sx * z, y: oy + (e.sy - 14) * z, r: 22 * z, farbe: '255,220,150', s: .55 });
     for (const e of figs) if (e.ref.fig.art === 'drohne') lights.push({ x: ox + e.sx * z, y: oy + (e.sy - 6) * z, r: 18 * z, farbe: '127,247,230', s: .45 });
     lg.globalCompositeOperation = 'destination-out';
     for (const l of lights) {
@@ -333,18 +404,20 @@ export class Renderer {
 
   blasen(figs, ox, oy, z, o) {
     const g = this.g, d = this.dpr;
-    const fs = Math.round(12 * d);
-    g.font = `600 ${fs}px "Pixelify Sans", ui-rounded, system-ui, sans-serif`;
+    const fs = Math.round(14 * d);
+    g.font = `600 ${fs}px ${SCHRIFT}`;
     g.textBaseline = 'top';
     const placed = [];
-    const items = figs.filter(e => e.st.blase).sort((a, b) => b.sy - a.sy);
+    // nur Figuren, die im Bild sind (sonst kleben fremde Blasen am Bildrand)
+    const imBild = (e) => { const x = ox + e.sx * z, y = oy + e.sy * z; return x > -20 * d && x < this.cv.width + 20 * d && y > 0 && y < this.cv.height + 60 * d; };
+    const items = figs.filter(e => e.st.blase && imBild(e)).sort((a, b) => b.sy - a.sy);
     for (const e of items) {
       const b = e.st.blase;
       const name = e.ref.fig.name;
-      const maxW = 210 * d;
+      const maxW = 250 * d;
       const words = b.text.split(' ');
       const lines = []; let cur = '';
-      g.font = `600 ${fs}px "Pixelify Sans", ui-rounded, system-ui, sans-serif`;
+      g.font = `600 ${fs}px ${SCHRIFT}`;
       for (const w of words) { const tt = cur ? cur + ' ' + w : w; if (g.measureText(tt).width > maxW && cur) { lines.push(cur); cur = w; } else cur = tt; }
       if (cur) lines.push(cur);
       const nameW = g.measureText(name + ':').width;
@@ -372,7 +445,7 @@ export class Renderer {
       g.fillStyle = denk ? '#5a4a8a' : '#c43f3a';
       g.fillText(name + (denk ? ' denkt:' : ':'), x + 8 * d, y + 6 * d);
       g.fillStyle = denk ? '#3a3260' : '#1b1030';
-      if (denk) g.font = `italic 500 ${fs}px "Pixelify Sans", ui-rounded, system-ui, sans-serif`;
+      if (denk) g.font = `italic 500 ${fs}px ${SCHRIFT}`;
       lines.forEach((l, i) => g.fillText(l, x + 8 * d, y + 6 * d + lh * (i + 1)));
       g.globalAlpha = 1;
     }
@@ -380,10 +453,10 @@ export class Renderer {
 
   namen(figs, ox, oy, z) {
     const g = this.g, d = this.dpr;
-    g.font = `600 ${Math.round(11 * d)}px system-ui, sans-serif`;
+    g.font = `600 ${Math.round(12 * d)}px ${SCHRIFT}`;
     g.textBaseline = 'top'; g.textAlign = 'center';
     for (const e of figs) {
-      const x = ox + e.sx * z, y = oy + (e.sy + 2) * z;
+      const x = ox + e.sx * z, y = oy + (e.by + 3) * z;
       const w = g.measureText(e.ref.fig.name).width + 8 * d;
       g.fillStyle = 'rgba(27,16,48,0.75)'; roundRect(g, x - w / 2, y, w, 16 * d, 4 * d); g.fill();
       g.fillStyle = '#fff'; g.fillText(e.ref.fig.name, x, y + 2 * d);
