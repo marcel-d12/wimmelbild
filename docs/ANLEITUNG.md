@@ -67,10 +67,26 @@ Farben: siehe `STOFF` und `HAAR` in `src/catalog/farben.js`. Im Katalog (Reiter
 
 Animationen für Menschen: stehen, gehen, hacken, spalten, trinken, strecken, sitzen, essen,
 reichen, spielen, schnitzen, hocken, pflanzen, sammeln, beruehren, pruefen, winken, geben,
-reden, lachen, lesen, schlafen. Fuchs: stehen, gehen, sitzen, liegen, schnueffeln.
+reden, lachen, lesen, schlafen, handy, sitzhandy, kochen, waschen, liegen, doomscrollen, bettschlaf,
+kneten, schrauben, giessen (mit Wassertropfen), fegen, nicken, sitzreden, sitzlachen (die letzten beiden
+im Sitzen, mit `hoehe: 7` auf Bank oder Stuhl). Fuchs: stehen, gehen, sitzen, liegen, schnueffeln.
 Reh: stehen, gehen, grasen. Drohne: schweben, scannen, giessen, vorlesen, laden.
+Bäckerroboter (`art: 'krume'`): stehen, gehen, kneten, einschiessen, niesen (mit Mehlwolke), reichen,
+geben, reden, winken, laden, pruefen. Huhn: stehen, gehen, picken, scharren, sitzen
+(`aussehen: { farbe: 'braun' | 'weiss' | 'schwarz' }`). Katze: stehen, gehen, sitzen, putzen, liegen,
+schlafen (`farbe: 'schwarz' | 'grau'`). Storch: stehen, gehen, picken, klappern, fliegen, sitzen.
 
-Tragbares: holz, buendel, korb, pilzkorb, setzling, kanne, brot, glas.
+Tragbares: holz, buendel, korb, pilzkorb, setzling, kanne, brot, glas, radio, toaster, kocher (Wasserkocher),
+eier, sensor, brotkorb, gemuese. Krume trägt selbst (mit beiden Armen vor der Brust).
+
+Fliegen: `{ t: '0:24', geh: [57, 123], flieg: true, als: 'fliegen', hoehe: 0 }` fliegt in gerader Linie und
+gleitet dabei auf die neue Höhe (so landen die Störche vom Nest in 76 px Höhe auf der Wiese).
+Stehen zwei Figuren auf derselben Kachel (zwei Störche im Nest), verschiebt `feinversatz: [dx, dy]`
+(Pixel, in der Figur-Datei) eine der beiden ein Stück.
+
+**Blick auf eine andere Figur** (`blick: 'mira'`) funktioniert nur, wenn diese Figur in der Liste in
+`index.js` *vor* der blickenden steht; sonst wird ihre Startposition genommen. Im Zweifel eine Kachel
+(`blick: [41, 97]`) oder eine Richtung (`'SW'`) angeben.
 
 ## 4. Begegnungen (mehrere Figuren)
 
@@ -89,6 +105,11 @@ export default {
 
 Danach macht jede Figur mit ihrem normalen Tagesablauf weiter. So kann man Begegnungen
 hinzufügen, ohne die Tagesabläufe umzuschreiben.
+
+Überlappen sich zwei Begegnungen mit derselben Figur, löscht die *spätere* in der Liste in
+`index.js` alle Schritte dieser Figur in ihrem Zeitfenster, auch die der früheren Begegnung.
+Beispiel Lindmoor: „Lene bringt den Wasserkocher“ (3:18–4:00) steht vor „Krume beim Reparatur-Café“
+(3:30–4:22); Yusuf hat in der ersten nur Schritte vor 3:30.
 
 ## 5. Items, Häuser, Karte
 
@@ -113,6 +134,21 @@ Neue Items in `src/catalog/items.js` (jedes zeichnet sich per Code, am einfachst
 - **Der Wald** wird aus Regeln erzeugt (`wald()` in `karte.js`): Dichte, Baumarten nach Gegend,
   Schilf am Ufer. Offene Flächen stehen in `FLAECHEN`, Wege in `WEGE`, baumfreie Wildwechsel in
   `WECHSEL`. Vor Lichtungen (vom Betrachter aus) wächst nur Niedriges, damit man hineinsehen kann.
+- **Das Dorf Lindmoor** steht in `src/world/dorf.js` (Häuser, Wege, Platz, alle Dorf-Items) und wird
+  von `karte.js` eingebunden. Die Karte ist 80×132 Kacheln groß; der Forst liegt oben (y 0–80), das Dorf
+  auf der Lichtung im Süden (Lindenplatz um die Linde bei (44, 108)). Größe ändern: `GROESSE` in `karte.js`,
+  alles andere (Boden, Wald, Prüfung) richtet sich danach.
+- **Dorfhäuser** sind Einträge in `DORF_HAEUSER` mit Grundriss (`plan`) wie die Hütte, dazu `farbe` (Putz),
+  `akzent` (Fensterläden, Tür), `name`, `beschreibung`, `lichtInnen` (Lichtpunkte bei Nacht), optional
+  `licht: 'licht'` (Startzustand) und `dach: { deckung: 'ziegel' | 'schiefer' | 'gruen', farbe, solar: [x0, x1],
+  schornstein: [x, y], dachfenster, moos, nester, schild }`. Wände und Türen sind Fachwerk (`dorfwand`, `dorftuer`),
+  das Dach erzeugt `dorfdach()` in `src/catalog/dorf-items.js`. Möbel innen mit `W('haus-id', x, y)` relativ zum Haus.
+  Licht im Haus: `welt: { item: 'haus-id', zustand: 'licht' | 'dunkel' }`.
+- **Dorf-Items** (Bänke, Stände, Brunnen, Backofen, Speicher, Windrad, ...) stehen in `src/catalog/dorf-items.js`
+  und werden in `ITEMS` eingemischt. Neu: `versatz: .6` zieht ein Item in der Zeichenreihenfolge nach vorne
+  (für Sitzmöbel, damit Sitzende davor erscheinen).
+- **Böden**: `wiese`, `weg`, `dielen`, `wasser`, dazu im Dorf `pflaster` (Lindenplatz) und `acker` (Felder südlich des Bachs).
+- **Kopfbedeckung** neu: `kopf: { stil: 'kochmuetze', farbe: 'weiss' }` (Tilde).
 - Kontrollkarte in der Konsole: `node -e "import('./src/world/karte.js').then(m => console.log(m.ascii()))"`
 
 ## 6. Prüfen

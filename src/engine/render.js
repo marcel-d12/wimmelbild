@@ -8,7 +8,7 @@ import { figurSprite, zeichneTraglast, ARTEN, RICHTUNG_VEKTOR } from '../catalog
 
 const SCHRIFT = '"Atkinson Hyperlegible", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
 const LIEGT = new Set(['liegen', 'doomscrollen', 'bettschlaf', 'haengen']);
-const SCHATTEN = { reh: 7, fuchs: 6, hase: 3, hoernchen: 3, wildschwein: 8, roboter: 10, biber: 5, reiher: 4, eule: 4, drohne: 5, mensch: 7 };
+const SCHATTEN = { reh: 7, fuchs: 6, hase: 3, hoernchen: 3, wildschwein: 8, roboter: 10, biber: 5, reiher: 4, eule: 4, drohne: 5, mensch: 7, krume: 9, huhn: 3, katze: 4, storch: 5 };
 
 const FPS_ITEM = 6;
 
@@ -73,7 +73,12 @@ export class Renderer {
     const view = { x0: -ox / z - 40, y0: -oy / z - 40, x1: (W - ox) / z + 40, y1: (H - oy) / z + 140 };
     // Boden
     const B = welt.boden;
-    g.drawImage(B.c, B.x, B.y);
+    {
+      // nur den sichtbaren Ausschnitt des (großen) Bodenbilds kopieren
+      const sx0 = Math.max(0, Math.floor(-ox / z - B.x) - 2), sy0 = Math.max(0, Math.floor(-oy / z - B.y) - 2);
+      const sx1 = Math.min(B.c.width, Math.ceil((W - ox) / z - B.x) + 2), sy1 = Math.min(B.c.height, Math.ceil((H - oy) / z - B.y) + 2);
+      if (sx1 > sx0 && sy1 > sy0) g.drawImage(B.c, sx0, sy0, sx1 - sx0, sy1 - sy0, B.x + sx0, B.y + sy0, sx1 - sx0, sy1 - sy0);
+    }
     this.wasser(t);
     if (o.gitter) this.gitter();
 
@@ -115,10 +120,16 @@ export class Renderer {
     for (const [id, c] of welt.comp.figuren) {
       const st = stateAt(c, welt.figurZeit(c, t, T));
       if (st.versteckt) continue;
+      // Nur zeichnen, was im Bild ist (die Welt ist groß, das Dorf liegt weit im Süden)
+      const [vx, vy] = toScreen(st.x, st.y, 0);
+      if (vx < view.x0 - 120 || vx > view.x1 + 120 || vy < view.y0 - 40 || vy > view.y1 + 200 + (st.hoehe || 0)) continue;
       const art = ARTEN[c.fig.art] || ARTEN.mensch;
       const s = figurSprite(c.fig, st.anim, st.at, st.face, st.traegt);
-      const [sx, sy] = toScreen(st.x, st.y, st.hoehe || 0);
-      const [gx0, gy0] = toScreen(st.x, st.y, 0);
+      let [sx, sy] = toScreen(st.x, st.y, st.hoehe || 0);
+      let [gx0, gy0] = toScreen(st.x, st.y, 0);
+      // feinversatz: [dx, dy] Pixel, damit zwei Figuren auf einer Kachel (z. B. Storchennest) nicht deckungsgleich stehen
+      const fv = c.fig.feinversatz;
+      if (fv) { sx += fv[0]; sy += fv[1]; gx0 += fv[0]; gy0 += fv[1]; }
       const liegt = art === ARTEN.mensch && LIEGT.has(st.anim);
       const e = { key: st.x + st.y + (art.schwebt ? .3 : 0) + (liegt ? 1.2 : 0) + .001, kind: 'fig', ref: c, s, x: Math.round(sx) - s.ax, y: Math.round(sy) - s.ay, st, sx: Math.round(sx), sy: Math.round(sy), gx: st.x, gy: st.y, bx: gx0, by: gy0, art, liegt };
       list.push(e); figs.push(e);
@@ -239,8 +250,31 @@ export class Renderer {
       const sc = (t * 2) % 1;
       rect(g, tx - 7 + sc * 3, ty - 2 + sc * 4, 12, 1, 'rgba(200,255,250,0.9)');
     }
-    if (st.anim === 'giessen') {
+    if (st.anim === 'giessen' && e.art !== ARTEN.mensch) {
       for (let i = 0; i < 4; i++) { const p = ((t * 1.5) + i / 4) % 1; px(g, e.sx - 1 + (i % 2) * 2, e.sy - 4 + p * (e.st.hoehe || 10), '#7fd0ff'); }
+    }
+    if (st.anim === 'giessen' && e.art === ARTEN.mensch) {
+      // Wasser aus der Kanne: nur in der Kipp-Phase (0,6 s bis 2,4 s)
+      const u = st.at % 3;
+      if (u > .6 && u < 2.4) for (let i = 0; i < 6; i++) { const p = ((t * 2.2) + i / 6) % 1; px(g, e.sx + (rechts ? 14 : -14) + (i % 2), e.sy - 12 + p * 12, i % 3 ? '#7fd0ff' : '#d8f6ff'); }
+    }
+    if (st.anim === 'niesen' && e.ref.fig.art === 'krume') {
+      // Mehlwolke aus dem Sensor: Druckluftstoß bei 1,2 s, die Wolke breitet sich aus und sinkt in Phasen ab
+      const u = st.at;
+      if (u >= 1.2 && u < 5.2) {
+        const p = (u - 1.2) / 4, dir = rechts ? 1 : -1;
+        const nx = e.sx + dir * 12, ny = e.sy - 41;
+        const aus = 1 - Math.pow(1 - Math.min(1, p * 2.4), 2);
+        for (let i = 0; i < 34; i++) {
+          const a = i * 2.39996, ang = (dir > 0 ? 0 : Math.PI) + Math.sin(a) * .75 * dir;
+          const d = (8 + (i % 9) * 3.2) * aus;
+          const x = nx + Math.cos(ang) * d + Math.sin(t * 2 + i) * p * 2, y = ny + Math.sin(ang) * d * .7 + p * p * 16 * ((i % 4) / 3) - p * 4;
+          g.globalAlpha = Math.max(0, (1 - p) * (1 - p * .3)) * .92;
+          const r = 1 + Math.min(2, Math.floor(p * 3 + (i % 3) * .5));
+          rect(g, Math.round(x), Math.round(y), r, r, i % 3 ? '#fffaf0' : '#efe2c8');
+        }
+        g.globalAlpha = 1;
+      }
     }
     if (st.anim === 'spielen') {
       for (let i = 0; i < 3; i++) {
@@ -348,6 +382,17 @@ export class Renderer {
         if (Math.floor(t * 14) % 2) { px(g, x + 1, y - 1, '#e8ffff'); px(g, x + 1, y + 1, '#e8ffff'); }
       });
     }
+    // Schwalben jagen Insekten in schnellen Schleifen (tagsüber)
+    if (licht.dunkel < .3) (fx.schwalben || []).forEach(([gx, gy, r], zi) => {
+      for (let i = 0; i < 3; i++) {
+        const a = t * (1.1 + i * .17) + i * 2.1 + zi;
+        const [x, y] = toScreen(gx + .5 + Math.cos(a) * r * .5, gy + .5 + Math.sin(a * 2) * r * .3, 34 + Math.sin(a * 3 + i) * 14);
+        const f = Math.floor(t * 9 + i * 3) % 4, h = [-2, -1, 0, -1][f];
+        px(g, x, y, '#1a2244'); px(g, x, y + 1, '#f2f0f5');
+        px(g, x - 1, y + h + 1, '#1a2244'); px(g, x - 2, y + h, '#1a2244'); px(g, x + 1, y + h + 1, '#1a2244'); px(g, x + 2, y + h, '#1a2244');
+        px(g, x - 1, y + 2, '#1a2244'); px(g, x + 1, y + 2, '#1a2244');
+      }
+    });
     // Vögel, die über den Wald ziehen (alle 90 s)
     const vp = (t % 90) / 22;
     if (vp < 1 && licht.dunkel < .3) {
@@ -399,6 +444,7 @@ export class Renderer {
     }
     for (const e of figs) if (e.st.anim === 'doomscrollen' || e.st.anim === 'handy') lights.push({ x: ox + e.sx * z, y: oy + (e.sy - 10) * z, r: 16 * z, farbe: '127,224,255', s: .7 });
     for (const e of figs) if (e.ref.fig.art === 'roboter') lights.push({ x: ox + e.sx * z, y: oy + (e.sy - 14) * z, r: 22 * z, farbe: '255,220,150', s: .55 });
+    for (const e of figs) if (e.ref.fig.art === 'krume') lights.push({ x: ox + e.sx * z, y: oy + (e.sy - 38) * z, r: 18 * z, farbe: '127,247,230', s: .5 });
     for (const e of figs) if (e.ref.fig.art === 'drohne') lights.push({ x: ox + e.sx * z, y: oy + (e.sy - 6) * z, r: 18 * z, farbe: '127,247,230', s: .45 });
     lg.globalCompositeOperation = 'destination-out';
     for (const l of lights) {

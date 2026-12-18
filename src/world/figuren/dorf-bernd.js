@@ -1,0 +1,75 @@
+import { vorlage } from '../../catalog/figuren.js';
+
+// Bernd Kowalczyk, 78, Rentner, Wetterwart, Eierverkäufer. Wohnt mit Enkel Jonte im Haus am Ostweg.
+// Orte: Bett (61, 97) · Stuhl am Küchentisch (61, 100) · Tisch (62, 100), davor (62, 101)
+// Wetterstation (68, 112), davor (67, 111) · Hühnermobil (53, 117), davor (54, 116)
+// Eierstand (47, 103), dahinter (47, 102) · Bank „Ruhe bitte“ (41, 107..108), mittags vorne (41, 108)
+export default {
+  id: 'bernd',
+  name: 'Bernd Kowalczyk',
+  art: 'mensch',
+  aussehen: vorlage('waldarbeiter', {
+    koerper: 'schmal', haut: 'rosig',
+    haar: { stil: 'kurz', farbe: 'weiss' }, bart: 'kurz',
+    oberteil: { stil: 'weste', farbe: 'braun', farbe2: 'creme' }, hose: { stil: 'hose', farbe: 'grau' },
+    kopf: { stil: 'muetze', farbe: 'petrol' }, schuhe: 'braun',
+    extras: ['brille'],
+  }),
+  profil: {
+    typ: 'Rentner, ehrenamtlicher Wetterwart, Eierverkäufer',
+    alter: 78,
+    charakter: ['stur', 'gemütlich', 'misstraut allem, was ohne Kabel funkt', 'schläft mittags auf „seiner“ Bank', 'kann jede Wolke beim Namen nennen'],
+    aussehen: 'Hager, weißer Stoppelbart, Brille, Schiebermütze in Petrol, braune Weste über dem Hemd. Geht langsam, aber jeden Tag dieselbe Runde.',
+    taetigkeiten: ['liest morgens die Wetterstation ab (obwohl sie das allein kann)', 'holt die Eier aus dem Hühnermobil', 'verkauft Eier und Honig am Stand', 'hält Mittagsschlaf auf der Bank „Ruhe bitte“', 'hört abends den Lindmoor-Funk auf seinem alten Radio'],
+    lore: 'Bernd war 41 Jahre Elektriker bei den Stadtwerken Moorbach und hat 2029 das erste Solardach in Lindmoor verkabelt. Seit 2031 ist er Wetterwart: Die Station auf der Ostwiese meldet ihre Werte automatisch an den Wetterdienst, aber Bernd schreibt sie trotzdem jeden Morgen in sein Heft, „falls das Netz mal Schnupfen hat wie Krume“. Bernd hat keine persönliche KI und will keine. Sein Radio ist von 1987, Yusuf hat es inzwischen elfmal repariert. Seit seine Tochter in Lagos arbeitet, wohnt Enkel Jonte bei ihm. Die beiden reden wenig und verstehen sich gut.',
+    gedanken: [
+      { von: 0, bis: 25, text: 'Zzz … Kumulus … Stratus … zzz.' },
+      { von: 25, bis: 50, text: 'Der Junge schläft noch. Soll er. Ich war mit 17 auch nicht wach.' },
+      { von: 50, bis: 70, text: 'Vierzehn Grad, Wind Südwest, zwei Beaufort. Ins Heft damit.' },
+      { von: 70, bis: 118, text: 'Frieda vier, Kluck drei, Paula eins. Paula, Paula.' },
+      { von: 118, bis: 150, text: 'Wenn Yusuf das Radio wieder hinkriegt, kriegt er sechs Eier. Sonst vier.' },
+      { von: 150, bis: 175, text: 'Läuft. Elfte Reparatur. Das Ding überlebt uns alle.' },
+      { von: 175, bis: 280, text: 'Zzz … nur kurz die Augen zu … zzz.' },
+      { von: 280, bis: 340, text: 'Grün oder rot, Hauptsache, die Flügel drehen sich.' },
+      { von: 340, bis: 470, text: 'Lindmoor-Funk. Die Wetteransage ist von mir. Von wem sonst.' },
+      { von: 470, bis: 600, text: 'Zzz … Morgen Regen … ab elf … zzz.' },
+    ],
+  },
+  tempo: 1.1,
+  start: { pos: [61, 97], hoehe: 9, tu: 'bettschlaf', blick: 'S', taetigkeit: 'Schläft' },
+  tagesablauf: [
+    { t: '0:20', hoehe: 0, geh: [61, 98], taetigkeit: 'Steht auf', welt: [{ item: 'bett-bernd', zustand: 'leer' }, { item: 'bernd', zustand: 'licht' }] },
+    { t: '0:22', blick: 'S', tu: 'strecken', dauer: 4 },
+    { t: '0:27', geh: [62, 101], taetigkeit: 'Macht Kaffee am Ofen' },
+    { t: '0:32', blick: 'O', tu: 'kochen', dauer: 6 },
+    { t: '0:38', geh: [61, 100] },
+    { t: '0:40', blick: 'O', tu: 'essen', hoehe: 7, taetigkeit: 'Kaffee und Brot' },
+    { t: '0:46', hoehe: 0, geh: [67, 111], taetigkeit: 'Liest die Wetterstation ab', welt: { item: 'bernd', zustand: 'dunkel' } },
+    { t: '0:59', blick: [68, 112], tu: 'pruefen', dauer: 5 },
+    { t: '1:04', tu: 'lesen', dauer: 4, denk: 'Vierzehn Grad, Wind Südwest, zwei Beaufort. Ins Heft damit.', blase: 4 },
+    { t: '1:08', geh: [54, 116], taetigkeit: 'Holt die Eier aus dem Hühnermobil' },
+    { t: '1:22', blick: [53, 117], tu: 'sammeln', dauer: 6 },
+    { t: '1:28', traegt: 'eier', geh: [47, 102], taetigkeit: 'Verkauft Eier und Honig' },
+    { t: '1:45', blick: 'S', tu: 'geben', dauer: 2, traegt: null },
+    { t: '1:48', tu: 'stehen', sag: 'Eier! Frisch! Paula hat heute nur eins gelegt, die ist unbezahlbar.', blase: 4 },
+    // 2:00 – 2:26: Begegnung „Bernds Radio“
+    { t: '2:36', blick: 'S', tu: 'stehen', taetigkeit: 'Verkauft Eier, das Radio läuft' },
+    { t: '2:44', geh: [62, 101], taetigkeit: 'Bringt das Radio nach Hause' },
+    { t: '3:00', blick: 'N', tu: 'geben', dauer: 2, traegt: null },
+    { t: '3:03', geh: [41, 108], taetigkeit: 'Mittagsschlaf auf der Bank „Ruhe bitte“' },
+    { t: '3:27', blick: 'O', tu: 'sitzen', hoehe: 7 },
+    { t: '3:31', tu: 'schlafen', hoehe: 7, taetigkeit: 'Mittagsschlaf auf der Bank „Ruhe bitte“' },
+    // 4:40 – 5:40: Begegnung „Der Dorfrat tagt unter der Linde“
+    { t: '5:41', hoehe: 0, geh: [62, 101], taetigkeit: 'Holt das Radio' },
+    { t: '6:06', blick: 'N', tu: 'sammeln', dauer: 2 },
+    { t: '6:08', traegt: 'radio', geh: [41, 107], taetigkeit: 'Hört den Lindmoor-Funk auf der Bank' },
+    { t: '6:35', blick: 'O', tu: 'sitzen', hoehe: 7 },
+    { t: '6:50', denk: '„… und morgen ab elf Regen.“ Hab ich gesagt. Hab ich gestern gesagt.', blase: 4.5 },
+    { t: '7:20', hoehe: 0, geh: [62, 101], taetigkeit: 'Geht nach Hause', welt: { t: '7:42', item: 'bernd', zustand: 'licht' } },
+    { t: '7:46', blick: 'N', tu: 'geben', dauer: 2, traegt: null },
+    { t: '7:49', geh: [61, 98] },
+    { t: '7:55', geh: [61, 97] },
+    { t: '7:57', hoehe: 9, blick: 'S', tu: 'liegen', taetigkeit: 'Liest noch im Wetterheft', welt: { item: 'bett-bernd', zustand: 'belegt' } },
+    { t: '8:05', tu: 'bettschlaf', taetigkeit: 'Schläft' },
+  ],
+};

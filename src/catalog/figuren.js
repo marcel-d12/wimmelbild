@@ -5,6 +5,7 @@ import { canvas, px, rect, line, ellipse, flipped, sprite } from '../engine/pixe
 import { P as F, HAUT, STOFF, HAAR } from './farben.js';
 import { zeichneMensch, MENSCH_ANIMS, KOERPER, MAX, MAY } from './mensch.js';
 import * as TI from './tiere.js';
+import * as DT from './dorf-tiere.js';
 
 export { MENSCH_ANIMS };
 
@@ -52,6 +53,32 @@ export function zeichneTraglast(g, was, x, y) {
     case 'brot':
       ellipse(g, x, y - 2, 4, 2.5, F.holzHell[3]); px(g, x - 1, y - 3, F.holzHell[4]);
       break;
+    case 'radio':
+      rect(g, x - 5, y - 6, 10, 7, '#a0622b'); rect(g, x - 5, y - 6, 10, 1, '#c98a3c'); rect(g, x - 4, y - 4, 4, 4, '#e8dcc0');
+      for (let i = 0; i < 3; i++) px(g, x - 3 + i, y - 3 + (i % 2), '#6b4122');
+      px(g, x + 2, y - 3, F.gold[3]); px(g, x + 3, y - 2, F.gold[3]); line(g, x + 3, y - 6, x + 6, y - 11, F.stein[3]);
+      break;
+    case 'toaster':
+      rect(g, x - 4, y - 5, 9, 6, F.stein[3]); rect(g, x - 4, y - 5, 9, 1, F.stein[4]); rect(g, x - 2, y - 6, 2, 1, '#22202c'); rect(g, x + 1, y - 6, 2, 1, '#22202c'); px(g, x + 4, y - 2, '#c43f3a');
+      break;
+    case 'kocher':
+      rect(g, x - 3, y - 6, 6, 7, '#d8dde2'); rect(g, x - 3, y - 6, 6, 1, '#f2f4f6'); rect(g, x - 4, y, 8, 1, '#2a2a3a');
+      rect(g, x + 3, y - 5, 2, 1, '#2a2a3a'); rect(g, x + 4, y - 5, 1, 4, '#2a2a3a'); px(g, x - 4, y - 5, '#d8dde2'); px(g, x - 5, y - 6, '#d8dde2');
+      px(g, x - 1, y - 2, '#4fc3f7'); px(g, x, y - 2, '#4fc3f7');
+      break;
+    case 'eier':
+      rect(g, x - 5, y - 3, 10, 4, '#c9b48a'); for (let i = 0; i < 4; i++) ellipse(g, x - 3 + i * 2.2, y - 4, 1.1, 1.4, i % 2 ? '#f6ecd8' : '#e8c8a0');
+      break;
+    case 'sensor':
+      rect(g, x - 2, y - 4, 5, 4, F.stein[2]); rect(g, x + 2, y - 3, 2, 2, F.stein[1]); px(g, x - 1, y - 3, '#7ff7e6'); line(g, x - 3, y - 1, x - 6, y + 1, '#22202c');
+      break;
+    case 'brotkorb':
+      rect(g, x - 6, y - 4, 12, 5, F.holzHell[2]); for (let i = 0; i < 12; i += 2) px(g, x - 6 + i, y - 3, F.holzHell[1]);
+      for (let i = 0; i < 3; i++) { ellipse(g, x - 3 + i * 3, y - 5, 2, 1.4, ['#c98a3c', '#9c6a33', '#e0b060'][i]); }
+      break;
+    case 'gemuese':
+      rect(g, x - 5, y - 4, 10, 5, F.holz[2]); for (let i = 0; i < 4; i++) ellipse(g, x - 3 + i * 2, y - 5, 1.4, 1.2, i % 2 ? '#d6303a' : '#70b23c');
+      break;
     case 'glas':
       rect(g, x - 2, y - 5, 5, 6, '#ffd14a'); rect(g, x - 2, y - 6, 5, 1, F.stein[3]); px(g, x - 1, y - 4, '#fff6b0');
       break;
@@ -71,6 +98,11 @@ export const ARTEN = {
   eule: { anims: TI.EULE_ANIMS, bild: (look, pose, vorne) => TI.euleBild({ ...pose, vorne }), anker: [10, 18], kopf: [10, 2], schwebt: true },
   reiher: { anims: TI.REIHER_ANIMS, bild: (look, pose, vorne) => TI.reiherBild({ ...pose, vorne }), anker: [12, 34], kopf: [16, 6] },
   biber: { anims: TI.BIBER_ANIMS, bild: (look, pose, vorne) => TI.biberBild({ ...pose, vorne }), anker: [12, 13], kopf: [18, 4] },
+  // Dorf Lindmoor
+  krume: { anims: DT.KRUME_ANIMS, bild: (look, pose, vorne, traegt) => DT.krumeBild({ ...pose, vorne, traegt }), anker: [18, 54], kopf: [18, 2], eigeneLast: true },
+  huhn: { anims: DT.HUHN_ANIMS, bild: (look, pose, vorne) => DT.huhnBild({ ...pose, vorne }, look), anker: [8, 14], kopf: [10, 3] },
+  katze: { anims: DT.KATZE_ANIMS, bild: (look, pose, vorne) => DT.katzeBild({ ...pose, vorne }, look), anker: [12, 17], kopf: [14, 5] },
+  storch: { anims: DT.STORCH_ANIMS, bild: (look, pose, vorne) => DT.storchBild({ ...pose, vorne }), anker: [18, 43], kopf: [22, 10] },
   roboter: { anims: TI.BRUNO_ANIMS, bild: (look, pose, vorne, traegt) => TI.brunoBild({ ...pose, vorne }, traegt), anker: [18, 34], kopf: [30, 6], eigeneLast: true },
 };
 

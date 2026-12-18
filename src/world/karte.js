@@ -1,4 +1,5 @@
-// Die Karte des Lindmoorer Forsts: 80×80 Kacheln, größtenteils Wildnis.
+// Die Karte des Lindmoorer Forsts: 80×132 Kacheln. Im Norden Wildnis mit Jorins Hütte,
+// im Süden das Dorf Lindmoor (siehe dorf.js), dazwischen Wald und der Südweg.
 // Hier steht, wo was liegt. Der Wald selbst wird aus Regeln erzeugt (siehe wald()),
 // damit niemand 1500 Bäume von Hand setzen muss. Alles Besondere steht in PLATZIERT.
 //
@@ -6,8 +7,13 @@
 //   Hütte (34..44, 32..40)  ·  Hof südlich davon  ·  Teich im Westen (um 21, 49)
 //   Wechselparzelle im Osten (um 55, 41)  ·  Pilzlichtung im Südosten (60, 60)
 //   Suhle der Wildschweine im Nordosten (62, 24)  ·  Rehwiese im Nordwesten (23, 35)
+//   Dorf Lindmoor ab y ≈ 86, Lindenplatz um (44, 108)
 
-export const GROESSE = [80, 80];
+import { ITEMS } from '../catalog/items.js';
+import { dorfdach } from '../catalog/dorf-items.js';
+import { DORF_HAEUSER, DORF_PLATZIERT, DORF_WEGE, DORF_WECHSEL, DORF_EFFEKTE, dorfBoden, imDorf } from './dorf.js';
+
+export const GROESSE = [80, 132];
 const [W, H] = GROESSE;
 
 // ---------- Jorins Hütte ----------
@@ -24,22 +30,32 @@ const GRUNDRISS = [
   'W.........W',
   'WWFWWWTWFWW',
 ];
+// Baut aus einem Grundriss Wände, Türen und Dach. Dorfhäuser bringen eigene Farben mit
+// (h.farbe, h.akzent) und ein Dach aus dorfdach() (h.dach), Jorins Hütte ist ein Blockhaus.
 function baueHaus(h, plan) {
   const out = [];
   const [hx, hy] = h.pos;
+  const dorf = !!h.dach;
+  const farben = dorf ? { farbe: h.farbe, akzent: h.akzent } : {};
   const fest = (x, y) => 'WFdT'.includes(plan[y]?.[x] ?? ' ');
   plan.forEach((zeile, y) => [...zeile].forEach((c, x) => {
     if (c === '.') return;
     const n = fest(x, y - 1), s = fest(x, y + 1), w = fest(x - 1, y), o = fest(x + 1, y);
     const hinten = (y === 0 && x < zeile.length - 1) || (x === 0 && y < plan.length - 1);
-    const daten = { haus: h.id, vorn: !hinten };
-    if (c === 'd' || c === 'T') out.push({ item: 'tuer', pos: [hx + x, hy + y], daten: { ...daten, achse: (w || o) ? 'x' : 'y' }, name: c === 'T' ? 'Haustür' : 'Zimmertür' });
-    else out.push({ item: 'wand', pos: [hx + x, hy + y], daten: { ...daten, n, s, w, o, fenster: c === 'F' } });
+    const daten = { haus: h.id, vorn: !hinten, ...farben };
+    if (c === 'd' || c === 'T') out.push({ item: dorf ? 'dorftuer' : 'tuer', pos: [hx + x, hy + y], daten: { ...daten, achse: (w || o) ? 'x' : 'y', haustuer: c === 'T' }, name: c === 'T' ? 'Haustür' : 'Zimmertür' });
+    else out.push({ item: dorf ? 'dorfwand' : 'wand', pos: [hx + x, hy + y], daten: { ...daten, n, s, w, o, fenster: c === 'F' } });
   }));
-  out.push({ id: h.id, item: 'huettendach', pos: [hx, hy], daten: { haus: h.id }, zustand: 'dunkel' });
+  let dach = 'huettendach';
+  if (dorf) {
+    dach = 'dach-' + h.id;
+    ITEMS[dach] = dorfdach({ A: h.groesse[0], B: h.groesse[1], name: h.name, beschreibung: h.beschreibung, ...h.dach });
+  }
+  out.push({ id: h.id, item: dach, pos: [hx, hy], daten: { haus: h.id }, zustand: h.licht || 'dunkel', name: h.name, beschreibung: h.beschreibung });
   return out;
 }
-const imHaus = (x, y) => x >= HUETTE.pos[0] && y >= HUETTE.pos[1] && x < HUETTE.pos[0] + HUETTE.groesse[0] && y < HUETTE.pos[1] + HUETTE.groesse[1];
+export const HAEUSER = [HUETTE, ...DORF_HAEUSER];
+const imHaus = (x, y) => HAEUSER.some(h => x >= h.pos[0] && y >= h.pos[1] && x < h.pos[0] + h.groesse[0] && y < h.pos[1] + h.groesse[1]);
 
 // ---------- Wechselparzelle: hier wird jeden Tag ein anderer Baum gefällt ----------
 export const PARZELLE = [[54, 38], [57, 40], [54, 43], [57, 45]];
@@ -67,6 +83,7 @@ raster([[40, 41], [40, 44]], WEGE);                                   // Haustü
 raster([[40, 44], [36, 44], [31, 49], [30, 49]], WEGE);              // Hof -> Steg am Teich
 raster([[40, 44], [50, 44], [52, 42]], WEGE);                         // Hof -> Wechselparzelle
 raster([[40, 44], [40, 58], [43, 68], [42, 79]], WEGE);              // Hof -> Lindmoor (Süden)
+for (const zug of DORF_WEGE) raster(zug, WEGE);                       // Südweg weiter und Wege im Dorf
 // Wildwechsel und Schleichwege: bleiben baumfrei, sehen aber aus wie Waldboden
 const WECHSEL = new Set();
 for (const zug of [
@@ -77,6 +94,7 @@ for (const zug of [
   [[41, 61], [41, 59], [40, 57]], [[41, 61], [43, 63]],                                             // Pieps
   [[62, 24], [58, 30], [52, 36]],                                     // Wildschweine
   [[18, 56], [24, 57], [28, 54]],                                     // Reiher am Südufer
+  ...DORF_WECHSEL,
 ]) raster(zug, WECHSEL);
 
 // Offene Flächen: [cx, cy, rx, ry, art]
@@ -100,7 +118,10 @@ const amUfer = (x, y, d = 2) => { for (let i = -d; i <= d; i++) for (let k = -d;
 export function boden(x, y) {
   if (imHaus(x, y)) return 'dielen';
   if (istTeich(x, y)) return 'wasser';
+  const d = y >= 80 ? dorfBoden(x, y) : null;
+  if (d === 'wasser' || d === 'pflaster') return d;
   if (WEGE.has(x + ',' + y)) return 'weg';
+  if (d) return d;
   const f = flaeche(x, y);
   if (f) return f;
   if (amUfer(x, y, 2)) return 'gras';
@@ -111,6 +132,8 @@ export function boden(x, y) {
 const [hx, hy] = HUETTE.pos;
 export const PLATZIERT = [
   ...baueHaus(HUETTE, GRUNDRISS),
+  ...DORF_HAEUSER.flatMap(h => baueHaus(h, h.plan)),
+  ...DORF_PLATZIERT,
   // Bad
   { item: 'wanne', pos: [hx + 1, hy + 1], innen: true },
   { item: 'waschtisch', pos: [hx + 2, hy + 1], innen: true },
@@ -178,7 +201,7 @@ export const PLATZIERT = [
   { item: 'baumstumpf', pos: [29, 57] },
 ];
 
-const offen = (x, y) => imHaus(x, y) || istTeich(x, y) || !!flaeche(x, y);
+const offen = (x, y) => imHaus(x, y) || istTeich(x, y) || !!flaeche(x, y) || imDorf(x, y);
 
 // ---------- Der Wald (aus Regeln erzeugt) ----------
 export function wald() {
@@ -188,7 +211,7 @@ export function wald() {
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const k = x + ',' + y;
     const b = boden(x, y);
-    if (b === 'wasser' || b === 'dielen' || b === 'weg') continue;
+    if (b === 'wasser' || b === 'dielen' || b === 'weg' || b === 'pflaster' || b === 'acker') continue;
     const r = hash2(x, y), r2 = hash2(x, y, 9);
     const frei = WECHSEL.has(k);
     // Ufer: Schilf
@@ -228,6 +251,7 @@ export function wald() {
     }
     // offene Flächen und Wildwechsel: nur niedriges Grün, nichts versperrt den Weg
     if (b === 'lichtung') { if (r < .22) out.push({ item: 'blumen', pos: [x, y], variante: Math.floor(r2 * 4) }); else if (r < .3 && ell(x, y, 60, 60, 4.5, 3.5) < 1) out.push({ item: 'pilze', pos: [x, y], variante: r2 < .5 ? 0 : 1 }); else if (r < .4) out.push({ item: 'gras', pos: [x, y], variante: Math.floor(r2 * 3) }); continue; }
+    if (imDorf(x, y)) { if (r < .05) out.push({ item: 'gras', pos: [x, y], variante: Math.floor(r2 * 3) }); else if (r < .08 && !frei) out.push({ item: 'blumen', pos: [x, y], variante: Math.floor(r2 * 4) }); continue; }
     if (r < .07) out.push({ item: 'gras', pos: [x, y], variante: Math.floor(r2 * 3) });
     else if (r < .1 && !frei) out.push({ item: 'blumen', pos: [x, y], variante: Math.floor(r2 * 4) });
     else if (frei && r < .16) out.push({ item: 'farn', pos: [x, y], variante: r2 < .5 ? 0 : 1 });
@@ -237,16 +261,17 @@ export function wald() {
 
 // Für Effekte im Renderer
 export const EFFEKTE = {
-  rauch: [{ wenn: 'ofen', zustand: 'an', haus: 'huette', pos: [hx + 1.9, hy + 1.7], z: 130 }],
-  schmetterlinge: [[29, 42], [30, 43], [28, 41], [22, 35], [25, 36], [60, 60], [58, 61], [45, 47], [31, 44], [55, 42], [63, 25], [38, 50], [24, 34]],
-  libellen: [[21, 49], [17, 46], [24, 51]],
-  gluehwuermchen: [[36, 46, 9], [31, 51, 4], [22, 49, 10], [55, 41, 6], [60, 60, 5]],
+  rauch: [{ wenn: 'ofen', zustand: 'an', haus: 'huette', pos: [hx + 1.9, hy + 1.7], z: 130 }, ...DORF_EFFEKTE.rauch],
+  schmetterlinge: [[29, 42], [30, 43], [28, 41], [22, 35], [25, 36], [60, 60], [58, 61], [45, 47], [31, 44], [55, 42], [63, 25], [38, 50], [24, 34], ...DORF_EFFEKTE.schmetterlinge],
+  libellen: [[21, 49], [17, 46], [24, 51], ...DORF_EFFEKTE.libellen],
+  gluehwuermchen: [[36, 46, 9], [31, 51, 4], [22, 49, 10], [55, 41, 6], [60, 60, 5], ...DORF_EFFEKTE.gluehwuermchen],
+  schwalben: DORF_EFFEKTE.schwalben,
 };
 
 // Kleine Kontrollkarte für die Konsole: node -e "import('./src/world/karte.js').then(m => console.log(m.ascii()))"
 export function ascii() {
-  const z = { wasser: '~', weg: ':', dielen: '#', gras: '.', lichtung: ',', wald: ' ' };
+  const z = { wasser: '~', weg: ':', dielen: '#', gras: '.', lichtung: ',', wald: ' ', pflaster: '+', acker: '=' };
   const g = Array.from({ length: H }, (_, y) => Array.from({ length: W }, (_, x) => z[boden(x, y)]));
-  for (const p of [...PLATZIERT, ...wald()]) { const c = { tanne: 'T', kiefer: 'T', laubbaum: 'O', birke: 'O', eiche: 'E', busch: 'b', schilf: '|', steg: '=', faellbaum: 'F', wand: '#', tuer: 'd' }[p.item]; if (c && g[p.pos[1]]?.[p.pos[0]]) g[p.pos[1]][p.pos[0]] = c; }
-  return g.map((r, y) => String(y).padStart(2) + ' ' + r.join('')).join('\n');
+  for (const p of [...PLATZIERT, ...wald()]) { const c = { tanne: 'T', kiefer: 'T', laubbaum: 'O', birke: 'O', eiche: 'E', busch: 'b', schilf: '|', steg: '=', faellbaum: 'F', wand: '#', tuer: 'd', dorfwand: 'H', dorftuer: 'd', dorflinde: 'L', obstbaum: 'A', marktstand: 'M', dorfbank: 'B' }[p.item]; if (c && g[p.pos[1]]?.[p.pos[0]]) g[p.pos[1]][p.pos[0]] = c; }
+  return g.map((r, y) => String(y).padStart(3) + ' ' + r.join('')).join('\n');
 }

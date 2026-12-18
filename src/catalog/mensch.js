@@ -88,6 +88,20 @@ export const MENSCH_ANIMS = {
   liegen: (t) => Pz({ beine: 'liegen', armL: 'unten', armR: 'unten', blink: blinkAt(t) }),
   doomscrollen: (t) => Pz({ beine: 'liegen', armR: 'handy', werkzeug: Math.floor(t * 1.3) % 4 === 0 ? 'handy-wisch' : 'handy', blink: blinkAt(t), mund: (t % 9) < 1.2 }),
   bettschlaf: (t) => Pz({ beine: 'liegen', blink: true }),
+  // ---- Dorf Lindmoor ----
+  // Teig kneten: beide Hände drücken abwechselnd (5 Stufen, 1,4 s pro Zyklus), der Körper geht mit
+  kneten: (t) => { const w = Math.sin(t / 1.4 * Math.PI * 2); const kL = stufe(.5 + .5 * w, 4), kR = stufe(.5 - .5 * w, 4); return Pz({ armL: ['vorn', 'tief', kL], armR: ['vorn', 'tief', kR], neig: kL > .6 ? 1 : kR > .6 ? -1 : 0, blink: blinkAt(t) }); },
+  // Schrauben: linke Hand hält, rechte dreht den Schraubendreher in 4 Phasen
+  schrauben: (t) => Pz({ armL: 'vorn', armR: ['vorn', 'tief', [0, .34, .67, .34][Math.floor(t * 5) % 4]], werkzeug: 'schrauber', neig: 1, blink: blinkAt(t) }),
+  // Gießen: Kanne anheben, kippen, halten, absetzen (3 s)
+  giessen: (t) => { const u = t % 3; const k = u < .6 ? stufe(u / .6, 3) : u < 2.4 ? 1 : stufe(1 - (u - 2.4) / .6, 3); return Pz({ armL: ['unten', 'vorn', k * .5], armR: ['tief', 'vorn', k], werkzeug: k > .6 ? 'kanne-kipp' : 'kanne', blink: blinkAt(t) }); },
+  // Im Sitzen reden: Hände gestikulieren in Phasen, Mund bewegt sich
+  sitzreden: (t) => { const u = Math.floor(t * 1.6) % 5; return Pz({ beine: 'sitz', armL: 'knie', armR: ['knie', 'vorn', [0, .5, 1, .5, 0][u]], mund: Math.floor(t * 5) % 2 === 0, blink: blinkAt(t) }); },
+  sitzlachen: (t) => Pz({ beine: 'sitz', armL: 'knie', armR: 'bauch', mund: true, blink: true, bob: [0, 1, 0, 1, 0, 0][Math.floor(t * 6) % 6] }),
+  // Fegen: Besen vor und zurück (4 Phasen)
+  fegen: (t) => { const k = [0, .34, .67, 1, .67, .34][Math.floor(t * 4) % 6]; return Pz({ armL: ['vor', 'tief', k], armR: ['tief', 'vor', k], werkzeug: 'besen', neig: 1 }); },
+  // Zuhören / nicken: Kopf geht in Phasen leicht mit
+  nicken: (t) => Pz({ armL: 'unten', armR: 'bauch', bob: [0, 0, 1, 1, 0, 0, 0, 0][Math.floor(t * 4) % 8], blink: blinkAt(t) }),
 };
 
 // ---------- Zeichnen ----------
@@ -350,6 +364,11 @@ export function zeichneMensch(look, pose, vi) {
     case 'muetze': rect(g, hl - 1, headT - 4, hw + 2, 6, KC[2]); rect(g, hl - 1, headT + 1, hw + 2, 2, KC[1]); for (let x = hl; x <= hr; x += 2) px(g, x, headT + 1, KC[3]); rect(g, hl, headT - 5, hw, 1, KC[2]); rect(g, hr - 1, headT - 4, 2, 5, KC[1]); ellipse(g, cx - 1 + Math.round(-s * 2), headT - 6, 2.4, 2, KC[4]); break;
     case 'strohhut': rect(g, hl - 4, headT + 1, hw + 8, 2, F.gold[3]); rect(g, hl - 4, headT + 2, hw + 8, 1, F.gold[2]); rect(g, hl + 1, headT - 4, hw - 2, 5, F.gold[3]); rect(g, hl + 1, headT - 1, hw - 2, 2, KC[2]); for (let x = hl - 3; x < hr + 4; x += 3) px(g, x, headT + 1, F.gold[4]); break;
     case 'filzhut': rect(g, hl - 2, headT + 1, hw + 4, 2, KC[1]); rect(g, hl, headT - 4, hw, 5, KC[2]); rect(g, hl, headT - 1, hw, 1, KC[0]); rect(g, hl, headT - 4, 2, 5, KC[3]); line(g, hr - 1, headT - 1, hr + 2, headT - 7, F.herbst[3]); px(g, hr + 2, headT - 7, F.herbst[4]); break;
+    case 'kochmuetze': // Bäckermütze: Band und hoher, gefalteter Bausch
+      rect(g, hl - 1, headT - 1, hw + 2, 3, KC[2]); rect(g, hl - 1, headT + 1, hw + 2, 1, KC[1]);
+      rect(g, hl - 2, headT - 9, hw + 4, 8, KC[3]); rect(g, hl - 1, headT - 10, hw + 2, 1, KC[3]);
+      rect(g, hr, headT - 9, 2, 8, KC[2]); for (let x = hl; x < hr; x += 3) { px(g, x, headT - 8, KC[2]); px(g, x, headT - 7, KC[2]); }
+      break;
     case 'kapuze':
       if (hinten) rect(g, hl - 1, headT - 2, hw + 2, K.kopfH + 2, KC[2]);
       else { rect(g, hl - 1, headT - 2, hw + 2, 3, KC[2]); rect(g, hl - 1, headT, 2 + (vi > 0 ? 3 : 0), K.kopfH, KC[1]); if (vi === 0) rect(g, hr, headT, 2, K.kopfH, KC[1]); }
@@ -458,6 +477,10 @@ function zeichneWerkzeug(g, w, [hx, hy], fwd, vi) {
     case 'schaufel': line(g, hx, hy, hx + 3, hy + 6, F.holz[2]); rect(g, hx + 2, hy + 6, 4, 3, F.stein[3]); break;
     case 'buch': rect(g, hx - 5, hy - 3, 9, 4, F.dach[2]); rect(g, hx - 1, hy - 3, 1, 4, F.weiss[3]); break;
     case 'loeffel': line(g, hx, hy, hx + 2 + dir * 2, hy + 5, F.holzHell[3]); rect(g, hx + 2 + dir * 2, hy + 5, 2, 2, F.holzHell[2]); break;
+    case 'schrauber': line(g, hx, hy, hx + 1 + dir * 2, hy + 5, '#e2762e'); px(g, hx + 1 + dir * 2, hy + 6, F.stein[4]); px(g, hx + 2 + dir * 2, hy + 7, F.stein[3]); break;
+    case 'kanne': rect(g, hx - 3, hy - 2, 6, 5, F.tuerkis[2]); rect(g, hx - 3, hy - 2, 6, 1, F.tuerkis[3]); line(g, hx + 3, hy - 1, hx + 6, hy - 4, F.tuerkis[1]); break;
+    case 'kanne-kipp': rect(g, hx - 3, hy - 1, 6, 4, F.tuerkis[2]); rect(g, hx - 3, hy - 1, 6, 1, F.tuerkis[3]); line(g, hx + 3, hy + 1, hx + 6, hy + 3, F.tuerkis[1]); px(g, hx + 7, hy + 4, '#a5e6f4'); break;
+    case 'besen': line(g, hx - 2, hy - 8, hx + 2, hy + 8, F.holz[3]); rect(g, hx, hy + 8, 6, 3, F.gold[2]); for (let i = 0; i < 6; i++) px(g, hx + i, hy + 11, F.gold[1]); break;
     case 'handy': case 'handy-wisch':
       if (vi >= 3) { rect(g, hx - 1, hy - 3, 4, 6, '#2a2a3a'); break; }
       rect(g, hx - 2, hy - 4, 4, 6, '#2a2a3a'); rect(g, hx - 1, hy - 3, 2, 4, w === 'handy-wisch' ? '#bff7ff' : '#7fe0ff'); px(g, hx - 1, hy - 3, '#ffffff');

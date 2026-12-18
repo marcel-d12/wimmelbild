@@ -2,7 +2,7 @@
 // Neue Figur: Datei in figuren/ anlegen und unten eintragen.
 // Neue Begegnung: Datei in begegnungen/ anlegen und unten eintragen.
 
-import { GROESSE, PLATZIERT, PARZELLE, HUETTE, EFFEKTE, boden, wald } from './karte.js';
+import { GROESSE, PLATZIERT, PARZELLE, HAEUSER, EFFEKTE, boden, wald } from './karte.js';
 import jorin from './figuren/jorin.js';
 import moos from './figuren/moos.js';
 import bruno from './figuren/bruno.js';
@@ -13,19 +13,43 @@ import miraPilze from './begegnungen/mira-pilze.js';
 import jorinKueche from './begegnungen/jorin-kueche.js';
 import apfel from './begegnungen/apfel.js';
 import funkeBrot from './begegnungen/funke-brot.js';
+import tilde from './figuren/dorf-tilde.js';
+import krume from './figuren/dorf-krume.js';
+import yusuf from './figuren/dorf-yusuf.js';
+import hanne from './figuren/dorf-hanne.js';
+import ines from './figuren/dorf-ines.js';
+import lene from './figuren/dorf-lene.js';
+import bernd from './figuren/dorf-bernd.js';
+import jonte from './figuren/dorf-jonte.js';
+import { frieda, kluck, paula, socke, klapper, adele } from './figuren/dorf-tiere.js';
+import dorfBroetchen from './begegnungen/dorf-broetchen.js';
+import dorfTauschmarkt from './begegnungen/dorf-tauschmarkt.js';
+import dorfNiesen from './begegnungen/dorf-niesen.js';
+import dorfRadio from './begegnungen/dorf-radio.js';
+import dorfWasserkocher from './begegnungen/dorf-wasserkocher.js';
+import dorfReparatur from './begegnungen/dorf-reparatur.js';
+import dorfDorfrat from './begegnungen/dorf-dorfrat.js';
 
 export default {
   titel: 'Lindmoorer Forst, 2042',
-  untertitel: 'Ein Tag im Leben von Jorin Holt, Holzfäller',
+  untertitel: 'Ein Tag im Leben von Jorin Holt, Holzfäller, und dem Dorf Lindmoor',
   loop: 600, // Sekunden (10 Minuten) = ein Tag
   groesse: GROESSE,
   start: [41, 42], // Kamera beim ersten Öffnen
   boden,
   items: [...PLATZIERT, ...wald()],
-  haeuser: [HUETTE],
+  haeuser: HAEUSER,
   effekte: EFFEKTE,
-  figuren: [jorin, moos, bruno, mira, funke, pieps, eila, tau, knopf, borste, mux, fips, uhla, graf, bertha],
-  begegnungen: [miraPilze, jorinKueche, apfel, funkeBrot],
+  figuren: [
+    jorin, moos, bruno, mira, funke, pieps, eila, tau, knopf, borste, mux, fips, uhla, graf, bertha,
+    // Lindmoor (Dorf im Süden)
+    tilde, krume, yusuf, hanne, ines, lene, bernd, jonte, frieda, kluck, paula, socke, klapper, adele,
+  ],
+  begegnungen: [
+    miraPilze, jorinKueche, apfel, funkeBrot,
+    // Lindmoor. Reihenfolge zählt: „Wasserkocher“ vor „Reparatur“ (beide mit Yusuf, überlappend)
+    dorfBroetchen, dorfTauschmarkt, dorfNiesen, dorfRadio, dorfWasserkocher, dorfReparatur, dorfDorfrat,
+  ],
   weltEreignisse: [],
 
   // ---- Durchläufe: Jeder Tag ist ein bisschen anders ----

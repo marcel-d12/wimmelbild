@@ -5,10 +5,19 @@ machen jeden Loop dasselbe und begegnen sich. Alles ist Code: jede Figur, jedes 
 jeder Zeitpunkt. Die Welt soll über die Zeit wachsen.
 
 Start-Szene: **Jorin Holt**, Holzfäller und Waldpfleger, lebt in einer Blockhütte mitten in einem
-80×80 Kacheln großen Wald. Die Hütte ist einsehbar (Küche, Bad, Schlafkammer). Bei ihm:
+80×80 Kacheln großen Wald (dem Nordteil der Karte). Die Hütte ist einsehbar (Küche, Bad, Schlafkammer). Bei ihm:
 **Moos** (Hüterdrohne, KI), **Bruno** (Rückeroboter, KI), Besuch von **Mira Feldmoos** (Pilzsammlerin)
 und viele Tiere: Fuchs **Funke**, Hase **Knopf**, Eichhörnchen **Pieps**, die Rehe **Eila** und **Tau**,
 Wildschwein **Borste** mit Frischlingen, Eule **Uhla**, Reiher **Graf Grau** und Biberin **Bertha**.
+
+Im Süden, über den Südweg durch den Wald, liegt das Dorf **Lindmoor** (Karte jetzt 80×132 Kacheln):
+Lindenplatz mit Dorflinde, Tauschmarkt, Trinkwasserstelle, sechs einsehbare Fachwerkhäuser mit Solardächern
+(Backstube, Reparatur-Café, Lindenhaus, Miras Haus, Haus Okafor, Bernds Häuschen), Gemeinschaftsgarten,
+Hühnermobil, Storchenmast, Quartierspeicher, Kleinwindräder, Lastenrad-Station und Wetterstation.
+Dort leben Bäckerin **Tilde** mit Bäckerroboter **Krume** (die manchmal „niest“), Reparateur **Yusuf**,
+**Hanne** vom Lindenhaus, Energiewartin **Ines** mit Tochter **Lene**, Wetterwart **Bernd** mit Enkel **Jonte**,
+dazu Hühner, die Katze **Socke** und die Störche **Klapper** und **Adele**. Mira wohnt hier und geht jeden Tag
+in den Forst. Um T+4:40 tagt der Dorfrat unter der Linde. Die Kamera startet weiterhin bei der Hütte.
 
 Ein Tag dauert 10 Minuten (05:30 bis 05:30 Uhr). Jeder Tag ist ein bisschen anders: Auf der
 Wechselparzelle fällt Jorin jeden Tag einen anderen Baum, nach vier Tagen ist der Kreis herum.
@@ -34,6 +43,13 @@ Entferntes ist leiser, drinnen klingt draußen dumpf, wer schläft, hört fast n
 Gitter, Kachel unter der Maus, Wege, Prüfung des Drehbuchs.
 Link auf einen Zeitpunkt: `#t75` (= T+1:15), Link auf eine Figur: `#jorin`.
 
+**Suchen** („Wo ist …?“): ein kleines Suchspiel wie im Wimmelbuch. Gefunden wird durch Anklicken in der
+Welt, manches nur zur richtigen Zeit (Funke beim Brot, Uhla bei Nacht). Jeder Auftrag hat einen „Tipp“
+mit Gegend und Tageszeit. Der Fortschritt bleibt im Browser gespeichert („Neu beginnen“ setzt ihn zurück).
+Neue Aufträge sind reine Daten in `src/world/suchen.js` (Item-id, Item-Typ oder Figur, dazu optional
+Zeitfenster, Nacht, Tätigkeit, Animation, Getragenes, Zustand oder Anzahl); Aufträge, deren Ziel es nicht
+gibt, werden übersprungen.
+
 ## Aufbau
 
 ```
@@ -52,13 +68,17 @@ src/engine/
 src/catalog/
   farben.js                     Palette, Hauttöne, Stoff- und Haarfarben
   items.js                      Item-Katalog (Bäume, Wände, Dach, Möbel, Technik 2042, Natur ...)
+  dorf-items.js                 Dorf-Items: Fachwerk, Dächer, Linde, Markt, Backstube, Energie, Garten
+  dorf-tiere.js                 Bäckerroboter Krume, Hühner, Katze, Störche
   figuren.js                    Figuren-Baukasten, Arten, Vorlagen
   mensch.js                     Menschen aus Teilen, 8 Blickrichtungen, alle Posen
   tiere.js                      Tiere, Drohne, Rückeroboter
 src/world/
   index.js                      Welt zusammenstecken, Loop-Länge, Tageslicht, Durchläufe
   karte.js                      Boden, Wege, Teich, Hütten-Grundriss, platzierte Items, Wald
+  dorf.js                       das Dorf Lindmoor: Häuser, Platz, Wege, Dorf-Items
   figuren/*.js                  eine Datei pro Figur: Aussehen, Profil, Lore, Tagesablauf
+  suchen.js                     Aufträge für das Suchspiel „Wo ist …?“
   begegnungen/*.js              Szenen mit mehreren Figuren
 tools/pruefen.mjs               Drehbuch ohne Browser prüfen: node tools/pruefen.mjs
 docs/                           Lore und Anleitung

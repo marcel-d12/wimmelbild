@@ -97,6 +97,7 @@ function baueBoden(def, items) {
   const G = F.gras.map(rgb), E = F.erde.map(rgb), Wa = F.wasser.map(rgb);
   const Wb = ['#1c2a20', '#24362a', '#2e4430', '#3a5236', '#4a5a34'].map(rgb), Li = ['#3f7a3a', '#56963f', '#74b548', '#93cc58', '#b4de72'].map(rgb), Di = F.holzHell.map(rgb);
   const sand = rgb('#d8c48a'), sandD = rgb('#a89060');
+  const Pf = ['#5a5448', '#8a8274', '#a49c8a', '#bcb39e', '#d4cbb4'].map(rgb);
   const wasserPixel = [];
   for (let py = 0; py < cv.h; py++) for (let pxl = 0; pxl < cv.w; pxl++) {
     const sx = pxl + minX + .5, sy = py + minY + .5;
@@ -123,6 +124,19 @@ function baueBoden(def, items) {
       const v = 2 + (nb - .5) * 1.6 + (fine - .5) * 1.4 + (bayer(pxl, py) - .5) * .9;
       c = E[Math.max(1, Math.min(4, Math.round(v)))];
       if (fine > .88) c = rgb(F.stein[3]);
+    } else if (tj === 'pflaster' || (t0 === 'pflaster' && tj !== 'weg')) {
+      // Kopfsteinpflaster: versetzte Reihen, dunkle Fugen, jeder Stein etwas anders
+      const ry = gy * 3.2, row = Math.floor(ry), rx = gx * 3.2 + (row % 2) * .5, col = Math.floor(rx);
+      const fy = ry - row, fx = rx - col;
+      const h = ((Math.imul(col + 101, 73856093) ^ Math.imul(row + 7, 19349663)) >>> 0) % 4;
+      if (fy < .14 || fx < .12) c = Pf[0];
+      else { const v = 1 + h * .7 + (fine - .5) * .8 + (fy < .3 ? .6 : 0) + (bayer(pxl, py) - .5) * .5; c = Pf[Math.max(1, Math.min(4, Math.round(v)))]; }
+    } else if (tj === 'acker') {
+      // Acker: Furchen entlang x, darauf junge Gerste
+      const fu = (gy * 2.5) % 1;
+      const v = (fu < .45 ? 1 : 3) + (nb - .5) * 1.2 + (bayer(pxl, py) - .5) * .8;
+      c = E[Math.max(0, Math.min(4, Math.round(v)))];
+      if (fu > .55 && fu < .8 && fine > .45) c = Li[fine > .8 ? 3 : 2];
     } else if (t0 === 'dielen') {
       const fx = gx - Math.floor(gx), plank = Math.floor(gy * 3);
       const v = 2 + ((plank * 7) % 3) * .4 + (fine - .5) * .8;

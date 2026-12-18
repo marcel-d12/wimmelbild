@@ -1,0 +1,75 @@
+import { vorlage } from '../../catalog/figuren.js';
+
+// Lene Okafor, 9, Tochter von Ines.
+// Orte: Bett (31, 115) · Küchenstuhl (27, 119) · Dorfschule im Lindenhaus: Stuhl (31, 110)
+// Backstube: Kundenplatz (41, 97) · Garten bei den Hühnern (52, 116) · Storchenwiese (60, 121)
+export default {
+  id: 'lene',
+  name: 'Lene Okafor',
+  art: 'mensch',
+  aussehen: vorlage('dorfkind', {
+    haut: 'braun',
+    haar: { stil: 'zoepfe', farbe: 'schwarz' },
+    oberteil: { stil: 'kleid', farbe: 'rosa' }, hose: { stil: 'shorts', farbe: 'gelb' }, schuhe: 'gruen',
+    extras: ['rucksack:tuerkis'],
+  }),
+  profil: {
+    typ: 'Schulkind, Tierforscherin (selbst ernannt)',
+    alter: 9,
+    charakter: ['neugierig', 'laut', 'erzählt Witze, die nur sie versteht', 'will Störchin werden, ersatzweise Tierärztin', 'mag Krume mehr als die meisten Menschen'],
+    aussehen: 'Zwei schwarze Zöpfe, rosa Kleid über gelben Shorts, grüne Turnschuhe, türkiser Rucksack mit einem Storch-Anhänger.',
+    taetigkeiten: ['kauft morgens die Brötchen und bezahlt mit einem Witz', 'geht in die Dorfschule im Lindenhaus', 'bringt Reparaturen zurück, weil sie gern Botin ist', 'füttert die Hühner und sammelt Eier', 'winkt jeden Tag den Störchen'],
+    lore: 'Lene kam mit zwei Jahren nach Lindmoor und kennt kein Leben ohne Krume, Störche und Solardächer. Die Dorfschule hat sieben Kinder; die Lehrerin ist per Video aus Moorbach zugeschaltet, Hanne passt auf. Lene hat eine Kinder-KI namens Pünktchen, die nur Fragen beantwortet, aber nichts für sie erledigt (so will es die Dorfordnung bis zwölf). Lene führt im Lindmoor-Funk die Rubrik „Krume niest“. Sie hat 312 Einträge. Im Dorfrat darf sie erst ab zehn abstimmen, sie sitzt aber trotzdem jedes Mal dabei, „zur Übung“.',
+    gedanken: [
+      { von: 0, bis: 35, text: 'Zzz … Klapper … Klapper … zzz.' },
+      { von: 35, bis: 65, text: 'Heute erzähl ich Tilde den Witz mit der Solarzelle. Der ist gut.' },
+      { von: 65, bis: 112, text: 'Bitte niesen, bitte niesen, bitte niesen.' },
+      { von: 112, bis: 190, text: 'Eintrag 313: Krume niest, 8:40 Uhr, Stärke 4 von 5.' },
+      { von: 190, bis: 242, text: 'Ich bin die Reparatur-Botin. Das ist ein richtiger Beruf. Fast.' },
+      { von: 242, bis: 280, text: 'Frieda hat zwei Eier gelegt! Paula keins. Paula ist faul.' },
+      { von: 280, bis: 340, text: 'Regenbogen wäre die beste Farbe. Ich darf nur noch nicht abstimmen.' },
+      { von: 340, bis: 400, text: 'Klapper! Klapper! Er hat geklappert. Für mich.' },
+      { von: 400, bis: 445, text: 'Noch fünf Minuten. Oder drei. Oder zehn.' },
+      { von: 445, bis: 600, text: 'Zzz … Krume … Hatschi … zzz.' },
+    ],
+  },
+  ki: { name: 'Pünktchen' },
+  tempo: 1.9,
+  start: { pos: [31, 115], hoehe: 9, tu: 'bettschlaf', blick: 'S', taetigkeit: 'Schläft' },
+  tagesablauf: [
+    { t: '0:35', hoehe: 0, geh: [30, 116], taetigkeit: 'Steht auf', welt: { item: 'bett-lene', zustand: 'leer' } },
+    { t: '0:37', blick: 'S', tu: 'strecken', dauer: 3 },
+    { t: '0:41', tu: 'hocken', dauer: 6, taetigkeit: 'Sucht ihren zweiten Schuh' },
+    { t: '0:50', geh: [27, 119], taetigkeit: 'Frühstückt' },
+    { t: '0:55', blick: 'O', tu: 'essen', hoehe: 7, dauer: 8 },
+    { t: '0:56', ki: 'Guten Morgen, Lene. Heute: Schule, Hühner, und Mama sagt: Zähne.', blase: 4.5 },
+    { t: '1:03', hoehe: 0, geh: [41, 97], taetigkeit: 'Holt Brötchen in der Backstube' },
+    { t: '1:20', blick: 'N', tu: 'stehen', denk: 'Bitte niesen, bitte niesen.', blase: 3 },
+    // 1:26 – 1:52: Begegnung „Krume niest“
+    { t: '1:52', geh: [31, 110], taetigkeit: 'Geht zur Dorfschule im Lindenhaus' },
+    { t: '2:08', traegt: null, blick: 'NO', tu: 'lesen', hoehe: 7, taetigkeit: 'Dorfschule: Mathe per Video aus Moorbach' },
+    { t: '2:40', denk: 'Sieben mal acht ist sechsundfünfzig. Sieben Hühner mal acht Eier ist Frühstück.', blase: 5 },
+    { t: '3:05', hoehe: 0, geh: [53, 96], taetigkeit: 'Holt Hannes Wasserkocher im Reparatur-Café' },
+    // 3:18 – 4:00: Begegnung „Lene bringt den Wasserkocher“
+    { t: '4:01', geh: [52, 116], taetigkeit: 'Füttert die Hühner und sammelt Eier' },
+    { t: '4:13', blick: 'O', tu: 'sammeln', dauer: 14 },
+    { t: '4:27', traegt: 'eier', geh: [42, 110], taetigkeit: 'Zum Dorfrat (zur Übung)' },
+    { t: '4:39', blick: 'N', tu: 'stehen' },
+    // 4:40 – 5:40: Begegnung „Der Dorfrat tagt unter der Linde“
+    { t: '5:41', geh: [60, 119], taetigkeit: 'Besucht die Störche' },
+    { t: '5:56', blick: [62, 120], tu: 'winken', dauer: 5, sag: 'Klapper! Adele! Gute Nacht!', blase: 3 },
+    { t: '6:01', tu: 'hocken', dauer: 18, taetigkeit: 'Beobachtet die Störche', denk: 'Wenn ich groß bin, werde ich Störchin.', blase: 3.5 },
+    { t: '6:20', geh: [52, 116], taetigkeit: 'Sagt den Hühnern gute Nacht' },
+    { t: '6:28', blick: 'O', tu: 'hocken', dauer: 8 },
+    { t: '6:37', geh: [41, 108], taetigkeit: 'Abends unter der Linde' },
+    { t: '6:52', blick: 'SO', tu: 'sitzen', hoehe: 7 },
+    { t: '7:10', tu: 'sitzreden', hoehe: 7, dauer: 4, sag: 'Noch fünf Minuten!', blase: 2.5 },
+    { t: '7:14', tu: 'sitzen', hoehe: 7 },
+    { t: '7:20', hoehe: 0, geh: [30, 116], taetigkeit: 'Geht schlafen' },
+    { t: '7:36', blick: 'S', tu: 'strecken', dauer: 3 },
+    { t: '7:40', geh: [31, 115] },
+    { t: '7:42', hoehe: 9, blick: 'S', tu: 'liegen', taetigkeit: 'Fragt Pünktchen noch etwas über Störche', welt: { item: 'bett-lene', zustand: 'belegt' } },
+    { t: '7:45', ki: 'Störche fliegen bis nach Afrika. Klapper war schon dreimal dort. Gute Nacht, Lene.', blase: 5 },
+    { t: '7:52', tu: 'bettschlaf', taetigkeit: 'Schläft' },
+  ],
+};

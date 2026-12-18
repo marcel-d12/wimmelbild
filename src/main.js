@@ -6,6 +6,7 @@ import { toScreen, toGrid } from './engine/iso.js';
 import { figurSprite, BAUKASTEN, ARTEN } from './catalog/figuren.js';
 import { ITEMS } from './catalog/items.js';
 import { Ton } from './engine/ton.js';
+import { SUCHAUFTRAEGE } from './world/suchen.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -134,6 +135,7 @@ const ende = (e) => {
   if (zug && !zug.bewegt && e.type === 'pointerup') {
     const p = R.pick(e.clientX, e.clientY);
     waehle(p);
+    suchFund(p);
   }
   if (zeiger.size === 0) zug = null;
   cv.classList.remove('ziehen');
@@ -153,7 +155,10 @@ function setzeZoom(z, cx, cy) {
   const [wx2, wy2] = R.screenToWorld(cx, cy);
   R.cam.x += wx - wx2; R.cam.y += wy - wy2;
 }
-window.addEventListener('resize', () => R.resize());
+window.addEventListener('resize', () => { R.resize(); knoepfeHoehe(); });
+// Höhe der Knopfleiste (auf dem Handy umbricht sie), damit Fenster nicht darüber liegen
+function knoepfeHoehe() { document.body.style.setProperty('--knoepfe-h', document.querySelector('.knoepfe').offsetHeight + 'px'); }
+knoepfeHoehe();
 
 window.addEventListener('keydown', (e) => {
   if (e.target.matches('input, select, textarea')) return;
@@ -162,7 +167,7 @@ window.addEventListener('keydown', (e) => {
   else if (e.key === 'ArrowRight') springe(S.t + (e.shiftKey ? 1 : 10));
   else if (e.key === 'a' || e.key === 'A') toggleAdmin();
   else if (e.key === 'h' || e.key === 'H') setzeUI(!S.ohneUI);
-  else if (e.key === 'Escape') { if (S.ohneUI) setzeUI(false); waehle(null); schliesse('katalog'); }
+  else if (e.key === 'Escape') { if (S.ohneUI) setzeUI(false); waehle(null); schliesse('katalog'); schliesse('suchen'); }
   else if (e.key === '+') setzeZoom(R.cam.zoom + 1, innerWidth / 2, innerHeight / 2);
   else if (e.key === '-') setzeZoom(R.cam.zoom - 1, innerWidth / 2, innerHeight / 2);
 });
@@ -173,7 +178,14 @@ function waehle(p) {
   if (!p) { $('info').hidden = true; return; }
   zeigeInfo();
 }
-function schliesse(id) { $(id).hidden = true; if (id === 'info') S.auswahl = null; if (id === 'figurenliste') $('btn-figuren').classList.remove('an'); }
+function schliesse(id) {
+  $(id).hidden = true;
+  if (id === 'info') S.auswahl = null;
+  if (id === 'figurenliste') $('btn-figuren').classList.remove('an');
+  if (id === 'suchen') suchFensterZu();
+}
+// Auf schmalen Bildschirmen teilen sich alle Fenster denselben Platz unten: immer nur eins offen
+const schmal = () => window.innerWidth < 700;
 document.querySelectorAll('[data-zu]').forEach(b => b.addEventListener('click', () => schliesse(b.dataset.zu)));
 
 // Sprite auf den sichtbaren Bereich zuschneiden und ganzzahlig vergrößern
@@ -195,6 +207,7 @@ let infoSig = '';
 function zeigeInfo() {
   infoSig = '';
   $('figurenliste').hidden = true; $('btn-figuren').classList.remove('an');
+  if (schmal() && !$('suchen').hidden) schliesse('suchen');
   $('info').hidden = false;
   aktualisiereInfo(true);
 }
@@ -266,6 +279,7 @@ $('btn-figuren').onclick = () => {
   const box = $('figurenliste');
   if (!box.hidden) { schliesse('figurenliste'); return; }
   $('info').hidden = true;
+  if (schmal() && !$('suchen').hidden) schliesse('suchen');
   box.hidden = false; $('btn-figuren').classList.add('an');
   const inh = $('figuren-inhalt');
   inh.replaceChildren();
@@ -443,6 +457,199 @@ function zeigeKatalog() {
     wuerfeln();
   }
 }
+
+// ---------------- Suchspiel „Wo ist …?“ ----------------
+// Aufträge stehen in src/world/suchen.js. Gefunden wird durch Anklicken in der Welt (suchFund).
+const SUCH = { liste: [], stand: null, toastTimer: 0, neuTimer: 0 };
+function suchLade() {
+  const st = speicher.get('suchen', null);
+  SUCH.stand = st && typeof st === 'object' && st.gefunden && typeof st.gefunden === 'object'
+    ? { gefunden: st.gefunden, aktuell: st.aktuell || null, begonnen: !!st.begonnen }
+    : { gefunden: {}, aktuell: null, begonnen: false };
+}
+const suchSpeichern = () => speicher.set('suchen', SUCH.stand);
+
+// Aufträge prüfen: Nur was es in der Welt wirklich gibt, kommt in die Liste.
+function suchVorbereiten() {
+  const ids = new Set();
+  for (const a of Array.isArray(SUCHAUFTRAEGE) ? SUCHAUFTRAEGE : []) {
+    try {
+      if (!a || !a.id || !a.text || ids.has(a.id)) throw new Error('Auftrag ohne id/text oder doppelt');
+      const ziele = (Array.isArray(a.ziel) ? a.ziel : [a.ziel]).filter(z => z && typeof z === 'object').map(z => {
+        const fenster = !z.zeit ? null : (Array.isArray(z.zeit[0]) ? z.zeit : [z.zeit]).map(([v, b]) => [zeit(v), zeit(b)]);
+        if (fenster && fenster.some(([v, b]) => isNaN(v) || isNaN(b))) throw new Error('Zeitfenster unlesbar');
+        let kand = [];
+        if (z.item) kand = welt.byId.has(z.item) ? [z.item] : [];
+        else if (z.typ) kand = welt.items.filter(i => i.typ === z.typ).map(i => i.id);
+        else if (z.figur) kand = welt.comp.figuren.has(z.figur) ? [z.figur] : [];
+        else if (Array.isArray(z.figuren)) kand = z.figuren.filter(id => welt.comp.figuren.has(id));
+        return { ...z, fenster, kand };
+      }).filter(z => z.kand.length);
+      const alle = new Set(ziele.flatMap(z => z.kand));
+      if (!alle.size) throw new Error('Ziel gibt es in der Welt nicht');
+      const n = a.anzahl === 'alle' ? alle.size : a.anzahl > 0 ? Math.min(Math.floor(a.anzahl), alle.size) : 1;
+      ids.add(a.id);
+      SUCH.liste.push({ id: a.id, text: a.text, hinweis: a.hinweis || '', tipp: a.tipp || '', ziele, n, menge: !!a.anzahl });
+    } catch (err) {
+      console.info('Suchauftrag übersprungen:', a?.id || a, '–', err.message);
+    }
+  }
+}
+const suchGefunden = (a) => (Array.isArray(SUCH.stand.gefunden[a.id]) ? SUCH.stand.gefunden[a.id] : []);
+const suchFertig = (a) => suchGefunden(a).length >= a.n;
+const suchAktuell = () => SUCH.liste.find(a => a.id === SUCH.stand.aktuell && !suchFertig(a)) || SUCH.liste.find(a => !suchFertig(a)) || null;
+
+// Passt das Angeklickte zum Ziel? Gibt den Schlüssel des Treffers zurück (Item-id oder Figur-id).
+// streng = false: nur „das richtige Ding“, ohne Zeit und Tätigkeit (für den „Fast!“-Hinweis).
+function suchTrifft(z, p, streng = true) {
+  let key;
+  if (p.kind === 'item') {
+    const it = p.ref;
+    if (!(z.item ? it.id === z.item : z.typ ? it.typ === z.typ : false)) return null;
+    if (streng && z.zustand && welt.zustand(it, S.t) !== z.zustand) return null;
+    key = it.id;
+  } else {
+    const id = p.ref.fig?.id;
+    if (!(z.figur ? z.figur === id : Array.isArray(z.figuren) && z.figuren.includes(id))) return null;
+    if (streng) {
+      const st = jetzt(p.ref);
+      if (st.versteckt) return null;
+      if (z.taetigkeit && !String(st.taetigkeit || '').includes(z.taetigkeit)) return null;
+      if (z.anim && st.anim !== z.anim) return null;
+      if (z.traegt && st.traegt !== z.traegt) return null;
+    }
+    key = id;
+  }
+  if (streng && z.fenster && !z.fenster.some(([v, b]) => v <= b ? S.t >= v && S.t <= b : S.t >= v || S.t <= b)) return null;
+  if (streng && z.nacht && R.tageslicht(S.t).dunkel < .3) return null;
+  return key;
+}
+
+function suchFund(p) {
+  if (!p || !SUCH.liste.length) return;
+  const neu = [];
+  for (const a of SUCH.liste) {
+    if (suchFertig(a)) continue;
+    for (const z of a.ziele) {
+      const key = suchTrifft(z, p);
+      if (key == null) continue;
+      const g = suchGefunden(a);
+      if (!g.includes(key)) { SUCH.stand.gefunden[a.id] = [...g, key]; neu.push(a); }
+      break;
+    }
+  }
+  if (neu.length) {
+    SUCH.stand.begonnen = true;
+    suchSpeichern();
+    const a = neu[0], g = suchGefunden(a).length;
+    const name = p.kind === 'fig' ? p.ref.fig.name : p.ref.name;
+    const allesFertig = SUCH.liste.every(suchFertig);
+    suchToast(allesFertig ? 'Alles gefunden! Der Forst hat keine Geheimnisse mehr vor dir.'
+      : a.menge && !suchFertig(a) ? `Gefunden: ${name} (${g} von ${a.n})`
+      : `Gefunden: ${a.text}`, true);
+    suchKlang(suchFertig(a));
+    suchZeige(neu.map(x => x.id));
+    return;
+  }
+  // Das richtige Ding, aber nicht im richtigen Moment (oder schon gezählt)? Dann ein freundlicher Hinweis.
+  const akt = suchAktuell();
+  const offen = SUCH.liste.filter(a => !suchFertig(a)).sort((x, y) => (y === akt) - (x === akt));
+  for (const a of offen) {
+    const key = a.ziele.map(z => suchTrifft(z, p, false)).find(k => k != null);
+    if (key == null) continue;
+    const rest = a.n - suchGefunden(a).length;
+    suchToast(a.menge && suchGefunden(a).includes(key) ? `Den hast du schon. Noch ${rest} übrig.` : `Fast! Für „${a.text}“ ist es nicht der richtige Moment.`, false);
+    return;
+  }
+}
+
+function suchToast(text, gut) {
+  const el = $('such-toast');
+  el.textContent = text;
+  el.classList.toggle('gut', !!gut);
+  el.hidden = false;
+  el.classList.remove('weg'); void el.offsetWidth; el.classList.add('zeigen');
+  clearTimeout(SUCH.toastTimer);
+  SUCH.toastTimer = setTimeout(() => { el.classList.remove('zeigen'); el.hidden = true; }, 2800);
+}
+// Dezentes „Pling“ über die vorhandene Ton-Engine, nur wenn der Ton ohnehin an ist
+function suchKlang(ganz) {
+  try {
+    if (!ton.an || !ton.ac) return;
+    ton.piep(988, .22, .09, 'sine', 'aussen');
+    ton.piep(1319, ganz ? .5 : .3, .08, 'sine', 'aussen', .11);
+    if (ganz) ton.piep(1760, .6, .06, 'sine', 'aussen', .24);
+  } catch { }
+}
+
+// Liste, Fortschritt, Abzeichen
+function suchZeige(frisch = []) {
+  const fertig = SUCH.liste.filter(suchFertig).length, n = SUCH.liste.length;
+  $('such-stand').textContent = n ? (fertig === n ? `Alle ${n} gefunden. Wunderbar!` : `${fertig} von ${n} gefunden`) : 'Gerade gibt es nichts zu suchen.';
+  $('such-balken').style.width = (n ? fertig / n * 100 : 0) + '%';
+  const akt = suchAktuell();
+  const fokus = document.activeElement?.closest?.('#such-liste') ? document.activeElement.dataset.fokus : null;
+  const ol = $('such-liste');
+  ol.innerHTML = SUCH.liste.map((a, i) => {
+    const g = suchGefunden(a).length, ok = suchFertig(a), istAkt = akt === a;
+    return `<li class="${ok ? 'erledigt' : ''}${istAkt ? ' aktuell' : ''}${frisch.includes(a.id) ? ' frisch' : ''}" data-id="${esc(a.id)}">
+      <span class="haken" aria-hidden="true">${ok ? '✓' : ''}</span>
+      <div class="such-text">
+        <button class="such-wahl" data-fokus="w${i}" aria-pressed="${istAkt}" ${ok ? 'disabled' : ''} title="${ok ? 'Gefunden' : 'Diesen Auftrag als Nächstes suchen'}">${esc(a.text)}<span class="sr">${ok ? ' (gefunden)' : ''}</span></button>
+        ${a.menge ? `<span class="zaehler">${g} von ${a.n}</span>` : ''}
+        ${a.hinweis ? `<small>${esc(a.hinweis)}</small>` : ''}
+        <p class="tipp-text" id="tipp-${i}" hidden>${esc(a.tipp || 'Schau dich gut um!')}</p>
+      </div>
+      ${ok ? '' : `<button class="such-tipp" data-fokus="t${i}" aria-expanded="false" aria-controls="tipp-${i}">Tipp</button>`}
+    </li>`;
+  }).join('');
+  ol.querySelectorAll('.such-wahl').forEach(b => b.onclick = () => {
+    SUCH.stand.aktuell = b.closest('li').dataset.id; SUCH.stand.begonnen = true; suchSpeichern(); suchZeige();
+  });
+  ol.querySelectorAll('.such-tipp').forEach(b => b.onclick = () => {
+    const t = b.closest('li').querySelector('.tipp-text');
+    t.hidden = !t.hidden; b.setAttribute('aria-expanded', String(!t.hidden)); b.classList.toggle('an', !t.hidden);
+  });
+  if (fokus) ol.querySelector(`[data-fokus="${fokus}"]`)?.focus();
+  // Abzeichen: zugeklappt, zeigt den aktuellen Auftrag
+  const ab = $('such-abzeichen');
+  ab.innerHTML = akt ? `<b>Suche:</b> ${esc(akt.text)}${akt.menge ? ` <span class="zaehler">${suchGefunden(akt).length}/${akt.n}</span>` : ''} <span class="such-mini">${fertig}/${n}</span>`
+    : `<b>Suchspiel:</b> alles gefunden <span class="such-mini">${fertig}/${n}</span>`;
+  ab.hidden = !(SUCH.stand.begonnen && $('suchen').hidden && n);
+}
+function suchFensterAuf() {
+  if (schmal()) { $('info').hidden = true; S.auswahl = null; schliesse('figurenliste'); }
+  $('suchen').hidden = false;
+  $('btn-suchen').classList.add('an'); $('btn-suchen').setAttribute('aria-expanded', 'true');
+  if (!SUCH.stand.begonnen) { SUCH.stand.begonnen = true; suchSpeichern(); }
+  suchZeige();
+}
+function suchFensterZu() {
+  $('btn-suchen').classList.remove('an'); $('btn-suchen').setAttribute('aria-expanded', 'false');
+  suchZeige();
+}
+function suchNeu() {
+  const b = $('such-neu');
+  if (!b.classList.contains('warn')) {
+    b.classList.add('warn'); b.textContent = 'Wirklich? Alles zurücksetzen';
+    clearTimeout(SUCH.neuTimer);
+    SUCH.neuTimer = setTimeout(() => { b.classList.remove('warn'); b.textContent = 'Neu beginnen'; }, 4000);
+    return;
+  }
+  clearTimeout(SUCH.neuTimer);
+  b.classList.remove('warn'); b.textContent = 'Neu beginnen';
+  SUCH.stand = { gefunden: {}, aktuell: null, begonnen: true };
+  suchSpeichern();
+  suchZeige();
+  suchToast('Alles auf Anfang. Viel Spaß beim Suchen!', false);
+}
+suchLade();
+suchVorbereiten();
+$('btn-suchen').onclick = () => { if ($('suchen').hidden) suchFensterAuf(); else schliesse('suchen'); };
+$('such-abzeichen').onclick = suchFensterAuf;
+$('such-neu').onclick = suchNeu;
+window.WIMMEL.such = { SUCH, trifft: suchTrifft, springe, S }; // für Tests und die Konsole
+suchZeige();
 
 // ---------------- Start ----------------
 ausHash();

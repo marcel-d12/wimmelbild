@@ -30,7 +30,7 @@ export function baueGitter(def) {
       start: p.zustand ?? (it.zustaende ? it.zustaende[0] : 'standard'),
       name: p.name || it.name, beschreibung: p.beschreibung || it.beschreibung,
     };
-    inst.key = p.pos[0] + a / 2 + p.pos[1] + b / 2 - (it.flach ? .6 : 0); // Tiefensortierung
+    inst.key = p.pos[0] + a / 2 + p.pos[1] + b / 2 - (it.flach ? .6 : 0) - (it.versatz || 0); // Tiefensortierung (versatz: niedrige Sitzmöbel früher malen, damit Sitzende davor erscheinen)
     items.push(inst);
     for (let i = 0; i < a; i++) for (let k = 0; k < b; k++) {
       const x = p.pos[0] + i, y = p.pos[1] + k;

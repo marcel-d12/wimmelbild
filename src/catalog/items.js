@@ -15,13 +15,14 @@
 import { P as F } from './farben.js';
 import { px, rect, poly, line, blob, ellipse, bayer, shade, mix, ramp } from '../engine/pixel.js';
 import { baue } from '../engine/formen.js';
+import { DORF_ITEMS } from './dorf-items.js';
 
 const SCH = F.schatten;
 
 // ---------- Hilfen für Bäume ----------
 // Schatten werden in den Boden "eingebrannt" (siehe welt.js), nicht ins Item-Bild.
 function schatten() { }
-function stamm(g, P, h, w = 3, r = F.rinde, rand = Math.random) {
+export function stamm(g, P, h, w = 3, r = F.rinde, rand = Math.random) {
   const [x, y] = P(.5, .5, 0);
   const x0 = x - Math.floor(w / 2);
   for (let i = 0; i < h; i++) {
@@ -139,16 +140,16 @@ function schirmkiefer(g, P, o) {
     blob(g, tx + dx, top + dy, rx, ry, F.nadel, { rand: r, rough: .55, dither: 1.2 });
   }
 }
-function laubbaum(g, P, o, R = F.laub, opts = {}) {
+export function laubbaum(g, P, o, R = F.laub, opts = {}) {
   const r = o.rand;
   const s = (opts.scale || 1);
   const rinde = opts.rinde || F.rinde;
   const stH = Math.round((opts.stamm || 46) * s);
-  stamm(g, P, stH, opts.stammBreite || Math.max(3, Math.round(5 * s)), rinde, r);
+  if (opts.stammFn) opts.stammFn(g, P, stH, rinde, r); else stamm(g, P, stH, opts.stammBreite || Math.max(3, Math.round(5 * s)), rinde, r);
   const [cx, by] = P(.5, .5, 0);
   const cy = by - (opts.krone || 82) * s;
   // Äste
-  for (const [dx, dy, c] of [[-10, 10, 2], [11, 8, 1], [-4, -4, 2], [6, -2, 1]]) {
+  if (!opts.stammFn) for (const [dx, dy, c] of [[-10, 10, 2], [11, 8, 1], [-4, -4, 2], [6, -2, 1]]) {
     line(g, cx, by - stH + 6, cx + dx * s, cy + dy * s, rinde[c]); line(g, cx + 1, by - stH + 6, cx + dx * s + 1, cy + dy * s, rinde[c]);
   }
   const blobs = opts.blobs || [[-14, 8, 15, 12], [14, 8, 15, 12], [0, -10, 18, 14], [-7, 14, 14, 10], [8, 15, 13, 9], [-2, 2, 16, 12], [10, -6, 12, 10], [-11, -4, 12, 10]];
@@ -161,7 +162,7 @@ function laubbaum(g, P, o, R = F.laub, opts = {}) {
   }
 }
 
-function blumen(g, P, o, farben, n = 7) {
+export function blumen(g, P, o, farben, n = 7) {
   const r = o.rand;
   for (let i = 0; i < n; i++) {
     const gx = .15 + r() * .7, gy = .15 + r() * .7;
@@ -173,7 +174,7 @@ function blumen(g, P, o, farben, n = 7) {
   }
 }
 
-function holzscheibe(g, x, y, rr = 2) {
+export function holzscheibe(g, x, y, rr = 2) {
   ellipse(g, x, y, rr, rr * 0.9, F.holzHell[3]);
   px(g, x, y, F.holz[2]);
   if (rr > 2) { px(g, x - 1, y, F.holzHell[2]); px(g, x + 1, y, F.holzHell[2]); }
@@ -1079,6 +1080,9 @@ export const ITEMS = {
     zeichne: (g, P, o) => { if (o.zustand !== 'da') return; const [x, y] = P(.5, .5, 0); ellipse(g, x, y - 2, 2.4, 2.2, '#d6303a'); px(g, x - 1, y - 3, '#ff8a8a'); px(g, x + 1, y - 2, '#fff4d0'); px(g, x, y - 5, F.rinde[2]); px(g, x + 1, y - 5, F.laub[3]); },
   },
 };
+
+// Das Dorf Lindmoor bringt eigene Items mit (siehe dorf-items.js)
+Object.assign(ITEMS, DORF_ITEMS);
 
 // Kategorien für den Katalog im Admin-Tool
 export const KATEGORIEN = [...new Set(Object.values(ITEMS).map(i => i.kategorie))];
