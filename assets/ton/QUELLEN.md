@@ -1,6 +1,8 @@
 # Quellen der Tondateien
 
-Alle Dateien: Lizenz **CC0 1.0** (https://creativecommons.org/publicdomain/zero/1.0/), heruntergeladen am 18.12.2026 von OpenGameArt.org.
+## Von OpenGameArt.org
+
+Alle Dateien: Lizenz **CC0 1.0** (https://creativecommons.org/publicdomain/zero/1.0/), heruntergeladen am 18.12.2026.
 Änderung bei allen: umgewandelt nach MP3 (ffmpeg, Metadaten entfernt), Atmos 96–128 kbit/s Stereo, Einzellaute 96 kbit/s Mono. Sonst unverändert (keine Schnitte).
 Geprüft wurden Lizenzangabe auf der Seite, Länge und Spektrogramm (echte Aufnahme statt Synthesizer). Probehören im Browser steht noch aus.
 
@@ -24,3 +26,25 @@ Geprüft wurden Lizenzangabe auf der Seite, Länge und Spektrogramm (echte Aufna
 | tiere/kueken-piepen.mp3 | Küken piepen | technopeasant | Peeps.ogg aus baby-animals_0.zip | https://opengameart.org/content/baby-animals-sounds-pack |
 | alltag/baum-faellt.mp3 | Axthieb, Baum fällt, Aufprall | kheetor | chop-tree-fall.ogg | https://opengameart.org/content/tree-chop-fall-thud |
 | alltag/fahrradklingel.mp3 | Fahrradklingel | antumdeluge | rotating_bicycle_bell-1.ogg aus bicycle_sounds.zip | https://opengameart.org/content/bicycle-sounds |
+
+## Von Freesound.org
+
+Alle Dateien: Lizenz **CC0 1.0**, geprüft auf der jeweiligen Seite am 18.12.2026. Datei ist die öffentliche Vorschau in hoher Qualität (MP3, ca. 128 kbit/s) und wurde unverändert übernommen (nur umbenannt). Das ist dieselbe Aufnahme wie der Original-Download, nur komprimiert.
+
+| Datei | Inhalt | Urheber (Freesound) | Länge | Quelle |
+|---|---|---|---|---|
+| tiere/fuchs-schrei.mp3 | Fuchs schreit im Wald | nielstii | 0:19 | https://freesound.org/people/nielstii/sounds/554308/ |
+| tiere/fuchs-bellen.mp3 | Fuchs bellt | gadzooks | 0:32 | https://freesound.org/people/gadzooks/sounds/397655/ |
+| tiere/reh-schrecken.mp3 | Reh schreckt (bellt) | raoul_slayer | 1:18 | https://freesound.org/people/raoul_slayer/sounds/203593/ |
+| tiere/waldkauz-rufe.mp3 | Waldkauz ruft (Eule) | Patrick_Corra | 0:38 | https://freesound.org/people/Patrick_Corra/sounds/745208/ |
+| tiere/waldkauz-kurz.mp3 | Waldkauz, kurzer Ruf | faxfaxfax | 0:07 | https://freesound.org/people/faxfaxfax/sounds/655380/ |
+| tiere/storch-klappern.mp3 | Störche klappern | Breviceps | 0:08 | https://freesound.org/people/Breviceps/sounds/705861/ |
+| tiere/huhn-gackern.mp3 | Huhn gackert | Breviceps | 0:15 | https://freesound.org/people/Breviceps/sounds/456803/ |
+| tiere/grauspecht.mp3 | Grauspecht ruft | jjbubo | 1:05 | https://freesound.org/people/jjbubo/sounds/474860/ |
+| tiere/grasfrosch.mp3 | Grasfrosch am Wasser | IchBinChrist | 1:11 | https://freesound.org/people/IchBinChrist/sounds/424288/ |
+| tiere/erdkroete.mp3 | Erdkröte | Breviceps | 0:11 | https://freesound.org/people/Breviceps/sounds/462863/ |
+| tiere/amsel-gesang.mp3 | Amsel singt | Sacha.Julien | 1:23 | https://freesound.org/people/Sacha.Julien/sounds/725332/ |
+| tiere/kuckuck.mp3 | Kuckuck | Chilsville | 0:13 | https://freesound.org/people/Chilsville/sounds/574121/ |
+| alltag/strassenbahn.mp3 | Straßenbahn fährt vorbei (Jena) | EljasHaa | 0:05 | https://freesound.org/people/EljasHaa/sounds/773128/ |
+
+Noch ohne Aufnahme: Biber, Hase (beide fast stumm), Reiher (nur eine 3-Stunden-Aufnahme gefunden).
