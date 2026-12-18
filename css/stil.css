@@ -196,3 +196,60 @@ body.ohne-ui .kopf, body.ohne-ui .knoepfe, body.ohne-ui .fenster, body.ohne-ui .
 .frage-a.fehler { color: #a03a30; }
 .frage-form { display: flex; gap: 6px; margin-top: 8px; }
 .frage-form input { flex: 1; min-width: 0; font: inherit; padding: 6px 8px; border: 2px solid #e2d6b8; border-radius: 6px; background: #fff; }
+
+/* ---------- Tafeln: Geräte, die aussehen wie das echte Ding (src/anzeigen.js) ---------- */
+.tafel { margin: 14px 0 6px; border-radius: 10px; overflow: hidden; font-variant-numeric: tabular-nums; }
+.tafel-kopf { display: flex; align-items: center; gap: 10px; padding: 8px 12px; font-weight: 700; }
+.tafel-kopf .halt { flex: 1; font-size: 17px; }
+.tafel-kopf .t-uhr { font-size: 17px; }
+.tafel-abfahrt.mit-gleis .tafel-spalten, .tafel-abfahrt.mit-gleis .tafel-zeile { grid-template-columns: 36px 1fr 22px 48px 64px; }
+
+/* Abfahrtsanzeige: schwarzes Gehäuse, grünes Dach, Bernstein-LEDs */
+.tafel-abfahrt { background: #15161d; border: 4px solid #2f6e3c; box-shadow: inset 0 0 0 2px #000, 0 3px 0 #1e4a28; color: #ffb347; font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace; }
+.tafel-abfahrt .tafel-kopf { background: #2f6e3c; color: #f6efe0; font-family: inherit; }
+.tafel-abfahrt .h-zeichen { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: #f0cf3a; color: #2f6e3c; font-weight: 900; box-shadow: 0 0 0 2px #f6efe0; }
+.tafel-spalten { display: grid; grid-template-columns: 40px 1fr 48px 64px; gap: 8px; padding: 6px 12px 2px; font-size: 11px; color: #b0782e; text-transform: uppercase; letter-spacing: .08em; }
+.tafel-zeile { display: grid; grid-template-columns: 40px 1fr 48px 64px; gap: 8px; align-items: center; width: 100%; padding: 7px 12px; border: 0; border-top: 1px dashed #3a2c1a; background: transparent; color: inherit; font: inherit; font-size: 15px; text-align: left; text-shadow: 0 0 6px rgba(255, 170, 60, .55);
+  background-image: radial-gradient(rgba(0,0,0,.35) 1px, transparent 1.2px); background-size: 3px 3px; }
+button.tafel-zeile { cursor: pointer; }
+button.tafel-zeile:hover, button.tafel-zeile:focus-visible { background-color: #2a2010; outline: none; }
+.tafel-zeile .linie { display: inline-grid; place-items: center; height: 24px; border-radius: 5px; background: #ffb347; color: #15161d; font-weight: 800; text-shadow: none; }
+.tafel-zeile .ziel { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.tafel-zeile .gleis { font-size: 14px; color: #c08a3e; text-align: center; }
+.tafel-zeile .min { text-align: right; font-weight: 700; white-space: nowrap; }
+.tafel-zeile.blinkt .min { animation: tafel-blink 1s steps(2) infinite; }
+.tafel-zeile.leer { display: block; color: #c08a3e; }
+@keyframes tafel-blink { 50% { opacity: .25; } }
+.tafel-lauf { overflow: hidden; white-space: nowrap; border-top: 2px solid #2a2b33; padding: 6px 0; font-size: 13px; color: #e09030; }
+.tafel-lauf span { display: inline-block; padding-left: 100%; animation: tafel-lauf 18s linear infinite; }
+@keyframes tafel-lauf { to { transform: translateX(-100%); } }
+
+/* ABBE-Säule: dunkles Glas, türkiser Ring, Kacheln wie ein Touchscreen */
+.tafel-abbe { background: linear-gradient(160deg, #1f2733, #13171f); border: 3px solid #2fb3b0; color: #e6fbf8; }
+.tafel-abbe .tafel-kopf { color: #7ff7e6; }
+.tafel-abbe .ring { width: 20px; height: 20px; border-radius: 50%; border: 3px solid #7ff7e6; box-shadow: 0 0 8px #2fb3b0; }
+.kacheln { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 4px 12px 10px; }
+.kachel { background: rgba(127, 247, 230, .08); border: 1px solid rgba(127, 247, 230, .3); border-radius: 8px; padding: 8px 10px; }
+.k-titel { font-size: 12px; color: #9fe8de; }
+.k-wert { font-size: 22px; font-weight: 800; color: #fff; }
+.k-unter { font-size: 12px; color: #b9cfd0; }
+.umfrage { padding: 0 12px 10px; }
+.u-frage { font-size: 13px; margin-bottom: 4px; color: #9fe8de; }
+.u-balken { display: flex; height: 24px; border-radius: 6px; overflow: hidden; font-size: 12px; font-weight: 700; }
+.u-balken span { display: grid; place-items: center; }
+.u-balken .ja { background: #2f86d0; } .u-balken .nein { background: #c43f3a; }
+.messing { display: block; width: calc(100% - 24px); margin: 0 12px 12px; padding: 9px; border-radius: 22px; border: 2px solid #8a6a2a; background: radial-gradient(circle at 35% 30%, #f6e09a, #c9a04a 60%, #8a6a2a); color: #3a2a0a; font-weight: 800; cursor: pointer; }
+.messing:hover { filter: brightness(1.08); }
+
+/* Hain: E-Papier, grauweiß, schwarze Schrift, ein bisschen Grün */
+.tafel-hain { background: #e8ebe4; border: 4px solid #2a3a30; color: #1b1f1c; font-family: Georgia, 'Times New Roman', serif; }
+.tafel-hain .tafel-kopf { background: #3f8f5a; color: #f6f8f2; font-family: system-ui, sans-serif; }
+.tafel-hain .blatt { width: 14px; height: 18px; background: #c7e874; border-radius: 0 80% 0 80%; }
+.feld { padding: 7px 12px; border-top: 1px solid #c9cec4; }
+.f-titel { font-family: system-ui, sans-serif; font-weight: 800; font-size: 13px; color: #2f6e3c; }
+.f-titel small { font-weight: 400; color: #5d6b5e; }
+.f-text { font-size: 15px; line-height: 1.35; }
+.f-balken { display: grid; gap: 3px; margin-top: 5px; }
+.f-balken span { display: block; height: 7px; border-radius: 3px; }
+.f-balken .sonne { background: #f0a028; } .f-balken .wind { background: #2fb3b0; }
+.tafel-hain .fuss { padding: 6px 12px 8px; font-size: 13px; font-style: italic; border-top: 1px solid #c9cec4; }

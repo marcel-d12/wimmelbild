@@ -157,10 +157,11 @@ function baueBoden(def, items) {
       const v = 3 + (fine - .5) * .8 + (bayer(pxl, py) - .5) * .5;
       c = Pf[Math.max(2, Math.min(4, Math.round(v)))];
       if (ry < .06 || rx < .05) c = Pf[1];
-      if (Math.floor(gy) === 139) {
-        if (fy > .5 && fy < .68) c = ((Math.floor(gx * 8) + Math.floor(gy * 8)) % 2) ? rgb('#e8d070') : rgb('#f4f0e0');
-        if (fy > .88) c = Pf[0];
-      }
+      // Kante zum Gleis (Gleis in +y oder in -y daneben)
+      const kx = Math.floor(gx), ky = Math.floor(gy);
+      const tast = () => ((Math.floor(gx * 8) + Math.floor(gy * 8)) % 2) ? rgb('#e8d070') : rgb('#f4f0e0');
+      if (terr(kx, ky + 1) === 'gleis') { if (fy > .5 && fy < .68) c = tast(); if (fy > .88) c = Pf[0]; }
+      if (terr(kx, ky - 1) === 'gleis') { if (fy > .32 && fy < .5) c = tast(); if (fy < .12) c = Pf[0]; }
     } else if (tj === 'acker') {
       // Acker: Furchen entlang x, darauf junge Gerste
       const fu = (gy * 2.5) % 1;

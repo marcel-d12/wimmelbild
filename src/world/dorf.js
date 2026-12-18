@@ -179,7 +179,7 @@ export const DORF_PLATZIERT = [
   { id: 'stand-gemuese', item: 'marktstand', pos: [38, 113], variante: 0, name: 'Gemüsestand', beschreibung: 'Tomaten, Salat und Möhren aus dem Gemeinschaftsgarten. Den Preis handelt Vorrat mit den Fürsprechern der Kundschaft aus. Ines tauscht nur mit Mira, und nie gegen Zucchini („Davon haben wir selbst zu viele“).' },
   { id: 'stand-eier', item: 'marktstand', pos: [47, 103], variante: 1, name: 'Eier und Honig', beschreibung: 'Eier vom Hühnermobil, Honig von Jorins Bienen. Die Fürsprecher handeln die Preise aus, Bernd schreibt sie trotzdem mit Bleistift ins Heft. „Falls der Strom ausfällt.“' },
   { id: 'stand-dinge', item: 'marktstand', pos: [49, 107], r: 1, variante: 2, name: 'Tauschregal', beschreibung: 'Bücher, Toaster, Spielzeug: Was repariert ist und keiner mehr braucht, kommt hierher. Nimm eins, bring eins.' },
-  { item: 'dorfanzeige', pos: [36, 111] },
+  { id: 'dorfanzeige', item: 'dorfanzeige', pos: [36, 111] },
   { item: 'laterne', id: 'dorf-laterne-1', pos: [38, 106] }, { item: 'laterne', id: 'dorf-laterne-2', pos: [48, 112] },
   { item: 'laterne', id: 'dorf-laterne-3', pos: [39, 98] }, { item: 'laterne', id: 'dorf-laterne-4', pos: [51, 104] },
   { item: 'blumen', pos: [36, 107], variante: 1 }, { item: 'blumen', pos: [36, 112], variante: 2 }, { item: 'blumen', pos: [46, 100], variante: 3 },

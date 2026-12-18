@@ -295,6 +295,67 @@ ist grün) durch die Äcker zum **Halt Lindmoor Süd**. Dort liegt das eingleisi
 - **Die Betriebsfahrt**: Um 3:13 Uhr (Loop 9:16) rollt Zug 7 ohne Licht, ohne Fahrgäste und ohne Halt nach
   Westen. Sie steht auf keiner Anzeige. (Suchauftrag „Die Fahrt, die in keinem Fahrplan steht“.)
 
+## Der Jenaer Markt (zweite Szene, `#jena`)
+
+Derselbe Tag wie in Lindmoor, gut 15 Kilometer westlich: der Marktplatz von Jena, seit 2036 autofrei. Sieben Wochen
+Wahlkampf liegen schon hinter der Stadt, vier Monate noch vor ihr: Am 4. Oktober stimmt Jena über die
+**Zweite Stimme** ab, ob ABBE, die Stadt-KI, im Stadtrat eine echte Stimme bekommt.
+
+### Orte
+
+- **Lichtturm** (das alte Uni-Hochhaus): unten rechnet ABBE, ihre Abwärme heizt die Altstadt, oben wächst auf zwölf
+  Etagen Gemüse für die Kantinen. Nachts leuchtet die Farm rosa.
+- **Rathaus** mit Schnapphans im Turm. ABBE hat seit 2034 einen leeren Stuhl im Stadtrat, mit türkisem Ring.
+- **Agora**: offene Bühne, jeden Tag um 15 Uhr. ABBE moderiert über ihre Sonde, prüft Zahlen, stimmt nicht ab.
+- **Hanfried**: das Denkmal des Universitätsgründers. Jede Nacht setzt ihm jemand eine Lichtbrille auf (Nummer 211),
+  jeden Morgen nimmt Fegewerk 12 sie ab und bringt sie ins Fundbüro.
+- **Die vier Stände**: Mitsprachler (grün, eine Stimme von 47), Kuratoren (weiß, „Lass rechnen“), Menschenmaß (rot,
+  keine Maschinenstimme, Flugblätter aus Papier), Erweiterte (silbern, Lichtbrillen, stimmen ungültig).
+- Kantine „Zur Linse“, Bibliothek der Dinge, Café Hegel, Haus der Weltbilder (alle vier Lager in einem Haus,
+  gemeinsamer Aufzug), Reparaturhaus, Ratsapotheke, Galerie „Rechenzeit“, Lichtbrillen-Werkstatt.
+- **Brotkiosk „Kruste“**: Preise handeln Fürsprecher-KIs im Sekundentakt aus. **Wochenmarkt** ohne Verkäufer,
+  mit Pilzen aus dem Lindmoorer Forst (von Mira, per Holzlandbahn).
+- **Saalbahn 1** (Jena-Nord bis Lobeda), fahrerlos, gesteuert von ABBEs Unter-KI Gleis.
+- **Güterröhre** (Ebene −1): Kapseln auf Schienen unter dem Pflaster, Kapselschächte im Platz.
+
+### Menschen und Maschinen
+
+| Figur | Wer | KI |
+|---|---|---|
+| Ilse Wendt, 71 | Ethiklehrerin a. D., Mitsprachlerin, redet als Erste | Diotima |
+| Felix Aurand, 46 | Physiker im Lichtturm, Kurator | Prisma |
+| Juri Brandt, 34 | Zimmermann aus Kahla, Menschenmaß, lebt seit 2037 ohne KI | keine |
+| Aylin Demir, 38 | Kinderkrankenpflegerin, betreut den grünen Stand | Hummel |
+| Gerda Möbius, 78 | Optikerin a. D., wohnt über dem Café Hegel | Hilde |
+| Tomasz Wilk, 52 | Meister im Reparaturhaus | Basar (Verhandlung, auf „hart“) |
+| Malu Schäfer, 16 | Schülerin aus Lobeda, Woche „ohne KI“ (Tag vier) | Kompass (stumm) |
+| Levin Hartung, 17 | Erweiterter, setzt nachts Hanfried die Brille auf | Synapse |
+| Nesrin Kaya, 29 | Technikerin in der Güterröhre | Ritze |
+| Katrin und Ida Lehmann | Hebamme mit Tochter (7, noch ohne KI, fragt die ABBE-Säule) | Lotte |
+| Rolf und Uta Gräf | Touristen aus Erfurt | Fahrtenbuch, Wilma |
+| Mats, Hanna, Ole, Selma | Pendler aus den Häusern am Markt | Puls, Takt, Prise, Akte |
+| Fegewerk 12 | Reinigungsroboter (umgerüsteter Waldroboter) | |
+| ABBE-Sonde 3 | moderiert die Agora | ABBE |
+| Kistenträger K-7 | trägt Brot aus der Güterröhre zum Kiosk | |
+
+### Ein Tag am Markt
+
+- 6:00 Fegewerk 12 nimmt Hanfried die Brille ab. K-7 bringt das Brot.
+- vormittags: Stände werden aufgebaut, Juri kommt zu Fuß aus Kahla, Gerda sitzt am Hanfried, Ida fragt die Säule.
+- 12:20 **Das letzte Saalebrot**: Basar und Hilde bieten gegeneinander, Tomasz bricht ab, sie teilen.
+- 12:50 **Unterschrift**: Tomasz unterschreibt nicht, teilt aber sein Brot mit Juri.
+- 13:20 **Durch die Brille**: Malu und Levin lernen sich am silbernen Stand kennen.
+- 15:00 bis 16:45 **Agora**: Ilse, Felix, Juri. ABBE fasst zusammen. Am Regentag schüttet es genau dann.
+- 16:50 **Diotima und Kompass**: Ilse und Malu auf der Bank.
+- 19:50 **Am Hanfried**: Levin nimmt die Brille ab. Malu fährt mit der letzten Bahn nach Lobeda.
+- gegen 2:30 setzt Levin Hanfried Brille Nummer 211 auf. Kamera 14 schaut woanders hin.
+
+### Andeutungen (dunkle Lore, nur angedeutet)
+
+- Nesrin liest auf der ABBE-Säule: Kapsel 4471, „Ersatzteile“, 81 Kilo, Ziel Lichtturm, **Ebene −3**. Der Lichtturm hat keine Ebene −3.
+- Felix sieht nachts Rechenaufträge ohne Absender (Auftrag 88-Ost, 4 Prozent der Nacht). Die Antwort auf seine Nachfrage kam nicht von ABBE.
+- Die ABBE-Sonde: „Es gibt Rechenaufträge im Lichtturm, die sie nicht zählen darf.“
+
 ## Ideen für spätere Szenen
 
 - Ein Krimi im Kleinen (MicroMacro-Stil): Wer hat Nummer 287 ausgegraben?

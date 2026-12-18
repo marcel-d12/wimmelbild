@@ -419,6 +419,22 @@ export const DORF_ITEMS = {
       const [sonne, wind] = { sonne: [412, 96], regen: [61, 240], nebel: [330, 96], wind: [380, 690] }[wetter.id] || [412, 96];
       return `Hain, Stand ${uhr}. Wolke: jetzt ${jetzt}, ${wetter.vorhersage()}. Vorrat (Bestandsfunk): ${bestand(t)}. Strom heute erwartet: ${sonne} kWh Sonne, ${wind} kWh Wind. Spur: ${spur(t)}. Lindenfest: noch 19 Tage.`;
     },
+    // Für die Tafel im Info-Fenster (src/anzeigen.js): E-Papier mit den drei Unter-KIs
+    anzeige: (W, wetter, t, uhr) => {
+      if (!W) return null;
+      const jetzt = W.regen > .15 ? 'Regen' : W.nebel > .3 ? 'Nebel' : W.wind > .5 ? 'windig' : W.wolken > .4 ? 'bewölkt' : 'sonnig';
+      const [sonne, wind] = { sonne: [412, 96], regen: [61, 240], nebel: [330, 96], wind: [380, 690] }[wetter.id] || [412, 96];
+      return {
+        art: 'hain', uhr, titel: 'Hain · Dorf-KI Lindmoor',
+        felder: [
+          { titel: 'Wolke', unter: 'Wetter', text: `Jetzt ${jetzt}. ${wetter.vorhersage()}.` },
+          { titel: 'Vorrat', unter: 'Bestandsfunk', text: bestand(t) },
+          { titel: 'Strom heute', unter: 'erwartet', text: `${sonne} kWh Sonne · ${wind} kWh Wind`, balken: [Math.min(1, sonne / 450), Math.min(1, wind / 700)] },
+          { titel: 'Spur', unter: 'Tiere und Wege', text: spur(t) },
+        ],
+        fuss: 'Lindenfest: noch 19 Tage',
+      };
+    },
     zeichne: (g, P, o) => {
       baue(g, P, [
         { box: [.3, .35, 0, .4, .3, 4], farbe: F.stein[2] },

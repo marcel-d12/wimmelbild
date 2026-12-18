@@ -1,4 +1,4 @@
-// Screenshot ohne Browserfenster: node tools/foto.mjs '#jorin,t67,p' /tmp/bild.png [breite] [hoehe] [zoomstufen]
+// Screenshot ohne Browserfenster: node tools/foto.mjs '#jorin,t67,p' /tmp/bild.png [breite] [hoehe] [zoomstufen, negativ = herauszoomen]
 // Erwartet einen Server auf http://localhost:8123 (python3 -m http.server 8123)
 import { createRequire } from 'module';
 const { chromium } = createRequire(import.meta.url)('playwright');
@@ -10,7 +10,7 @@ p.on('pageerror', e => fehler.push(e.message));
 await p.goto('http://localhost:8123/index.html' + hash);
 await p.waitForTimeout(1800);
 await p.keyboard.press('h');
-for (let i = 0; i < +plus; i++) await p.keyboard.press('+');
+for (let i = 0; i < Math.abs(+plus); i++) await p.keyboard.press(+plus < 0 ? '-' : '+');
 await p.waitForTimeout(400);
 await p.screenshot({ path: out });
 if (fehler.length) console.log('Fehler:', fehler.join('\n'));

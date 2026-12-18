@@ -1,4 +1,3 @@
-import WELT from './world/index.js';
 import { baueWelt, itemSprite } from './engine/welt.js';
 import { Renderer } from './engine/render.js';
 import { stateAt, posAt, fmt, zeit } from './engine/drehbuch.js';
@@ -6,8 +5,17 @@ import { toScreen, toGrid } from './engine/iso.js';
 import { figurSprite, BAUKASTEN, ARTEN, figMitKleid } from './catalog/figuren.js';
 import { ITEMS } from './catalog/items.js';
 import { Ton } from './engine/ton.js';
-import { SUCHAUFTRAEGE } from './world/suchen.js';
-import { sampleHolen, frageBereich, frageGesperrt } from './frage.js';
+import { SUCHAUFTRAEGE as SUCH_LINDMOOR } from './world/suchen.js';
+import { sampleHolen, frageBereich, frageGesperrt, setzeOrt } from './frage.js';
+import { anzeigeHTML } from './anzeigen.js';
+
+// Szenen: Lindmoor (Forst, Dorf, Halt Lindmoor Süd) und der Jenaer Markt. Gewählt über die Adresse (#jena).
+const SZENEN = { lindmoor: './world/index.js', jena: './welt-jena/index.js' };
+const SZENE = location.hash.slice(1).split(',').includes('jena') ? 'jena' : 'lindmoor';
+const WELT = (await import(SZENEN[SZENE])).default;
+// Suchaufträge und Ortswissen bringt jede Szene selbst mit (ids sind über die Szenen eindeutig)
+const SUCHAUFTRAEGE = WELT.suchauftraege || SUCH_LINDMOOR;
+if (WELT.kopf) setzeOrt({ titel: WELT.kopf.titel, wissen: WELT.ortswissen || '' });
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -18,6 +26,23 @@ const speicher = {
 };
 
 const welt = baueWelt(WELT);
+if (WELT.kopf) {
+  document.querySelector('.titel h1').textContent = WELT.kopf.titel;
+  $('untertitel').textContent = WELT.kopf.untertitel;
+  document.title = WELT.kopf.titel + ' 2042';
+}
+{
+  const b = $('btn-szene');
+  if (b) {
+    b.textContent = SZENE === 'jena' ? 'Nach Lindmoor' : 'Nach Jena';
+    b.title = SZENE === 'jena' ? 'Zurück in den Lindmoorer Forst und ins Dorf' : 'Mit der Bahn zum Jenaer Markt';
+    b.onclick = () => {
+      const teile = location.hash.slice(1).split(',').filter(x => /^(d\d+|t[\d.]+|p)$/.test(x));
+      location.hash = (SZENE === 'jena' ? teile : ['jena', ...teile]).join(',');
+      location.reload();
+    };
+  }
+}
 const L = welt.loop;
 const ton = new Ton();
 const cv = $('welt');
@@ -32,7 +57,8 @@ const S = {
 
 // Start-Zeit aus dem Link (#t75) oder Figur (#jorin)
 function ausHash() {
-  // Teile mit Komma kombinierbar: #jorin,t67,d2,p = Jorin verfolgen, Tag 2, T+67 s, angehalten
+  // Teile mit Komma kombinierbar: #jorin,t67,d2,p = Jorin verfolgen, Tag 2, T+67 s, angehalten.
+  // Auch eine Item-id geht (#abfahrtsanzeige): öffnet das Info-Fenster dazu und schaut hin.
   const teile = location.hash.slice(1).split(',').filter(Boolean);
   const tag = teile.map(x => x.match(/^d(\d+)$/)).find(Boolean);
   if (tag) setzeZeit((+tag[1] - 1) * L);
@@ -41,6 +67,7 @@ function ausHash() {
     if (m) springe(Math.min(L - .01, +m[1]));
     else if (h === 'p') setzePlay(false);
     else if (welt.comp.figuren.has(h)) { S.folge = h; S.auswahl = { kind: 'fig', ref: welt.comp.figuren.get(h) }; zeigeInfo(); }
+    else if (welt.byId.has(h)) { const it = welt.byId.get(h); S.auswahl = { kind: 'item', ref: it }; zeigeInfo(); [R.cam.x, R.cam.y] = toScreen(it.pos[0] + it.a / 2, it.pos[1] + it.b / 2); }
   }
 }
 
@@ -288,21 +315,36 @@ function aktualisiereInfo(neu) {
     const zst = welt.zustand(it, S.t);
     // Manche Items zeigen Messwerte, die sich mit Zeit und Wetter ändern (Wetterstation, Dorfanzeige)
     const jetztText = it.def.infoJetzt ? it.def.infoJetzt(welt.wetterBei(S.t), welt.ctx.wetter, S.t, $('uhrzeit').textContent) : '';
-    const sig = it.uid + '|' + zst + '|' + jetztText;
+    // Geräte mit eigener Tafel (Abfahrtsanzeige, ABBE-Säule, Hain): sehen aus wie das echte Gerät, siehe anzeigen.js
+    const tafel = it.def.anzeige ? anzeigeHTML(it.def.anzeige(welt.wetterBei(S.t), welt.ctx.wetter, S.t, $('uhrzeit').textContent)) : '';
+    const sig = it.uid + '|' + zst + '|' + jetztText + '|' + tafel;
     if (!neu && sig === infoSig) return;
     infoSig = sig;
     box.dataset.id = '';
     const extra = jetztText || it.def.info?.[zst];
     box.innerHTML = `
       <div class="info-kopf"><div class="info-bild" id="info-bild"></div><div><h2>${esc(it.name)}</h2><div class="typ">${esc(it.def.kategorie)} · Kachel ${it.pos.join(', ')}</div></div></div>
+      ${tafel || ''}
       <p style="margin-top:12px">${esc(it.beschreibung)}</p>
-      ${extra ? `<div class="jetzt">${esc(extra)}</div>` : ''}
+      ${!tafel && extra ? `<div class="jetzt">${esc(extra)}</div>` : ''}
+      ${tafelNotiz && tafelNotiz.uid === it.uid ? `<div class="jetzt">${esc(tafelNotiz.text)}</div>` : ''}
       ${it.def.zustaende ? `<p class="typ">Zustand: ${esc(zst)}</p>` : ''}
       <p class="typ">Katalog-Name: <code>${esc(it.typ)}</code>${it.id.includes('@') ? '' : ` · ID: <code>${esc(it.id)}</code>`}</p>`;
     const sp = itemSprite(it, zst, 0);
     $('info-bild').replaceChildren(bildVon(sp, 2, 88, 108));
+    // Klicks auf der Tafel: Zeile einer Bahn -> zur Bahn springen und verfolgen; Messingknopf -> Rückruf
+    box.querySelectorAll('[data-figur]').forEach(b => b.onclick = () => {
+      const c = welt.comp.figuren.get(b.dataset.figur);
+      if (!c) return;
+      S.auswahl = { kind: 'fig', ref: c }; S.folge = c.fig.id; zeigeInfo();
+    });
+    box.querySelectorAll('[data-knopf="mensch"]').forEach(b => b.onclick = () => {
+      tafelNotiz = { uid: it.uid, text: 'Danke. Ein Mensch aus dem Bürgerbüro ruft dich zurück, in etwa 20 Minuten. Jeder Rückruf kostet die Stadt 4 Euro. Menschenmaß findet, das ist es wert. Die Kuratoren nicht.' };
+      infoSig = ''; zeigeInfo();
+    });
   }
 }
+let tafelNotiz = null;
 function aktualisiereFolgeKnopf() {
   const b = $('btn-folge');
   if (!b || S.auswahl?.kind !== 'fig') return;
@@ -497,7 +539,7 @@ function zeigeKatalog() {
 }
 
 // ---------------- Suchspiel „Wo ist …?“ ----------------
-// Aufträge stehen in src/world/suchen.js. Gefunden wird durch Anklicken in der Welt (suchFund).
+// Aufträge stehen in src/world/suchen.js bzw. src/welt-jena/suchen.js. Gefunden wird durch Anklicken in der Welt (suchFund).
 const SUCH = { liste: [], stand: null, toastTimer: 0, neuTimer: 0 };
 function suchLade() {
   const st = speicher.get('suchen', null);

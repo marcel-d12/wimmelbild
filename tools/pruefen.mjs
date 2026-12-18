@@ -1,6 +1,7 @@
-// Prüft das Drehbuch ohne Browser: node tools/pruefen.mjs [--ereignisse]
+// Prüft das Drehbuch ohne Browser: node tools/pruefen.mjs [--ereignisse] [--jena]
 // Zeigt für jeden Durchlauf Warnungen (Zeitkonflikte, fehlende Wege, Loop-Brüche).
-import WELT from '../src/world/index.js';
+// --jena prüft die Szene Jenaer Markt statt Lindmoor.
+const WELT = (await import(process.argv.includes('--jena') ? '../src/welt-jena/index.js' : '../src/world/index.js')).default;
 import { baueGitter, kontext } from '../src/engine/gitter.js';
 import { compile, fmt } from '../src/engine/drehbuch.js';
 

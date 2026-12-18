@@ -18,6 +18,7 @@ import { baue } from '../engine/formen.js';
 import { DORF_ITEMS } from './dorf-items.js';
 import { KARAWANE_ITEMS } from './karawane.js';
 import { BAHN_ITEMS } from './bahn.js';
+import { STADT_ITEMS } from './stadt.js';
 
 const SCH = F.schatten;
 
@@ -1159,6 +1160,8 @@ Object.assign(ITEMS, DORF_ITEMS);
 Object.assign(ITEMS, KARAWANE_ITEMS);
 // Halt Lindmoor Süd und die Holzlandbahn (siehe bahn.js)
 Object.assign(ITEMS, BAHN_ITEMS);
+// Stadt-Baukasten für Jena (siehe stadt.js)
+Object.assign(ITEMS, STADT_ITEMS);
 
 // Kategorien für den Katalog im Admin-Tool
 export const KATEGORIEN = [...new Set(Object.values(ITEMS).map(i => i.kategorie))];

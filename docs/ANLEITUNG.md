@@ -271,12 +271,28 @@ Prüfen, ob alles passt: Jeder Wettertag muss in `node tools/pruefen.mjs` ohne W
 
 ```
 node tools/pruefen.mjs              # Warnungen, plus Klo und Mahlzeiten je Mensch
+node tools/pruefen.mjs --jena       # dasselbe für den Jenaer Markt
 node tools/pruefen.mjs --ereignisse # plus komplette Zeitleiste
 node tools/segmente.mjs tilde 1 2:00 3:00   # Abschnitte einer Figur (Tag, von, bis) mit Warnungen
-node tools/foto.mjs '#tilde,d2,t130,p' bild.png 1400 900 2   # Bildschirmfoto (braucht einen lokalen Server auf Port 8123 und Playwright)
+node tools/foto.mjs '#tilde,d2,t130,p' bild.png 1400 900 2   # Bildschirmfoto (letzte Zahl negativ = herauszoomen) (braucht einen lokalen Server auf Port 8123 und Playwright)
 ```
 
 Die Adresse kann Teile mit Komma verbinden: `#tilde,d2,t130,p` heißt Tilde verfolgen, Tag 2, Zeit 130 s, Pause.
+Eine Item-id geht auch: `#abfahrtsanzeige,t200` öffnet das Info-Fenster der Abfahrtsanzeige.
+
+### Szenen
+
+Es gibt zwei Szenen mit derselben Uhr und demselben Wetter: Lindmoor (`src/world/`) und den Jenaer Markt
+(`src/welt-jena/`, Adresse `#jena`, Knopf „Nach Jena“). Jede Szene bringt Karte, Figuren, Begegnungen,
+Suchaufträge (`suchauftraege`) und Ortswissen für „Frag die Figur“ (`ortswissen`) selbst mit.
+Prüfen: `node tools/pruefen.mjs --jena`, Fotos mit `#jena,...` in der Adresse.
+
+### Tafeln (Geräte zum Anklicken)
+
+Ein Item mit `anzeige(W, wetter, t, uhr)` bekommt im Info-Fenster eine Tafel, die aussieht wie das echte Gerät
+(`src/anzeigen.js`, Stil in `css/stil.css` unter `.tafel`). Bisher: `art: 'abfahrt'` (Abfahrtsanzeigen, eine Zeile
+mit `figur` springt beim Klick zur Bahn), `art: 'abbe'` (ABBE-Säule mit Bestandsfunk, Umfrage und Messingknopf)
+und `art: 'hain'` (Hains E-Papier in Lindmoor). Neue Geräte: Daten zurückgeben und in `anzeigen.js` eine Zeichenfunktion ergänzen.
 
 Das Gleiche zeigt das Admin-Tool unter „Prüfung“.
 

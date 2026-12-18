@@ -14,6 +14,10 @@ export function sampleHolen() {
   return samplePromise;
 }
 
+// Ort der Szene: Titel für die Anweisung und zusätzliches Ortswissen (z. B. Jenaer Markt), setzt main.js
+let ORT = { titel: 'Lindmoorer Forst 2042', wissen: '' };
+export const setzeOrt = (o) => { ORT = { ...ORT, ...o }; };
+
 const verlaeufe = new Map();   // Figur-id -> [{ frage, antwort }], solange die Seite offen ist
 const MAX_FRAGE = 240;
 let gesperrt = false;          // nach not_granted: Bereich nicht mehr anbieten
@@ -22,18 +26,18 @@ const ART_TEXT = {
   mensch: null,
   fuchs: 'ein Fuchs', reh: 'ein Reh', hase: 'ein Feldhase', hoernchen: 'ein Eichhörnchen', wildschwein: 'ein Wildschwein',
   eule: 'eine Waldohreule', reiher: 'ein Graureiher', biber: 'eine Biberin', huhn: 'ein Huhn', katze: 'eine Katze', storch: 'ein Storch',
-  drohne: 'eine kleine Drohne mit eigener KI', roboter: 'ein Forstroboter', krume: 'ein Bäckerroboter', lastrobo: 'ein sechsbeiniger Lastenroboter',
-  bahn: 'ein Wagen der fahrerlosen Holzlandbahn (es spricht ihre KI Weiche)',
+  drohne: 'eine kleine Drohne mit eigener KI', roboter: 'ein Roboter', krume: 'ein Bäckerroboter', lastrobo: 'ein sechsbeiniger Lastenroboter',
+  bahn: 'ein Wagen einer fahrerlosen Bahn',
 };
 
 function anweisung(f) {
   const p = f.profil || {};
-  const art = ART_TEXT[f.art || 'mensch'];
+  const art = f.art === 'bahn' ? `${ART_TEXT.bahn} (es spricht ihre KI ${f.ki?.name || 'Weiche'})` : ART_TEXT[f.art || 'mensch'];
   const wer = art
     ? `Du bist ${f.name}, ${art}. Tiere sprechen nicht wirklich: Antworte als kurzer Gedanke dieses Wesens, so wie es die Welt sieht (Maschinen dürfen sprechen).`
     : `Du bist ${f.name}, ein Mensch.`;
   return [
-    'Du spielst eine Figur im animierten Wimmelbild „Lindmoorer Forst 2042“. Besucher klicken Figuren an und stellen ihnen Fragen.',
+    `Du spielst eine Figur im animierten Wimmelbild „${ORT.titel}“. Besucher klicken Figuren an und stellen ihnen Fragen.`,
     wer,
     `Profil: ${p.typ || ''}${p.alter ? ', ' + p.alter + (typeof p.alter === 'number' ? ' Jahre' : '') : ''}.`,
     p.charakter?.length ? `Charakter: ${p.charakter.join(', ')}.` : '',
@@ -44,6 +48,7 @@ function anweisung(f) {
     '',
     'Weltwissen:',
     WELTWISSEN,
+    ORT.wissen,
     '',
     'Regeln:',
     '- Antworte auf Deutsch, in der Ich-Form, wie gesprochen, in höchstens drei kurzen Sätzen. Keine Aufzählungen, kein Markdown.',
