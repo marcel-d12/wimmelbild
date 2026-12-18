@@ -1,0 +1,418 @@
+// Der Renderer: malt Boden, Items, Figuren, Effekte, Licht und Sprechblasen.
+
+import { TW, TH, hit, rect, px, line, ellipse } from './pixel.js';
+import { toScreen, toGrid } from './iso.js';
+import { itemSprite, silhouette } from './welt.js';
+import { stateAt } from './drehbuch.js';
+import { figurSprite, zeichneTraglast, ARTEN } from '../catalog/figuren.js';
+
+const FPS_ITEM = 6;
+
+export class Renderer {
+  constructor(cv, welt) {
+    this.cv = cv;
+    this.g = cv.getContext('2d');
+    this.welt = welt;
+    this.cam = { x: 0, y: 200, zoom: 3 };
+    this.pickList = [];
+    this.light = document.createElement('canvas');
+    this.resize();
+  }
+  resize() {
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const r = this.cv.getBoundingClientRect();
+    this.dpr = dpr;
+    this.cv.width = Math.round(r.width * dpr); this.cv.height = Math.round(r.height * dpr);
+    this.light.width = this.cv.width; this.light.height = this.cv.height;
+    this.cssW = r.width; this.cssH = r.height;
+  }
+  // effektiver Pixel-Zoom (Gerätepixel pro Weltpixel), immer ganzzahlig
+  get z() { return Math.max(1, Math.round(this.cam.zoom * this.dpr)); }
+  origin() {
+    const z = this.z;
+    return [Math.round(this.cv.width / 2 - this.cam.x * z), Math.round(this.cv.height / 2 - this.cam.y * z)];
+  }
+  screenToWorld(cssX, cssY) {
+    const [ox, oy] = this.origin();
+    return [(cssX * this.dpr - ox) / this.z, (cssY * this.dpr - oy) / this.z];
+  }
+  screenToGrid(cssX, cssY) { return toGrid(...this.screenToWorld(cssX, cssY)); }
+  worldToScreen(wx, wy) { const [ox, oy] = this.origin(); return [(ox + wx * this.z) / this.dpr, (oy + wy * this.z) / this.dpr]; }
+
+  tageslicht(t) {
+    const tag = this.welt.def.tag;
+    let a = tag[0], b = tag[tag.length - 1];
+    for (let i = 1; i < tag.length; i++) if (t <= tag[i].t) { a = tag[i - 1]; b = tag[i]; break; }
+    const k = (t - a.t) / Math.max(1e-6, b.t - a.t);
+    const ca = a.farbe.split(',').map(Number), cb = b.farbe.split(',').map(Number);
+    const farbe = ca.map((v, i) => Math.round(v + (cb[i] - v) * k));
+    const uhr = (a.uhr + (b.uhr - a.uhr) * k) % 24;
+    return { farbe, dunkel: a.dunkel + (b.dunkel - a.dunkel) * k, uhr };
+  }
+
+  frame(t, o) {
+    const { g, welt } = this;
+    const z = this.z;
+    const [ox, oy] = this.origin();
+    const W = this.cv.width, H = this.cv.height;
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.imageSmoothingEnabled = false;
+    const licht = o.licht !== false ? this.tageslicht(t) : { farbe: [0, 0, 0], dunkel: 0, uhr: 12 };
+    // Hintergrund
+    const bg = g.createLinearGradient(0, 0, 0, H);
+    const nacht = licht.dunkel;
+    bg.addColorStop(0, mixRGB([120, 196, 214], [16, 20, 52], nacht));
+    bg.addColorStop(1, mixRGB([236, 226, 180], [36, 30, 70], nacht));
+    g.fillStyle = bg; g.fillRect(0, 0, W, H);
+
+    g.setTransform(z, 0, 0, z, ox, oy);
+    const view = { x0: -ox / z - 40, y0: -oy / z - 40, x1: (W - ox) / z + 40, y1: (H - oy) / z + 140 };
+    // Boden
+    const B = welt.boden;
+    g.drawImage(B.c, B.x, B.y);
+    this.wasser(t);
+    if (o.gitter) this.gitter();
+
+    // Zeichenliste
+    const list = [];
+    for (const it of welt.items) {
+      const [sx, sy] = toScreen(it.pos[0], it.pos[1]);
+      if (sx < view.x0 - 80 || sx > view.x1 + 80 || sy < view.y0 - 120 || sy > view.y1) continue;
+      const zst = welt.zustand(it, t);
+      const nb = it.def.bilder?.[zst] ?? it.def.bilder?.standard ?? 1;
+      const frame = nb > 1 ? Math.floor(t * FPS_ITEM) % nb : 0;
+      const s = itemSprite(it, zst, frame);
+      list.push({ key: it.key, kind: 'item', ref: it, s, x: sx - s.ax, y: sy - s.ay, zst });
+    }
+    const figs = [];
+    for (const [id, c] of welt.comp.figuren) {
+      const st = stateAt(c, t);
+      if (st.versteckt) continue;
+      const art = ARTEN[c.fig.art] || ARTEN.mensch;
+      const s = figurSprite(c.fig, st.anim, st.at, st.face);
+      const [sx, sy] = toScreen(st.x, st.y, st.hoehe || 0);
+      const [gx0, gy0] = toScreen(st.x, st.y, 0);
+      const e = { key: st.x + st.y + (art.schwebt ? .3 : 0) + .001, kind: 'fig', ref: c, s, x: Math.round(sx) - s.ax, y: Math.round(sy) - s.ay, st, sx: Math.round(sx), sy: Math.round(sy), gx: gx0, gy: gy0, art };
+      list.push(e); figs.push(e);
+    }
+    list.sort((a, b) => a.key - b.key || (a.kind === 'item' ? -1 : 1));
+
+    // Schatten der Figuren zuerst (liegen auf dem Boden)
+    for (const e of figs) {
+      const sw = e.art === ARTEN.reh ? 7 : e.art === ARTEN.hase ? 3 : e.art === ARTEN.fuchs ? 6 : 5;
+      const hh = e.st.hoehe || 0;
+      ellipse(g, e.gx, e.gy, Math.max(2, sw - hh / 12), Math.max(1, 2 - hh / 30), `rgba(24,10,48,${hh ? .16 : .25})`);
+    }
+
+    const sel = o.auswahl, hov = o.hover;
+    this.pickList = list;
+    for (const e of list) {
+      const isSel = sel && sel.kind === e.kind && sel.ref === e.ref;
+      const isHov = !isSel && hov && hov.kind === e.kind && hov.ref === e.ref;
+      if (isSel || isHov) {
+        const sil = silhouette(e.s, isSel ? '#fff7b0' : '#ffffff');
+        g.globalAlpha = isSel ? 1 : .55;
+        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) g.drawImage(sil, e.x + dx, e.y + dy);
+        g.globalAlpha = 1;
+      }
+      if (e.kind === 'fig') this.figur(e, t, true);
+      g.drawImage(e.s.img, e.x, e.y);
+      if (e.kind === 'fig') this.figur(e, t, false);
+    }
+
+    this.effekte(t, licht, figs);
+    if (o.wege && o.wegeVon) this.wege(o.wegeVon, t);
+
+    // Licht
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    if (licht.dunkel > 0.01) this.beleuchtung(t, licht, list, figs, ox, oy, z);
+    g.setTransform(z, 0, 0, z, ox, oy);
+    this.gluehwuermchen(t, licht.dunkel);
+
+    // Sprechblasen und Namen (Bildschirm-Koordinaten)
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    if (o.blasen !== false) this.blasen(figs, ox, oy, z, o);
+    if (o.namen) this.namen(figs, ox, oy, z);
+    if (o.koordinaten && o.maus) this.kachelMarker(o.maus, ox, oy, z);
+    this.figs = figs;
+    return { licht };
+  }
+
+  figur(e, t, davor) {
+    const g = this.g, st = e.st;
+    const vorne = st.face[0] === 'S', rechts = st.face[1] === 'O';
+    if (st.traegt && e.art === ARTEN.mensch) {
+      if (davor === !vorne) {
+        const bx = e.sx + (rechts ? 5 : -5), by = e.sy - 14 + (st.anim === 'gehen' ? (Math.floor(st.at * 7) % 2) : 0);
+        zeichneTraglast(g, st.traegt, bx, by);
+      }
+    }
+    if (davor) return;
+    // Effekte an der Figur
+    const k = (st.at % 1.3) / 1.3;
+    if ((st.anim === 'hacken' || st.anim === 'spalten') && k > .45 && k < .9) {
+      const p = (k - .45) / .45;
+      for (let i = 0; i < 5; i++) {
+        const a = -1.2 - i * .45;
+        const dir = rechts ? 1 : -1;
+        const x = e.sx + dir * (10 + Math.cos(a) * -p * 12 * (i % 2 ? 1 : .6)), y = e.sy - 6 + Math.sin(a) * p * 10 + p * p * 10;
+        px(g, x, y, i % 2 ? '#e8b866' : '#fbe3a0');
+      }
+    }
+    if (st.anim === 'scannen') {
+      const dir = rechts ? 1 : -1, vz = vorne ? 1 : -1;
+      g.fillStyle = 'rgba(127,247,230,0.28)';
+      const tx = e.sx + dir * 14, ty = e.gy + vz * 4;
+      g.beginPath(); g.moveTo(e.sx, e.sy - 6); g.lineTo(tx - 7, ty); g.lineTo(tx + 7, ty + 2); g.closePath(); g.fill();
+      const sc = (t * 2) % 1;
+      rect(g, tx - 7 + sc * 3, ty - 2 + sc * 4, 12, 1, 'rgba(200,255,250,0.9)');
+    }
+    if (st.anim === 'giessen') {
+      for (let i = 0; i < 4; i++) { const p = ((t * 1.5) + i / 4) % 1; px(g, e.sx - 1 + (i % 2) * 2, e.sy - 4 + p * (e.st.hoehe || 10), '#7fd0ff'); }
+    }
+    if (st.anim === 'spielen') {
+      for (let i = 0; i < 3; i++) {
+        const p = ((t * .5) + i / 3) % 1;
+        const x = e.sx + 6 + Math.sin(p * 6 + i) * 4, y = e.sy - 30 - p * 22;
+        const c = ['#fff3a0', '#ffd0ef', '#c8f6ff'][i];
+        g.globalAlpha = 1 - p; rect(g, x, y, 1, 4, c); rect(g, x - 2, y + 3, 2, 2, c); px(g, x + 1, y, c); px(g, x + 2, y + 1, c); g.globalAlpha = 1;
+      }
+    }
+    if (st.anim === 'liegen' || st.anim === 'schlafen' || st.anim === 'laden') {
+      const p = (t * .4) % 1;
+      g.globalAlpha = 1 - p;
+      const x = e.sx + 6 + p * 6, y = e.sy - 14 - p * 12;
+      rect(g, x, y, 3, 1, '#e8f0ff'); px(g, x + 1, y + 1, '#e8f0ff'); rect(g, x, y + 2, 3, 1, '#e8f0ff');
+      g.globalAlpha = 1;
+    }
+  }
+
+  wasser(t) {
+    const g = this.g, B = this.welt.boden;
+    const wp = B.wasser;
+    g.fillStyle = 'rgba(200,245,255,0.75)';
+    const n = wp.length / 2;
+    for (let i = 0; i < n; i += 23) {
+      const ph = (i * 0.37 + t * 0.8) % 6;
+      if (ph > 1.6) continue;
+      g.fillRect(B.x + wp[i * 2] + Math.floor(ph * 2), B.y + wp[i * 2 + 1], 3 - (ph > 1 ? 1 : 0), 1);
+    }
+  }
+
+  gitter() {
+    const g = this.g, { W, H } = this.welt;
+    g.globalAlpha = .35;
+    for (let i = 0; i <= W; i++) { const [a, b] = toScreen(i, 0), [c, d] = toScreen(i, H); line(g, a, b, c, d, '#ffffff'); }
+    for (let k = 0; k <= H; k++) { const [a, b] = toScreen(0, k), [c, d] = toScreen(W, k); line(g, a, b, c, d, '#ffffff'); }
+    g.globalAlpha = 1;
+    const blk = this.welt.grid.blocked;
+    g.fillStyle = 'rgba(255,60,80,0.18)';
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (blk[y * W + x]) {
+      const [a, b] = toScreen(x, y);
+      g.beginPath(); g.moveTo(a, b); g.lineTo(a + TW / 2, b + TH / 2); g.lineTo(a, b + TH); g.lineTo(a - TW / 2, b + TH / 2); g.closePath(); g.fill();
+    }
+  }
+
+  wege(c, t) {
+    const g = this.g;
+    for (const s of c.segs) {
+      if (s.typ !== 'geh') continue;
+      const aktiv = t >= s.t0 && t < s.t1;
+      g.strokeStyle = aktiv ? 'rgba(255,240,120,0.95)' : 'rgba(255,255,255,0.45)';
+      g.lineWidth = aktiv ? 1.5 : 1;
+      g.setLineDash(aktiv ? [] : [2, 2]);
+      g.beginPath();
+      s.pts.forEach((p, i) => { const [x, y] = toScreen(p[0], p[1]); i ? g.lineTo(x, y) : g.moveTo(x, y); });
+      g.stroke();
+      const [ex, ey] = toScreen(...s.pts[s.pts.length - 1]);
+      g.fillStyle = g.strokeStyle; g.fillRect(ex - 1, ey - 1, 3, 3);
+    }
+    g.setLineDash([]);
+  }
+
+  effekte(t, licht, figs) {
+    const g = this.g, welt = this.welt;
+    // Rauch aus dem Schornstein
+    const hut = welt.byId.get('huette');
+    if (hut) {
+      const zst = welt.zustand(hut, t);
+      const an = zst === 'licht' || t < 70 || (t > 250 && t < 300);
+      if (an) {
+        const [cx, cy] = toScreen(hut.pos[0] + .8, hut.pos[1] + .8, 60);
+        for (let i = 0; i < 8; i++) {
+          const p = (t * .25 + i / 8) % 1;
+          const x = cx + Math.sin(p * 5 + i) * 3 + p * 14, y = cy - p * 40;
+          const r = 1.5 + p * 4;
+          g.globalAlpha = (1 - p) * .55;
+          ellipse(g, x, y, r, r * .8, p < .3 ? '#d8d4e0' : '#b8b4c8');
+        }
+        g.globalAlpha = 1;
+      }
+    }
+    // Feuer: Funken
+    const feuer = welt.byId.get('feuer');
+    if (feuer && welt.zustand(feuer, t) === 'brennt') {
+      const [fx, fy] = toScreen(feuer.pos[0] + .5, feuer.pos[1] + .5, 0);
+      for (let i = 0; i < 6; i++) {
+        const p = (t * .7 + i / 6) % 1;
+        px(this.g, fx + Math.sin(p * 9 + i * 2) * 5, fy - 14 - p * 30, p < .5 ? '#ffd14a' : '#ff8a3a');
+      }
+    }
+    // Schmetterlinge am Tag
+    if (licht.dunkel < .2) {
+      const spots = [[10, 11], [15, 16], [12, 19], [17, 16], [7, 13], [19, 13]];
+      spots.forEach(([gx, gy], i) => {
+        const a = t * (.6 + i * .07) + i * 2;
+        const [x, y] = toScreen(gx + .5 + Math.cos(a) * 1.2, gy + .5 + Math.sin(a * 1.3) * 1.2, 10 + Math.sin(a * 3) * 4);
+        const flap = Math.floor(t * 10 + i) % 2;
+        const c = ['#ff7ab0', '#ffd23f', '#8ad8ff', '#ffffff', '#c38aff', '#ff9a45'][i];
+        px(g, x, y, '#2a1a30');
+        if (flap) { px(g, x - 1, y - 1, c); px(g, x + 1, y - 1, c); }
+        else { px(g, x - 1, y, c); px(g, x + 1, y, c); }
+      });
+    }
+    // Vögel, die über den Wald ziehen (alle 90 s)
+    const vp = (t % 90) / 18;
+    if (vp < 1 && licht.dunkel < .3) {
+      for (let i = 0; i < 5; i++) {
+        const [x, y] = toScreen(-4 + vp * 40 + (i % 3) * .6, 6 + i * .7 - vp * 6, 120 + (i * 7) % 11);
+        const f = Math.floor(t * 8 + i) % 2;
+        px(g, x, y, '#2a2238'); px(g, x - 1, y - f, '#2a2238'); px(g, x + 1, y - f, '#2a2238');
+      }
+    }
+  }
+
+  gluehwuermchen(t, dunkel) {
+    if (dunkel < .3) return;
+    const g = this.g;
+    for (let i = 0; i < 40; i++) {
+      const a = i * 2.39996, rad = 6 + (i % 7) * .9;
+      const gx = 14.5 + Math.cos(a) * rad + Math.sin(t * .3 + i) * .8;
+      const gy = 13.5 + Math.sin(a) * rad + Math.cos(t * .27 + i * 1.7) * .8;
+      const blink = (Math.sin(t * (1.3 + (i % 5) * .2) + i) + 1) / 2;
+      if (blink < .45) continue;
+      const [x, y] = toScreen(gx, gy, 6 + Math.sin(t + i) * 4);
+      g.globalAlpha = Math.min(1, (dunkel - .25) * 3) * blink;
+      px(g, x, y, '#f4ff9a'); g.globalAlpha *= .4; px(g, x - 1, y, '#d6ff6a'); px(g, x + 1, y, '#d6ff6a'); px(g, x, y - 1, '#d6ff6a'); px(g, x, y + 1, '#d6ff6a');
+      g.globalAlpha = 1;
+    }
+  }
+
+  beleuchtung(t, licht, list, figs, ox, oy, z) {
+    const L = this.light, lg = L.getContext('2d');
+    lg.globalCompositeOperation = 'source-over';
+    lg.clearRect(0, 0, L.width, L.height);
+    lg.fillStyle = `rgba(${licht.farbe.join(',')},${licht.dunkel})`;
+    lg.fillRect(0, 0, L.width, L.height);
+    const lights = [];
+    for (const e of list) {
+      if (e.kind !== 'item' || !e.ref.def.licht) continue;
+      for (const l of e.ref.def.licht(e.zst) || []) {
+        const [wx, wy] = toScreen(e.ref.pos[0] + l.gx, e.ref.pos[1] + l.gy, l.z);
+        lights.push({ x: ox + wx * z, y: oy + wy * z, r: l.r * z * (l.flacker ? (1 + Math.sin(t * 13) * .04 + Math.sin(t * 7.3) * .03) : 1), farbe: l.farbe, s: l.staerke });
+      }
+    }
+    for (const e of figs) if (e.ref.fig.art === 'drohne') lights.push({ x: ox + e.sx * z, y: oy + (e.sy - 6) * z, r: 18 * z, farbe: '127,247,230', s: .45 });
+    lg.globalCompositeOperation = 'destination-out';
+    for (const l of lights) {
+      const gr = lg.createRadialGradient(l.x, l.y, 0, l.x, l.y, l.r);
+      gr.addColorStop(0, `rgba(0,0,0,${Math.min(1, l.s)})`); gr.addColorStop(1, 'rgba(0,0,0,0)');
+      lg.fillStyle = gr; lg.fillRect(l.x - l.r, l.y - l.r, l.r * 2, l.r * 2);
+    }
+    const g = this.g;
+    g.drawImage(L, 0, 0);
+    g.globalCompositeOperation = 'lighter';
+    const k = Math.min(1, licht.dunkel * 1.4);
+    for (const l of lights) {
+      const gr = g.createRadialGradient(l.x, l.y, 0, l.x, l.y, l.r * .8);
+      gr.addColorStop(0, `rgba(${l.farbe},${.32 * l.s * k})`); gr.addColorStop(1, `rgba(${l.farbe},0)`);
+      g.fillStyle = gr; g.fillRect(l.x - l.r, l.y - l.r, l.r * 2, l.r * 2);
+    }
+    g.globalCompositeOperation = 'source-over';
+  }
+
+  blasen(figs, ox, oy, z, o) {
+    const g = this.g, d = this.dpr;
+    const fs = Math.round(12 * d);
+    g.font = `600 ${fs}px "Pixelify Sans", ui-rounded, system-ui, sans-serif`;
+    g.textBaseline = 'top';
+    const placed = [];
+    const items = figs.filter(e => e.st.blase).sort((a, b) => b.sy - a.sy);
+    for (const e of items) {
+      const b = e.st.blase;
+      const name = e.ref.fig.name;
+      const maxW = 210 * d;
+      const words = b.text.split(' ');
+      const lines = []; let cur = '';
+      g.font = `600 ${fs}px "Pixelify Sans", ui-rounded, system-ui, sans-serif`;
+      for (const w of words) { const tt = cur ? cur + ' ' + w : w; if (g.measureText(tt).width > maxW && cur) { lines.push(cur); cur = w; } else cur = tt; }
+      if (cur) lines.push(cur);
+      const nameW = g.measureText(name + ':').width;
+      let w = Math.max(...lines.map(l => g.measureText(l).width), nameW) + 16 * d;
+      const lh = fs * 1.25;
+      const h = lh * (lines.length + 1) + 10 * d;
+      let x = ox + e.sx * z - w / 2;
+      let y = oy + (e.sy - (e.art.kopf ? (e.s.ay - e.art.kopf[1]) : 34)) * z - h - 14 * d;
+      x = Math.max(4 * d, Math.min(this.cv.width - w - 4 * d, x));
+      for (let i = 0; i < 6; i++) { const hitB = placed.find(p => x < p.x + p.w && x + w > p.x && y < p.y + p.h && y + h > p.y); if (!hitB) break; y = hitB.y - h - 4 * d; }
+      placed.push({ x, y, w, h });
+      const denk = b.art === 'denk';
+      const alpha = Math.min(1, (o.t - b.t0) * 6, (b.t1 - o.t) * 3);
+      g.globalAlpha = Math.max(0, alpha);
+      g.fillStyle = denk ? 'rgba(236,240,255,0.96)' : '#fffdf6';
+      g.strokeStyle = '#1b1030'; g.lineWidth = 2 * d;
+      roundRect(g, x, y, w, h, 6 * d); g.fill(); g.stroke();
+      const tx = ox + e.sx * z, ty = y + h;
+      if (denk) {
+        for (const [dx, dy, r] of [[0, 6, 3.5], [3, 13, 2.2]]) { g.beginPath(); g.arc(tx + dx * d, ty + dy * d, r * d, 0, Math.PI * 2); g.fill(); g.stroke(); }
+      } else {
+        g.beginPath(); g.moveTo(tx - 5 * d, ty - 1 * d); g.lineTo(tx, ty + 8 * d); g.lineTo(tx + 5 * d, ty - 1 * d); g.closePath(); g.fill();
+        g.beginPath(); g.moveTo(tx - 5 * d, ty); g.lineTo(tx, ty + 8 * d); g.lineTo(tx + 5 * d, ty); g.stroke();
+      }
+      g.fillStyle = denk ? '#5a4a8a' : '#c43f3a';
+      g.fillText(name + (denk ? ' denkt:' : ':'), x + 8 * d, y + 6 * d);
+      g.fillStyle = denk ? '#3a3260' : '#1b1030';
+      if (denk) g.font = `italic 500 ${fs}px "Pixelify Sans", ui-rounded, system-ui, sans-serif`;
+      lines.forEach((l, i) => g.fillText(l, x + 8 * d, y + 6 * d + lh * (i + 1)));
+      g.globalAlpha = 1;
+    }
+  }
+
+  namen(figs, ox, oy, z) {
+    const g = this.g, d = this.dpr;
+    g.font = `600 ${Math.round(11 * d)}px system-ui, sans-serif`;
+    g.textBaseline = 'top'; g.textAlign = 'center';
+    for (const e of figs) {
+      const x = ox + e.sx * z, y = oy + (e.sy + 2) * z;
+      const w = g.measureText(e.ref.fig.name).width + 8 * d;
+      g.fillStyle = 'rgba(27,16,48,0.75)'; roundRect(g, x - w / 2, y, w, 16 * d, 4 * d); g.fill();
+      g.fillStyle = '#fff'; g.fillText(e.ref.fig.name, x, y + 2 * d);
+    }
+    g.textAlign = 'left';
+  }
+
+  kachelMarker([gx, gy], ox, oy, z) {
+    const x = Math.floor(gx), y = Math.floor(gy);
+    if (x < 0 || y < 0 || x >= this.welt.W || y >= this.welt.H) return;
+    const g = this.g;
+    const [a, b] = toScreen(x, y);
+    g.strokeStyle = '#fff7b0'; g.lineWidth = 2;
+    g.beginPath();
+    g.moveTo(ox + a * z, oy + b * z); g.lineTo(ox + (a + TW / 2) * z, oy + (b + TH / 2) * z); g.lineTo(ox + a * z, oy + (b + TH) * z); g.lineTo(ox + (a - TW / 2) * z, oy + (b + TH / 2) * z); g.closePath();
+    g.stroke();
+  }
+
+  pick(cssX, cssY) {
+    const [wx, wy] = this.screenToWorld(cssX, cssY);
+    for (let i = this.pickList.length - 1; i >= 0; i--) {
+      const e = this.pickList[i];
+      if (hit(e.s, wx - e.x, wy - e.y)) return { kind: e.kind, ref: e.ref };
+    }
+    return null;
+  }
+}
+
+function roundRect(g, x, y, w, h, r) {
+  g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath();
+}
+function mixRGB(a, b, k) { k = Math.max(0, Math.min(1, k * 1.4)); return `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * k)).join(',')})`; }

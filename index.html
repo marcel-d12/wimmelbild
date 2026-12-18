@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lindmoorer Forst 2042</title>
+<meta name="claude:search" content="Ein animiertes isometrisches Pixel-Wimmelbild: ein Holzfäller lebt im Jahr 2042 mit einer Moos-Drohne, einem Fuchs und Rehen in einer Waldhütte. Ein zehnminütiger Tagesloop mit Tag und Nacht, anklickbaren Figuren und Gegenständen mit Hintergrundgeschichten, Verfolgen-Modus und einem Admin-Werkzeug zum Spulen durch die Zeit.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/stil.css">
+</head>
+<body>
+<canvas id="welt" aria-label="Wimmelbild: Lindmoorer Forst"></canvas>
+
+<header class="kopf">
+  <div class="titel">
+    <h1>Lindmoorer Forst</h1>
+    <p id="untertitel">Ein Tag im Leben von Jorin Holt, Holzfäller · 2042</p>
+  </div>
+  <div class="uhr" id="uhr" title="Uhrzeit in der Welt · Position im Loop">
+    <span id="uhrzeit">05:30</span>
+    <span id="loopzeit">T+0:00</span>
+  </div>
+</header>
+
+<nav class="knoepfe">
+  <button id="btn-figuren" title="Alle Figuren">Figuren</button>
+  <button id="btn-katalog" title="Item- und Figuren-Katalog">Katalog</button>
+  <button id="btn-admin" title="Zeitsteuerung und Werkzeuge (Taste A)">Admin</button>
+</nav>
+
+<aside id="info" class="fenster" hidden>
+  <button class="zu" data-zu="info" aria-label="Schließen">×</button>
+  <div id="info-inhalt"></div>
+</aside>
+
+<aside id="figurenliste" class="fenster liste" hidden>
+  <button class="zu" data-zu="figurenliste" aria-label="Schließen">×</button>
+  <h2>Wer lebt hier?</h2>
+  <div id="figuren-inhalt"></div>
+</aside>
+
+<section id="admin" class="admin" hidden>
+  <div class="zeile steuerung">
+    <button id="zurueck" title="10 Sekunden zurück (←)">−10s</button>
+    <button id="play" class="haupt" title="Abspielen / Pause (Leertaste)">❚❚</button>
+    <button id="vor" title="10 Sekunden vor (→)">+10s</button>
+    <label class="tempo">Tempo
+      <select id="tempo">
+        <option value="0.25">¼×</option><option value="0.5">½×</option><option value="1" selected>1×</option>
+        <option value="2">2×</option><option value="4">4×</option><option value="8">8×</option><option value="16">16×</option>
+      </select>
+    </label>
+    <form id="springe" class="springe"><input id="springe-zeit" placeholder="m:ss" aria-label="Zu Zeitpunkt springen" inputmode="numeric"><button>Los</button></form>
+    <span id="kachel" class="kachel">Kachel –</span>
+  </div>
+  <div class="zeitleiste" id="zeitleiste">
+    <div class="himmel" id="himmel"></div>
+    <div class="marken" id="marken"></div>
+    <div class="kopfzeiger" id="kopfzeiger"></div>
+    <input type="range" id="regler" min="0" max="600" step="0.1" value="0" aria-label="Zeit im Loop">
+  </div>
+  <div class="zeile schalter">
+    <label><input type="checkbox" id="o-gitter"> Gitter</label>
+    <label><input type="checkbox" id="o-koord" checked> Kachel unter Maus</label>
+    <label><input type="checkbox" id="o-wege" checked> Wege der Auswahl</label>
+    <label><input type="checkbox" id="o-namen"> Namen</label>
+    <label><input type="checkbox" id="o-blasen" checked> Sprechblasen</label>
+    <label><input type="checkbox" id="o-licht" checked> Tag und Nacht</label>
+    <button id="btn-ereignisse" class="klein">Ereignisse</button>
+    <button id="btn-warnungen" class="klein">Prüfung</button>
+  </div>
+  <div id="ereignisse" class="ereignisse" hidden></div>
+  <div id="warnungen" class="ereignisse" hidden></div>
+</section>
+
+<div id="katalog" class="modal" hidden>
+  <div class="modal-fenster">
+    <button class="zu" data-zu="katalog" aria-label="Schließen">×</button>
+    <h2>Katalog</h2>
+    <p class="hinweis">Alles hier ist per Code gezeichnet und kann beliebig oft in der Welt platziert werden.</p>
+    <div class="reiter"><button data-reiter="items" class="an">Items</button><button data-reiter="baukasten">Figuren-Baukasten</button></div>
+    <div id="katalog-inhalt"></div>
+  </div>
+</div>
+
+<div id="tip" class="tip" hidden></div>
+<div id="lade" class="lade">Der Wald wird gezeichnet …</div>
+
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
