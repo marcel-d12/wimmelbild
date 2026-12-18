@@ -23,6 +23,7 @@
 //   ctx.wetter.uhr('1:30')        Uhrzeit dazu als Text ('8:28'), für die minutengenaue Vorhersage
 //   ctx.wetter.ansage()           „8:28 bis 10:06, 14:00 bis 16:22 und ab 18:24“ (alle Schauer des Tages)
 //   ctx.wetter.morgen()           derselbe Steckbrief für den nächsten Tag (Vorhersage)
+//   ctx.wetter.gestern()          derselbe Steckbrief für den Vortag (z. B. die Nachtfuhre der Karawane)
 //   ctx.wetter.bei(t)             alle Werte: { regen, nebel, wind, wolken, wolkenzug, nass, tank, phase, boe }
 
 import { zeit } from '../engine/drehbuch.js';
@@ -174,6 +175,8 @@ export function wetterFuer(k, tageslicht) {
     schauer, uhr,
     // Das Wetter von morgen (für Vorhersagen: „morgen ab 8:28 Regen“)
     morgen: () => wetterFuer(k + 1, tageslicht),
+    // Das Wetter von gestern (für Figuren, deren Nacht in den nächsten Tag hineinreicht, z.B. die Karawane)
+    gestern: () => wetterFuer(k - 1, tageslicht),
     // Kurze Vorhersage in Worten, wie sie Bernd und die KIs ansagen
     vorhersage: () => {
       const nb = tag.abschnitte.find(x => x.art === 'nebel');

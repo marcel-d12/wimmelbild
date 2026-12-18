@@ -34,7 +34,7 @@ function geschert(s, L) {
   return c;
 }
 const LIEGT = new Set(['liegen', 'doomscrollen', 'bettschlaf', 'haengen']);
-const SCHATTEN = { reh: 7, fuchs: 6, hase: 3, hoernchen: 3, wildschwein: 8, roboter: 10, biber: 5, reiher: 4, eule: 4, drohne: 5, mensch: 7, krume: 9, huhn: 3, katze: 4, storch: 5 };
+const SCHATTEN = { lastrobo: 13, reh: 7, fuchs: 6, hase: 3, hoernchen: 3, wildschwein: 8, roboter: 10, biber: 5, reiher: 4, eule: 4, drohne: 5, mensch: 7, krume: 9, huhn: 3, katze: 4, storch: 5 };
 
 const FPS_ITEM = 6;
 
@@ -93,6 +93,7 @@ export class Renderer {
     this.W = Wt;
     // Hintergrund (bei Wolken und Nebel grauer)
     const bg = g.createLinearGradient(0, 0, 0, H);
+    this.dunkelJetzt = licht.dunkel;
     const nacht = licht.dunkel, grau = Math.min(1, (licht.trueb || 0) * 2.2);
     bg.addColorStop(0, mixRGB(mixArr([120, 196, 214], [150, 160, 172], grau), [16, 20, 52], nacht));
     bg.addColorStop(1, mixRGB(mixArr([236, 226, 180], [196, 200, 204], grau), [36, 30, 70], nacht));
@@ -286,6 +287,12 @@ export class Renderer {
       }
     }
     // Effekte an der Figur
+    // Stirnlampe (Wiebke): ein warmer Punkt an der Stirn, nur wenn es dunkel ist
+    if (e.ref.fig.stirnlampe && e.art === ARTEN.mensch && (this.dunkelJetzt || 0) > .3 && !e.liegt) {
+      const ky = e.sy - (KOPF_OBEN[e.ref.fig.aussehen?.koerper] ?? 36) + 4, kx = e.sx + Math.round(v[0] * 3);
+      if (vorne || Math.abs(v[0]) > .5) { px(g, kx, ky, '#fff4c8'); px(g, kx + (rechts ? 1 : -1), ky, '#ffd27a'); }
+      else px(g, kx, ky, '#d04030');   // von hinten nur das rote Rücklicht am Band
+    }
     if (st.anim === 'spalten') {
       // Scheit auf dem Hackklotz: steht ab 0,75 s, wird bei 1,75 s gespalten, die Hälften kippen weg
       const u = st.at % 2.6;
@@ -553,6 +560,22 @@ export class Renderer {
     }
     for (const e of figs) if (e.st.anim === 'doomscrollen' || e.st.anim === 'handy') lights.push({ x: ox + e.sx * z, y: oy + (e.sy - 10) * z, r: 16 * z, farbe: '127,224,255', s: .7 });
     for (const e of figs) if (e.ref.fig.art === 'roboter') lights.push({ x: ox + e.sx * z, y: oy + (e.sy - 14) * z, r: 22 * z, farbe: '255,220,150', s: .55 });
+    for (const e of figs) {
+      const f = e.ref.fig;
+      if (f.art === 'lastrobo') {
+        // Lastenroboter: gedämpfte Positionslichter (vorn bernstein, hinten rot), beim Laden aus;
+        // im Nebel (kleid 'nebel') ein breiter, tief gesetzter Nebelscheinwerfer
+        if (e.st.anim === 'laden') continue;
+        const v = RICHTUNG_VEKTOR[e.st.face] || RICHTUNG_VEKTOR.SO;
+        lights.push({ x: ox + (e.sx + v[0] * 13) * z, y: oy + (e.sy - 20 + v[1] * 6) * z, r: 13 * z, farbe: '255,190,90', s: .5 });
+        lights.push({ x: ox + (e.sx - v[0] * 13) * z, y: oy + (e.sy - 20 - v[1] * 6) * z, r: 8 * z, farbe: '255,70,50', s: .35 });
+        if (e.st.kleid === 'nebel') lights.push({ x: ox + (e.sx + v[0] * 30) * z, y: oy + (e.sy - 4 + v[1] * 15) * z, r: 30 * z, farbe: '255,230,150', s: .6 });
+      } else if (f.stirnlampe && (this.dunkelJetzt || 0) > .3) {
+        const v = RICHTUNG_VEKTOR[e.st.face] || RICHTUNG_VEKTOR.SO;
+        lights.push({ x: ox + e.sx * z, y: oy + (e.sy - 30) * z, r: 9 * z, farbe: '255,240,200', s: .45 });
+        lights.push({ x: ox + (e.sx + v[0] * 16) * z, y: oy + (e.sy + v[1] * 8) * z, r: 15 * z, farbe: '255,235,190', s: .4 });
+      }
+    }
     for (const e of figs) if (e.ref.fig.art === 'krume') lights.push({ x: ox + e.sx * z, y: oy + (e.sy - 38) * z, r: 18 * z, farbe: '127,247,230', s: .5 });
     for (const e of figs) if (e.ref.fig.art === 'drohne') lights.push({ x: ox + e.sx * z, y: oy + (e.sy - 6) * z, r: 18 * z, farbe: '127,247,230', s: .45 });
     lg.globalCompositeOperation = 'destination-out';

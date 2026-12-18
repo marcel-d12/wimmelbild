@@ -209,7 +209,12 @@ const offen = (x, y) => imHaus(x, y) || istTeich(x, y) || !!flaeche(x, y) || imD
 // ---------- Der Wald (aus Regeln erzeugt) ----------
 export function wald() {
   const belegt = new Set();
-  for (const p of PLATZIERT) for (let i = 0; i < 3; i++) for (let k = 0; k < 3; k++) belegt.add((p.pos[0] + i - 1) + ',' + (p.pos[1] + k - 1));
+  for (const p of PLATZIERT) {
+    // große Items (ab 6 Kacheln, z.B. der Holzhof) halten ihre ganze Grundfläche frei, sonst die Kachel und ihre Nachbarn
+    const [ga, gb] = ITEMS[p.item]?.groesse || [1, 1], [a, b] = (p.r || 0) & 1 ? [gb, ga] : [ga, gb];
+    const [na, nb] = a * b >= 6 ? [a + 2, b + 2] : [3, 3];
+    for (let i = 0; i < na; i++) for (let k = 0; k < nb; k++) belegt.add((p.pos[0] + i - 1) + ',' + (p.pos[1] + k - 1));
+  }
   const out = [];
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const k = x + ',' + y;

@@ -77,6 +77,13 @@ Bäckerroboter (`art: 'krume'`): stehen, gehen, kneten, einschiessen, niesen (mi
 geben, reden, winken, laden, pruefen. Huhn: stehen, gehen, picken, scharren, sitzen
 (`aussehen: { farbe: 'braun' | 'weiss' | 'schwarz' }`). Katze: stehen, gehen, sitzen, putzen, liegen,
 schlafen (`farbe: 'schwarz' | 'grau'`). Storch: stehen, gehen, picken, klappern, fliegen, sitzen.
+Lastenroboter (`art: 'lastrobo'`, Kiepe und Kraxe): stehen, gehen (sechs Beine im Dreifußgang), absenken und
+aufrichten (2,4 s in fünf Stufen), knien, beladen (wippt bei jedem Griff), laden (abgesenkt, Lichter aus, grüne LED),
+pruefen. Die Ladung steht in `traegt`: `'h1'` (eine Lage Stämme), `'h2'` (zwei Lagen), `'h2p'` (mit Plane),
+`'h2g'` (mit Spanngurten). Nachts zeichnet der Renderer gedämpfte Positionslichter (vorn bernstein, hinten rot);
+`kleid: 'nebel'` schaltet bei Robotern das Nebellicht ein (sie haben keine Kleider, der Kanal wird nur als Schalter benutzt).
+Mensch mit `stirnlampe: true` (Wiebke): Nachts leuchtet ein Punkt an der Stirn und ein kleiner Lichtkegel vor den Füßen.
+Papierkarte lesen: `tu: 'karte'` (Mensch, im Stehen: halten, drehen, in die Richtung zeigen; 4,2 s).
 
 Tragbares: holz, buendel, korb, pilzkorb, setzling, kanne, brot, glas, radio, toaster, kocher (Wasserkocher),
 eier, sensor, brotkorb, gemuese, drachen (Garnrolle in der Hand, der Drache fliegt im Wind daneben). Krume trägt selbst (mit beiden Armen vor der Brust).
@@ -85,6 +92,11 @@ Fliegen: `{ t: '0:24', geh: [57, 123], flieg: true, als: 'fliegen', hoehe: 0 }` 
 gleitet dabei auf die neue Höhe (so landen die Störche vom Nest in 76 px Höhe auf der Wiese).
 Stehen zwei Figuren auf derselben Kachel (zwei Störche im Nest), verschiebt `feinversatz: [dx, dy]`
 (Pixel, in der Figur-Datei) eine der beiden ein Stück.
+
+**Figuren, die über die Tagesgrenze laufen** (die Abhol-Karawane ist um 10:00 noch unterwegs): `startFuer: (ctx) => ({ pos, …, anschluss: true })`
+gibt die Startlage für jeden Tag (z. B. mit `ctx.wetter.gestern()`: nach der Regennacht kommt die Ladung mit Plane an);
+`anschluss: true` schaltet die Loop-Prüfung ab, denn die Figur endet nicht dort, wo sie begonnen hat, sondern dort,
+wo sie am nächsten Morgen weitergeht. `start` bleibt als Vorgabe für Werkzeuge stehen.
 
 **Blick auf eine andere Figur** (`blick: 'mira'`) funktioniert nur, wenn diese Figur in der Liste in
 `index.js` *vor* der blickenden steht; sonst wird ihre Startposition genommen. Im Zweifel eine Kachel
@@ -129,6 +141,8 @@ Neue Items in `src/catalog/items.js` (jedes zeichnet sich per Code, am einfachst
   `W` Wand, `F` Fenster, `d` Zimmertür, `T` Haustür, `.` Boden. Daraus werden Wandstücke, Türen und
   das Dach. Ist das Haus „offen“ (Dach-Knopf, Maus darüber, verfolgte Figur drinnen), verschwindet
   das Dach und die vorderen Wände werden niedrig.
+- **Große Items im Wald:** Für Items mit mindestens sechs Kacheln Grundfläche (zum Beispiel den Holzhof, 5×3) hält
+  `wald()` die ganze Fläche plus einen Rand von einer Kachel frei, für kleinere wie bisher 3×3 um den Ankerpunkt.
 - **Zustände:** Items wie Holzstapel (`n0` bis `n6`), Bett (`leer`/`belegt`), Ofen, Fällbaum
   (`setzling`, `jung`, `halb`, `steht`, `markiert`, `gefaellt`, `stumpf`) wechseln per `welt: { item, zustand }`.
 - **Schatten:** Jedes Item mit `schatten: [rx, ry]` wirft einen Schatten auf den Boden. Im dichten
@@ -204,6 +218,7 @@ tagesablauf: ({ wetter }) => {
 | `wetter.ansage()` | `'8:28 bis 10:06, 14:00 bis 16:22 und ab 18:24'` |
 | `wetter.vorhersage()` | ein Satz, wie ihn Bernd und die KIs sagen (`'Regen 8:28 bis …'`, `'Nebel bis 10:22, danach Sonne'`) |
 | `wetter.morgen()` | dasselbe für den nächsten Tag (Bernds Radio-Ansage am Abend) |
+| `wetter.gestern()` | dasselbe für den Vortag (die Karawane bringt morgens die Fuhre von gestern Nacht) |
 
 - **Kleidung:** In der Figur `kleider: { regen: { kopf: { stil: 'kapuze', farbe: 'moos' }, oberteil: { stil: 'jacke', … } } }`,
   im Ablauf `kleid: 'regen'`. Ohne eigenen Eintrag gilt der gelbe Standard-Regenmantel (`STANDARD_KLEIDER` in

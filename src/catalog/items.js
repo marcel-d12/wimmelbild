@@ -16,6 +16,7 @@ import { P as F } from './farben.js';
 import { px, rect, poly, line, blob, ellipse, bayer, shade, mix, ramp } from '../engine/pixel.js';
 import { baue } from '../engine/formen.js';
 import { DORF_ITEMS } from './dorf-items.js';
+import { KARAWANE_ITEMS } from './karawane.js';
 
 const SCH = F.schatten;
 
@@ -1153,6 +1154,8 @@ export const ITEMS = {
 
 // Das Dorf Lindmoor bringt eigene Items mit (siehe dorf-items.js)
 Object.assign(ITEMS, DORF_ITEMS);
+// Der Holzhof der Forstgenossenschaft (siehe karawane.js)
+Object.assign(ITEMS, KARAWANE_ITEMS);
 
 // Kategorien für den Katalog im Admin-Tool
 export const KATEGORIEN = [...new Set(Object.values(ITEMS).map(i => i.kategorie))];

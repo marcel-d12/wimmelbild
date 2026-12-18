@@ -22,6 +22,8 @@ import lene from './figuren/dorf-lene.js';
 import bernd from './figuren/dorf-bernd.js';
 import jonte from './figuren/dorf-jonte.js';
 import { frieda, kluck, paula, socke, klapper, adele } from './figuren/dorf-tiere.js';
+import { kiepe, kraxe, wiebke } from './figuren/karawane.js';
+import { paul, sanne } from './figuren/wanderer.js';
 import dorfBroetchen from './begegnungen/dorf-broetchen.js';
 import dorfTauschmarkt from './begegnungen/dorf-tauschmarkt.js';
 import dorfNiesen from './begegnungen/dorf-niesen.js';
@@ -29,6 +31,8 @@ import dorfRadio from './begegnungen/dorf-radio.js';
 import dorfWasserkocher from './begegnungen/dorf-wasserkocher.js';
 import dorfReparatur from './begegnungen/dorf-reparatur.js';
 import dorfDorfrat from './begegnungen/dorf-dorfrat.js';
+import { wandererRehe, wandererJorin, wandererBroetchen } from './begegnungen/wanderer.js';
+import { karawaneHof, karawaneBrot, karawaneAnkunft, karawaneKnie } from './begegnungen/karawane.js';
 import { wetterFuer } from './wetter.js';
 
 // Tageslicht über den Loop: t (Sekunden) -> Uhrzeit und Lichtstimmung
@@ -58,11 +62,19 @@ export default {
     jorin, moos, bruno, mira, funke, pieps, eila, tau, knopf, borste, mux, fips, uhla, graf, bertha,
     // Lindmoor (Dorf im Süden)
     tilde, krume, yusuf, hanne, ines, lene, bernd, jonte, frieda, kluck, paula, socke, klapper, adele,
+    // Besucher: die Abhol-Karawane der Forstgenossenschaft (nachts)
+    wiebke, kiepe, kraxe,
+    // Besucher: das verirrte Wandererpaar (tagsüber)
+    paul, sanne,
   ],
   begegnungen: [
     miraPilze, jorinKueche, apfel, funkeBrot,
     // Lindmoor. Reihenfolge zählt: „Wasserkocher“ vor „Reparatur“ (beide mit Yusuf, überlappend)
     dorfBroetchen, dorfTauschmarkt, dorfNiesen, dorfRadio, dorfWasserkocher, dorfReparatur, dorfDorfrat,
+    // Abhol-Karawane (nachts)
+    karawaneBrot, karawaneAnkunft, karawaneKnie, karawaneHof,
+    // Das verirrte Wandererpaar
+    wandererRehe, wandererJorin, wandererBroetchen,
   ],
   weltEreignisse: [],
 

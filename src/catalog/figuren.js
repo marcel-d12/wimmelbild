@@ -6,6 +6,7 @@ import { P as F, HAUT, STOFF, HAAR } from './farben.js';
 import { zeichneMensch, MENSCH_ANIMS, KOERPER, MAX, MAY } from './mensch.js';
 import * as TI from './tiere.js';
 import * as DT from './dorf-tiere.js';
+import { lastroboterBild, LASTROBO_ANIMS } from './karawane.js';
 
 export { MENSCH_ANIMS };
 
@@ -106,6 +107,8 @@ export const ARTEN = {
   huhn: { anims: DT.HUHN_ANIMS, bild: (look, pose, vorne) => DT.huhnBild({ ...pose, vorne }, look), anker: [8, 14], kopf: [10, 3] },
   katze: { anims: DT.KATZE_ANIMS, bild: (look, pose, vorne) => DT.katzeBild({ ...pose, vorne }, look), anker: [12, 17], kopf: [14, 5] },
   storch: { anims: DT.STORCH_ANIMS, bild: (look, pose, vorne) => DT.storchBild({ ...pose, vorne }), anker: [18, 43], kopf: [22, 10] },
+  // Abhol-Karawane der Forstgenossenschaft (Kiepe, Kraxe)
+  lastrobo: { anims: LASTROBO_ANIMS, bild: (look, pose, vorne, traegt) => lastroboterBild({ ...pose, vorne }, traegt), anker: [33, 46], kopf: [33, 10], eigeneLast: true },
   roboter: { anims: TI.BRUNO_ANIMS, bild: (look, pose, vorne, traegt) => TI.brunoBild({ ...pose, vorne }, traegt), anker: [18, 34], kopf: [30, 6], eigeneLast: true },
 };
 

@@ -173,6 +173,8 @@ export default {
     { t: '9:22', ki: 'Es ist spät, Jorin. Ich schalte den Funk jetzt stumm. Wecker wie immer?', blase: 5 },
     { t: '9:28', sag: 'Mhm.', blase: 2 },
     { t: '9:30', tu: 'bettschlaf', taetigkeit: 'Schläft', welt: [{ item: 'huette', zustand: 'dunkel' }, { item: 'nachttisch', zustand: 'aus' }, { item: 'feuer', zustand: 'aus' }, { item: 'laterne-3', zustand: 'aus' }] },
+    // 9:05 – 9:58 lädt die Karawane am Hof (begegnungen/karawane.js). Jorin schläft, aber nicht ganz:
+    { t: '9:38', sag: 'Mmh … kein Verschnitt … Bruno …', blase: 3 },
   ];
   },
 };

@@ -110,6 +110,14 @@ export const MENSCH_ANIMS = {
   // Fegen: Besen vor und zurück (4 Phasen)
   fegen: (t) => { const k = [0, .34, .67, 1, .67, .34][Math.floor(t * 4) % 6]; return Pz({ armL: ['vor', 'tief', k], armR: ['tief', 'vor', k], werkzeug: 'besen', neig: 1 }); },
   // Zuhören / nicken: Kopf geht in Phasen leicht mit
+  // Papierkarte lesen (Sanne): aufklappen und halten, drehen, in die Richtung zeigen, wieder halten (4,2 s)
+  karte: (t) => {
+    const u = t % 4.2;
+    if (u < 1.4) return Pz({ armL: 'vorn', armR: 'vorn', werkzeug: 'karte', blink: blinkAt(t) });
+    if (u < 2.6) return Pz({ armL: 'vorn', armR: 'vorn', werkzeug: 'karte-quer', neig: 1 });
+    if (u < 3.4) return Pz({ armL: 'vorn', armR: ['vorn', 'oben', u < 2.9 ? .5 : .75], werkzeug: 'karte', mund: true });
+    return Pz({ armL: 'vorn', armR: 'vorn', werkzeug: 'karte', blink: blinkAt(t + 1) });
+  },
   nicken: (t) => Pz({ armL: 'unten', armR: 'bauch', bob: [0, 0, 1, 1, 0, 0, 0, 0][Math.floor(t * 4) % 8], blink: blinkAt(t) }),
 };
 
@@ -490,6 +498,15 @@ function zeichneWerkzeug(g, w, [hx, hy], fwd, vi) {
     case 'kanne': rect(g, hx - 3, hy - 2, 6, 5, F.tuerkis[2]); rect(g, hx - 3, hy - 2, 6, 1, F.tuerkis[3]); line(g, hx + 3, hy - 1, hx + 6, hy - 4, F.tuerkis[1]); break;
     case 'kanne-kipp': rect(g, hx - 3, hy - 1, 6, 4, F.tuerkis[2]); rect(g, hx - 3, hy - 1, 6, 1, F.tuerkis[3]); line(g, hx + 3, hy + 1, hx + 6, hy + 3, F.tuerkis[1]); px(g, hx + 7, hy + 4, '#a5e6f4'); break;
     case 'besen': line(g, hx - 2, hy - 8, hx + 2, hy + 8, F.holz[3]); rect(g, hx, hy + 8, 6, 3, F.gold[2]); for (let i = 0; i < 6; i++) px(g, hx + i, hy + 11, F.gold[1]); break;
+    case 'karte': case 'karte-quer': {
+      // gefaltete Wanderkarte: Papier, Wege grün, Bach blau; von hinten nur die weiße Rückseite
+      const q = w === 'karte-quer', bw = q ? 11 : 9, bh = q ? 6 : 7, x0 = hx - Math.round(bw / 2), y0 = hy - bh + 1;
+      rect(g, x0, y0, bw, bh, vi >= 3 ? '#e9e2cc' : '#f3ecd2');
+      rect(g, x0, y0 + bh - 1, bw, 1, '#c9bd98');
+      for (let i = 2; i < bw; i += 3) rect(g, x0 + i, y0, 1, bh, vi >= 3 ? '#d8cfb4' : '#ded3b0');
+      if (vi < 3) { line(g, x0 + 1, y0 + bh - 2, x0 + bw - 2, y0 + 1, '#5f9a4a'); px(g, x0 + 2, y0 + 2, '#4b8fd0'); px(g, x0 + 3, y0 + 3, '#4b8fd0'); px(g, x0 + bw - 3, y0 + bh - 3, '#c43f3a'); }
+      break;
+    }
     case 'handy': case 'handy-wisch':
       if (vi >= 3) { rect(g, hx - 1, hy - 3, 4, 6, '#2a2a3a'); break; }
       rect(g, hx - 2, hy - 4, 4, 6, '#2a2a3a'); rect(g, hx - 1, hy - 3, 2, 4, w === 'handy-wisch' ? '#bff7ff' : '#7fe0ff'); px(g, hx - 1, hy - 3, '#ffffff');

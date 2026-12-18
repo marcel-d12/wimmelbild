@@ -58,6 +58,8 @@ export default {
       // Kein Feuer, aber ein trockenes Vordach
       { t: '8:20', versteckt: false, geh: [40, 41], taetigkeit: 'Schläft unter Jorins Vordach (es regnet)' },
       { t: '8:34', blick: 'S', tu: 'liegen' },
+      { t: '9:16', blick: 'O', tu: 'sitzen', denk: 'Die Klapperbeine. Riechen nach Harz und Strom. Nichts zu holen.', blase: 3.5 },
+      { t: '9:23', blick: 'S', tu: 'liegen' },
       { t: '9:30', geh: [25, 60], taetigkeit: 'Zurück in den Bau' },
       { t: '9:44', versteckt: true, taetigkeit: 'Schläft im Bau' },
     ] : wind ? [
@@ -65,6 +67,8 @@ export default {
     ] : [
       { t: '8:20', versteckt: false, geh: [37, 48], taetigkeit: 'Schläft an der Glut' },
       { t: '8:32', blick: 'W', tu: 'liegen' },
+      { t: '9:16', blick: 'NO', tu: 'sitzen', denk: 'Die Klapperbeine. Riechen nach Harz und Strom. Nichts zu holen.', blase: 3.5 },
+      { t: '9:23', blick: 'W', tu: 'liegen' },
       { t: '9:30', geh: [25, 60], taetigkeit: 'Zurück in den Bau' },
       { t: '9:42', versteckt: true, taetigkeit: 'Schläft im Bau' },
     ]),

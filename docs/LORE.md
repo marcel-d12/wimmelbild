@@ -198,12 +198,76 @@ Quartierspeicher (4:00), Krume bringt abends übriges Brot ins Lindenhaus (7:10)
 Backstube (7:00), abends sitzen alle unter der Linde. Mira verlässt das Dorf um 1:46 über den Südweg, ist ab 2:08
 im Forst (Begegnungen mit Jorin und Pieps unverändert) und kommt um 4:40 über die Wechselwiese zum Dorfrat zurück.
 
+## Die Forstgenossenschaft und die Abhol-Karawane
+
+Warum ist Jorins Holzstapel jeden Morgen wieder klein? Weil ihn nachts jemand holt. Der Forst gehört seit 2033 der
+**Forstgenossenschaft Lindmoor eG** (gegründet 2033, 214 Mitglieder, ein Mitglied, eine Stimme). Jorin pflegt den
+Wald in ihrem Auftrag, Bruno schreibt nach jedem Fällen einen Schnittbericht, Moos verbucht jeden Stamm im
+Wurzelnetz. Das Holz geht in den **Holzhof** am Ostrand von Lindmoor (70..74, 97..99; gebaut 2035 aus Lärche,
+Solardach 18 kWp, Ladesäule), von dort an das Sägewerk Moorbach, die Backstube und Bernds Kachelofen.
+
+Abgeholt wird nachts, mit der **Abhol-Karawane**: Seit dem Lichtschutzgesetz von 2036 fahren nachts keine
+Maschinen mit Scheinwerfern durch Wälder, also *gehen* sie. Die Lastenroboter **Kiepe** und **Kraxe** (Baujahr
+2039, Bruno-Familie, aus zwei ausgemusterten Harvestern gebaut) laufen auf sechs Beinen, mit gedämpften
+bernsteinfarbenen Positionslichtern vorn und roten hinten, im Nebel mit einem tiefen Nebellicht. Kraxes viertes
+Knie pfeift bei 3,2 Kilohertz. Neben ihnen geht **Wiebke Stamer** (46), Nachtdisponentin der Genossenschaft,
+früher Lkw-Fahrerin (bis 2031, 140.000 Kilometer im Jahr), mit Stirnlampe und ihrer KI **Funzel**, die nachts nie
+heller sein darf als nötig. Wiebke hat Jorin in elf Jahren nie getroffen. Sie kennt sein Schnarchen.
+
+| Zeit | Was passiert | Wer | Wo (Kachel) |
+|---|---|---|---|
+| T+0:00–0:40 | Rest der Nachtfuhre über Südweg und Dorf zum Holzhof (Nebelmorgen: langsamer, Nebellicht) | Wiebke, Kiepe, Kraxe | Hofweg (40, 49..55) → Holzhof |
+| T+0:25–0:39 | **Ein warmes Brot für die Nachtschicht** (nicht am Nebelmorgen) | Tilde, Wiebke | Backstubentür (42, 99/100) |
+| T+0:57–1:24 (Nebel 1:08–1:35) | **Die Nachtfuhre kommt an**: Plane bzw. Gurte ab, vier Gänge ins Lager, dann Ladesäule | Wiebke, Kiepe, Kraxe | Holzhof (71..73, 101) |
+| T+1:25–1:42 | Wiebke geht nach Moorbach schlafen | Wiebke | Ostweg → Kartenrand (79, 103) |
+| T+2:28–3:16 | **Yusuf ölt Kraxes Knie** | Yusuf, Kraxe | Holzhof (73/74, 101) |
+| T+8:16–8:30 | Wiebke kommt zurück, weckt die Roboter, Funzel sagt das Wetter an | Wiebke, Kiepe, Kraxe | Holzhof |
+| T+8:32–9:15 | Abmarsch über Ostweg, Dorf und Südweg nach Norden | Kiepe, Kraxe, Wiebke | Südweg |
+| T+9:05–9:58 | **Die Abhol-Karawane**: Schnittbericht, vier Griffe in den Stapel (n4/n5 → n1), Plane oder Gurte | Bruno, Wiebke, Kiepe, Kraxe, Moos (Uhla schaut zu, Jorin murmelt im Schlaf, Funke hebt den Kopf) | Stapel (46, 42..43), Kiepe (48, 41), Kraxe (46, 44) |
+| T+9:50–10:00 | Rückweg; der Tag endet auf dem Hofweg, der nächste beginnt dort | Kraxe vorn, Kiepe, Wiebke | Hofweg (40, 49..55) |
+
+Wetter: Nach der Regennacht (Tag 2) liegt eine Plane über der Ladung und Wiebke trägt anfangs ihr Cape; weil ab 9:15
+Nebel kommt, gehen die Roboter auf dem Rückweg langsamer und mit Nebellicht, und so kommen sie am nächsten
+Morgen (Tag 3, Nebel) auch im Dorf an. Im Wind (Tag 4) wird doppelt gegurtet. Wer an Tag 1 genau hinschaut, sieht
+morgens die Fuhre von Tag 4 ankommen: Der Tag beginnt mit dem Wetter von gestern (`wetter.gestern()`).
+
+## Besuch: das verirrte Wandererpaar
+
+**Paul Behrens** (43, Informatiklehrer, Fach „Verantwortung im Netz“, Pflicht seit 2034) und **Sanne
+Okonkwo-Behrens** (41, Hebamme im Geburtshaus Linden) aus Hannover wandern zehn Tage den Heideweg nach
+Lüneburg. Paul vertraut seiner KI **Lotse** blind, weil sie in elf Jahren nur dreimal falsch lag. Sanne hat eine
+Papierkarte von 2019 vom Flohmarkt und den Messingkompass ihrer Großmutter; ihre KI **Kranich** ist im
+Urlaubsmodus und meldet sich nur bei Notfällen und bei Nachrichten von ihrer Mutter in Enugu. Lotse plant mit den
+Daten der **Kartenkooperative**, und die kennt die Rückegasse im Lindmoorer Forst noch als Weg. Sie ist seit 2038
+zugewachsen. Jorins KI Linde meldet das am Mittag; ab morgen empfiehlt Lotse die Abkürzung nicht mehr.
+
+| Zeit | Was passiert | Wo (Kachel) |
+|---|---|---|
+| T+1:00–1:22 | Über den Ostweg, am Holzhof staunen sie über Kiepe und Kraxe | (70, 104), (71, 103) |
+| T+1:30–1:58 | Am Waldrand: Lotse gegen Papierkarte, liebevoll | (71, 91), (70, 92) |
+| T+1:58–2:16 | Lotses Abkürzung (unsichtbar im Dickicht) | Rückegasse |
+| T+2:16–2:33 (Nebel 2:21–2:36) | **Rehe statt Abkürzung** mit Eila | Rehwiese (24, 34), (25, 33); Regen (17, 33), (18, 32) |
+| T+2:45–3:15 | Rast auf dem Steg, Sanne isst, Graf Grau fischt | Steg (27/29, 49) |
+| T+3:24–3:40 | Wegweiser am Hof | (40, 49), (41, 49) |
+| T+3:40–4:02 | **Ein Mensch statt einer Karte**: Sie fragen Jorin, Linde meldet die Rückegasse | Hackklotz: (42, 46), (43, 45) |
+| T+4:02–4:55 | Über den Hofweg nach Lindmoor | |
+| T+4:55–5:45 | Sie hören dem Dorfrat zu (Regentag: Unterschlupf in der Backstube, Tilde ist im Saal) | (49, 110), (50, 109) |
+| T+5:50–6:08 | **Zwei Roggen für Wanderer** bei Tilde (Gäste zahlen mit einer Geschichte) | Theke (41, 97..98) |
+| T+6:10–6:38 | Bank „Bienenkönigin“ unter der Linde (Regentag: bis 6:23, dann Cape an) | (44, 105), (45, 105) |
+| T+6:38–7:03 | Weiter über den Ostweg nach Moorbach | Kartenrand (79, 103) |
+
+Wetter: Am Regentag Capes (orange und rot) ab dem ersten Schauer, Lotse korrigiert sich („Regen ab 9:30“). Am
+Nebeltag verlieren sie sich länger und Lotse meldet „Signal schwach“. Im Wind trägt Paul eine Mütze.
+
 ## Ideen für spätere Szenen
 
 - Ein Krimi im Kleinen (MicroMacro-Stil): Wer hat Nummer 287 ausgegraben?
 - Das Lindenfest als großer Loop-Höhepunkt, zu dem Mira Jorin endlich einlädt.
 - Warum Moos Angst vor Uhla hat.
-- Die Abhol-Karawane der Genossenschaft, die nachts das Holz holt.
+- Jorin trifft Wiebke. Einmal, aus Versehen, weil er nachts nicht schlafen kann.
+- Kraxes Knie pfeift wieder (bei Nässe 3,4 Kilohertz): Yusuf will eine Sinterbuchse drucken.
+- Paul und Sanne kommen in einem Jahr wieder, diesmal mit der Karte vorn. Die Kartenkooperative hat die Rückegasse gestrichen.
+- Das Sägewerk Moorbach am Ende des Ostwegs, wohin der Holzhof liefert.
 - Das Lindenfest auf dem Lindenplatz, mit Jorin als Gast.
 - Moorbach am Ende des Ostwegs, Jontes Lieferfahrt.
 - Grundsatz der Welt (noch nicht im Bild): Tiere werden nicht mehr ohne Grund getötet. Was das für Jagd, Fischerei und Küche heißt, klären wir, wenn es so weit ist.

@@ -6,7 +6,7 @@
 //   Lindenplatz um (44, 108) mit der Dorflinde in der Mitte
 //   Hinter dem Platz (Norden):  Backstube (40, 93), Reparatur-Café (51, 92)
 //   Hinter dem Platz (Westen):  Lindenhaus (27, 103), Miras Haus (25, 93), Okafors (26, 114)
-//   Rechts (Osten):             Bernds Häuschen (60, 96), Lastenrad-Station, Quartierspeicher
+//   Rechts (Osten):             Bernds Häuschen (60, 96), Lastenrad-Station, Quartierspeicher, Holzhof der Genossenschaft (70, 97)
 //   Vor dem Platz (Süden):      Gemeinschaftsgarten, Hühnermobil, Lindbach, Äcker
 //   Windbuckel im Nordwesten:   drei Kleinwindräder
 // Die Linde ist hoch und verdeckt, was direkt hinter ihr liegt (etwa (38, 102)). Dort kommt
@@ -247,6 +247,9 @@ export const DORF_PLATZIERT = [
   { item: 'quartierspeicher', pos: [54, 108] },
   { item: 'ladesaeule', pos: [56, 107], name: 'Ladesäule am Speicher', beschreibung: 'Die schnelle Säule. Hier hängt Jonte morgens den Genossenschafts-Transporter an.' },
   { item: 'wetterstation', pos: [68, 112], name: 'Wetterstation Lindmoor', beschreibung: 'Die offizielle Station des Dorfs, seit 2031 Teil des Wetterdienstes. Sie steht frei auf der Ostwiese, mehr als zehn Meter von Häusern und Bäumen, sonst würden Wind und Temperatur verfälscht. Bernd liest sie jeden Morgen ab, obwohl sie das allein kann. „Kontrolle“, sagt er.' },
+
+  // --- Holzhof der Forstgenossenschaft (Trockenlager, Stützpunkt der Abhol-Karawane, siehe figuren/karawane.js) ---
+  { id: 'holzhof', item: 'holzhof', pos: [70, 97] },
 
   // --- Windbuckel ---
   { item: 'kleinwindrad', pos: [19, 96] }, { item: 'kleinwindrad', pos: [17, 101] }, { item: 'kleinwindrad', pos: [22, 101] },

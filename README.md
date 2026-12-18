@@ -19,6 +19,12 @@ Dort leben Bäckerin **Tilde** mit Bäckerroboter **Krume** (die manchmal „nie
 dazu Hühner, die Katze **Socke** und die Störche **Klapper** und **Adele**. Mira wohnt hier und geht jeden Tag
 in den Forst. Um T+4:40 tagt der Dorfrat unter der Linde (am Regentag im Saal des Lindenhauses). Die Kamera startet weiterhin bei der Hütte.
 
+Besuch gibt es auch: Nachts holt die **Abhol-Karawane** der Forstgenossenschaft (die sechsbeinigen
+Lastenroboter **Kiepe** und **Kraxe** mit Nachtdisponentin **Wiebke** und ihrer Stirnlampe) Jorins Holzstapel ab und
+bringt ihn morgens in den **Holzhof** am Ostrand von Lindmoor. Deshalb ist der Stapel jeden Morgen wieder klein.
+Tagsüber verlaufen sich die Wanderer **Paul** (vertraut seiner KI Lotse) und **Sanne** (vertraut ihrer Papierkarte)
+im Forst, treffen die Rehe, fragen Jorin nach dem Weg und holen Brötchen bei Tilde. Details in `docs/LORE.md`.
+
 Ein Tag dauert 10 Minuten (05:30 bis 05:30 Uhr). Jeder Tag ist ein bisschen anders: Auf der
 Wechselparzelle fällt Jorin jeden Tag einen anderen Baum, nach vier Tagen ist der Kreis herum.
 Manche Tiere leben in eigenen, kürzeren Loops, unabhängig vom Tag der Menschen.
@@ -80,12 +86,15 @@ src/catalog/
   figuren.js                    Figuren-Baukasten, Arten, Vorlagen
   mensch.js                     Menschen aus Teilen, 8 Blickrichtungen, alle Posen
   tiere.js                      Tiere, Drohne, Rückeroboter
+  karawane.js                   Lastenroboter (Kiepe, Kraxe) und Holzhof der Genossenschaft
 src/world/
   index.js                      Welt zusammenstecken, Loop-Länge, Tageslicht, Durchläufe
   wetter.js                     Wetterplan pro Tag (Daten) und ctx.wetter mit Hilfsfunktionen
   karte.js                      Boden, Wege, Teich, Hütten-Grundriss, platzierte Items, Wald
   dorf.js                       das Dorf Lindmoor: Häuser, Platz, Wege, Dorf-Items
   figuren/*.js                  eine Datei pro Figur: Aussehen, Profil, Lore, Tagesablauf
+  figuren/karawane.js           Abhol-Karawane: Wiebke, Kiepe, Kraxe (nachts, über die Tagesgrenze)
+  figuren/wanderer.js           das verirrte Wandererpaar Paul und Sanne (tagsüber)
   figuren/wetter-hilfe.js       unterschlupf(): Tiere mit eigenem Loop suchen bei Regen Schutz
   suchen.js                     Aufträge für das Suchspiel „Wo ist …?“
   begegnungen/*.js              Szenen mit mehreren Figuren

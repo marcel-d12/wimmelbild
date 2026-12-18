@@ -183,7 +183,8 @@ export const uhla = {
       { von: 470, bis: 532, wetter: 'regen', text: 'Nasse Federn sind laute Federn. Ich warte, bis es aufhört.' },
       { von: 0, bis: 30, text: 'Genug gejagt. Die Sonne kommt.' },
       { von: 30, bis: 470, text: '(schläft in der Eulen-Eiche)' },
-      { von: 470, bis: 600, text: 'Das blinkende Ding auf dem Dach zittert wieder. Gut.' },
+      { von: 470, bis: 545, text: 'Das blinkende Ding auf dem Dach zittert wieder. Gut.' },
+      { von: 545, bis: 600, text: 'Zwei große Käfer mit Lichtern. Sie tragen Holz. Die Frau mit dem Stirnlicht ist leise. Ich mag sie.' },
     ],
   },
   tempo: 3.2,
@@ -197,6 +198,11 @@ export const uhla = {
     { t: '8:59', geh: [43, 36], flieg: true, hoehe: 100, taetigkeit: 'Kreist über der Hütte' },
     { t: '9:08', geh: [45, 41], flieg: true, hoehe: 36, taetigkeit: 'Sitzt auf dem Vogelhaus' },
     { t: '9:12', blick: 'W', tu: 'sitzen' },
+    // 9:05 – 9:58: Die Abhol-Karawane lädt unter dem Vogelhaus (begegnungen/karawane.js)
+    { t: '9:17', blick: [47, 43] },
+    { t: '9:27', denk: 'Große Käfer tragen Bäume weg. Zu groß zum Fressen.', blase: 4 },
+    { t: '9:48', denk: 'Das blinkende Ding fliegt weg. Gut.', blase: 3 },
+    { t: '9:54', blick: 'W' },
   ] : [
     { t: '0:06', geh: [26, 28], flieg: true, hoehe: 150, taetigkeit: 'Fliegt heim zur Eulen-Eiche' },
     { t: '0:14', tu: 'schlafen', versteckt: true, taetigkeit: 'Schläft in der Eulen-Eiche' },
@@ -208,6 +214,11 @@ export const uhla = {
     { t: '8:36', geh: [38, 40], flieg: true, hoehe: 95 },
     { t: '8:40', geh: [45, 41], flieg: true, hoehe: 36, taetigkeit: 'Sitzt auf dem Vogelhaus' },
     { t: '8:45', blick: 'W', tu: 'sitzen' },
+    // 9:05 – 9:58: Die Abhol-Karawane lädt unter dem Vogelhaus (begegnungen/karawane.js)
+    { t: '9:17', blick: [47, 43] },
+    { t: '9:27', denk: 'Große Käfer tragen Bäume weg. Zu groß zum Fressen.', blase: 4 },
+    { t: '9:48', denk: 'Das blinkende Ding fliegt weg. Gut.', blase: 3 },
+    { t: '9:54', blick: 'W' },
   ],
 };
 
