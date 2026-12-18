@@ -198,7 +198,7 @@ export class Renderer {
 
     // Schatten der Figuren zuerst (liegen auf dem Boden)
     for (const e of figs) {
-      if (e.liegt) continue;
+      if (e.liegt || e.art.keinSchatten) continue;
       const sw = SCHATTEN[e.ref.fig.art] || 6;
       const hh = e.st.hoehe || 0;
       ellipse(g, e.bx, e.by, Math.max(2, sw - hh / 12), Math.max(1, sw * .4 - hh / 30), `rgba(24,10,48,${hh ? .16 : .28})`);
@@ -575,6 +575,18 @@ export class Renderer {
         lights.push({ x: ox + e.sx * z, y: oy + (e.sy - 30) * z, r: 9 * z, farbe: '255,240,200', s: .45 });
         lights.push({ x: ox + (e.sx + v[0] * 16) * z, y: oy + (e.sy + v[1] * 8) * z, r: 15 * z, farbe: '255,235,190', s: .4 });
       }
+    }
+    // Holzlandbahn: warmes Licht aus den Fenstern, vorn zwei Scheinwerfer, hinten rot (Betriebsfahrt: nur ein schwaches Rot)
+    for (const e of figs) {
+      if (e.ref.fig.art !== 'bahn') continue;
+      const leer = e.st.anim === 'leerfahrt';
+      if (!leer) lights.push({ x: ox + e.sx * z, y: oy + (e.sy - 26) * z, r: 30 * z, farbe: '255,214,150', s: .55 });
+      const teil = e.ref.fig.aussehen?.teil, ost = e.st.face === 'SO';
+      const vorn = (teil === 'kopfO' && ost) || (teil === 'kopfW' && !ost), hinten = (teil === 'kopfO' && !ost) || (teil === 'kopfW' && ost);
+      // Stirnseite des Wagenteils: +x liegt rechts unten, -x links oben
+      const sx = teil === 'kopfO' ? 16 : -16, sy = teil === 'kopfO' ? 8 : -8;
+      if (vorn && !leer) lights.push({ x: ox + (e.sx + sx * 1.6) * z, y: oy + (e.sy + sy * 1.6 - 8) * z, r: 34 * z, farbe: '255,244,200', s: .7 });
+      if (hinten) lights.push({ x: ox + (e.sx + sx) * z, y: oy + (e.sy + sy - 10) * z, r: (leer ? 6 : 10) * z, farbe: '255,60,40', s: leer ? .25 : .45 });
     }
     for (const e of figs) if (e.ref.fig.art === 'krume') lights.push({ x: ox + e.sx * z, y: oy + (e.sy - 38) * z, r: 18 * z, farbe: '127,247,230', s: .5 });
     for (const e of figs) if (e.ref.fig.art === 'drohne') lights.push({ x: ox + e.sx * z, y: oy + (e.sy - 6) * z, r: 18 * z, farbe: '127,247,230', s: .45 });

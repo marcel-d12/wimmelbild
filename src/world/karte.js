@@ -1,5 +1,6 @@
-// Die Karte des Lindmoorer Forsts: 80×132 Kacheln. Im Norden Wildnis mit Jorins Hütte,
-// im Süden das Dorf Lindmoor (siehe dorf.js), dazwischen Wald und der Südweg.
+// Die Karte des Lindmoorer Forsts: 80×148 Kacheln. Im Norden Wildnis mit Jorins Hütte,
+// im Süden das Dorf Lindmoor (siehe dorf.js), dazwischen Wald und der Südweg,
+// ganz im Süden hinter den Äckern das Gleis der Holzlandbahn mit dem Halt Lindmoor Süd (siehe bahn.js).
 // Hier steht, wo was liegt. Der Wald selbst wird aus Regeln erzeugt (siehe wald()),
 // damit niemand 1500 Bäume von Hand setzen muss. Alles Besondere steht in PLATZIERT.
 //
@@ -7,13 +8,15 @@
 //   Hütte (34..44, 32..40)  ·  Hof südlich davon  ·  Teich im Westen (um 21, 49)
 //   Wechselparzelle im Osten (um 55, 41)  ·  Pilzlichtung im Südosten (60, 60)
 //   Suhle der Wildschweine im Nordosten (62, 24)  ·  Rehwiese im Nordwesten (23, 35)
-//   Dorf Lindmoor ab y ≈ 86, Lindenplatz um (44, 108)
+//   Dorf Lindmoor ab y ≈ 86, Lindenplatz um (44, 108)  ·  Halt Lindmoor Süd (37..51, 137..139), Gleis auf Reihe 140
 
 import { ITEMS } from '../catalog/items.js';
 import { dorfdach } from '../catalog/dorf-items.js';
+import { BAHN_PLATZIERT, ZUGANG, istBahnsteig } from './bahn.js';
+import { GLEIS_Y } from './bahn-fahrplan.js';
 import { DORF_HAEUSER, DORF_PLATZIERT, DORF_WEGE, DORF_WECHSEL, DORF_EFFEKTE, dorfBoden, imDorf } from './dorf.js';
 
-export const GROESSE = [80, 132];
+export const GROESSE = [80, 148];
 const [W, H] = GROESSE;
 
 // ---------- Jorins Hütte ----------
@@ -83,7 +86,8 @@ raster([[40, 41], [40, 44]], WEGE);                                   // Haustü
 raster([[40, 44], [36, 44], [31, 49], [30, 49]], WEGE);              // Hof -> Steg am Teich
 raster([[40, 44], [50, 44], [52, 42]], WEGE);                         // Hof -> Wechselparzelle
 raster([[40, 44], [40, 58], [43, 68], [42, 79]], WEGE);              // Hof -> Lindmoor (Süden)
-for (const zug of DORF_WEGE) raster(zug, WEGE);                       // Südweg weiter und Wege im Dorf
+for (const zug of DORF_WEGE) raster(zug, WEGE);
+raster(ZUGANG, WEGE);                                                 // vom Garten über den Lindbach zur Bahn                       // Südweg weiter und Wege im Dorf
 // Wildwechsel und Schleichwege: bleiben baumfrei, sehen aber aus wie Waldboden
 const WECHSEL = new Set();
 for (const zug of [
@@ -116,6 +120,8 @@ function flaeche(x, y) {
 const amUfer = (x, y, d = 2) => { for (let i = -d; i <= d; i++) for (let k = -d; k <= d; k++) if (istTeich(x + i, y + k)) return true; return false; };
 
 export function boden(x, y) {
+  if (y === GLEIS_Y) return 'gleis';
+  if (istBahnsteig(x, y)) return 'bahnsteig';
   if (imHaus(x, y)) return 'dielen';
   if (istTeich(x, y)) return 'wasser';
   const d = y >= 80 ? dorfBoden(x, y) : null;
@@ -133,6 +139,7 @@ const [hx, hy] = HUETTE.pos;
 export const PLATZIERT = [
   ...baueHaus(HUETTE, GRUNDRISS),
   ...DORF_HAEUSER.flatMap(h => baueHaus(h, h.plan)),
+  ...BAHN_PLATZIERT,
   ...DORF_PLATZIERT,
   // Bad
   { item: 'wanne', pos: [hx + 1, hy + 1], innen: true },
@@ -219,7 +226,7 @@ export function wald() {
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const k = x + ',' + y;
     const b = boden(x, y);
-    if (b === 'wasser' || b === 'dielen' || b === 'weg' || b === 'pflaster' || b === 'acker') continue;
+    if (b === 'wasser' || b === 'dielen' || b === 'weg' || b === 'pflaster' || b === 'acker' || b === 'gleis' || b === 'bahnsteig') continue;
     const r = hash2(x, y), r2 = hash2(x, y, 9);
     const frei = WECHSEL.has(k);
     // Ufer: Schilf
@@ -284,8 +291,8 @@ export const EFFEKTE = {
 
 // Kleine Kontrollkarte für die Konsole: node -e "import('./src/world/karte.js').then(m => console.log(m.ascii()))"
 export function ascii() {
-  const z = { wasser: '~', weg: ':', dielen: '#', gras: '.', lichtung: ',', wald: ' ', pflaster: '+', acker: '=' };
+  const z = { wasser: '~', weg: ':', dielen: '#', gras: '.', lichtung: ',', wald: ' ', pflaster: '+', acker: '=', gleis: '-', bahnsteig: '_' };
   const g = Array.from({ length: H }, (_, y) => Array.from({ length: W }, (_, x) => z[boden(x, y)]));
-  for (const p of [...PLATZIERT, ...wald()]) { const c = { tanne: 'T', kiefer: 'T', laubbaum: 'O', birke: 'O', eiche: 'E', busch: 'b', schilf: '|', steg: '=', faellbaum: 'F', wand: '#', tuer: 'd', dorfwand: 'H', dorftuer: 'd', dorflinde: 'L', obstbaum: 'A', marktstand: 'M', dorfbank: 'B' }[p.item]; if (c && g[p.pos[1]]?.[p.pos[0]]) g[p.pos[1]][p.pos[0]] = c; }
+  for (const p of [...PLATZIERT, ...wald()]) { const c = { tanne: 'T', kiefer: 'T', laubbaum: 'O', birke: 'O', eiche: 'E', busch: 'b', schilf: '|', steg: '=', faellbaum: 'F', wand: '#', tuer: 'd', dorfwand: 'H', dorftuer: 'd', dorflinde: 'L', obstbaum: 'A', marktstand: 'M', dorfbank: 'B', wartehalle: 'W', lademast: 'I', bachbruecke: '#' }[p.item]; if (c && g[p.pos[1]]?.[p.pos[0]]) g[p.pos[1]][p.pos[0]] = c; }
   return g.map((r, y) => String(y).padStart(3) + ' ' + r.join('')).join('\n');
 }

@@ -95,6 +95,11 @@ pruefen. Die Ladung steht in `traegt`: `'h1'` (eine Lage Stämme), `'h2'` (zwei 
 `'h2g'` (mit Spanngurten). Nachts zeichnet der Renderer gedämpfte Positionslichter (vorn bernstein, hinten rot);
 `kleid: 'nebel'` schaltet bei Robotern das Nebellicht ein (sie haben keine Kleider, der Kanal wird nur als Schalter benutzt).
 Mensch mit `stirnlampe: true` (Wiebke): Nachts leuchtet ein Punkt an der Stirn und ein kleiner Lichtkegel vor den Füßen.
+Holzlandbahn (`art: 'bahn'`, drei Figuren je Zug: `bahn7-kopfw`, `bahn7-mitte`, `bahn7-kopfo`, ebenso `bahn4-…`):
+fahren, halten (Türen auf, Bügel hoch), schliessen, leerfahrt (ohne Licht und Fahrgäste). Die Tagesabläufe werden aus
+dem Fahrplan in `src/world/bahn-fahrplan.js` erzeugt: Eine neue Fahrt ist eine Zeile in `FAHRTEN`, Bremsen und
+Anfahren rechnet `fahrtMitte()`. Wer mitfahren soll, geht zu `EINSTIEG` (aus `world/bahn.js`) und wird während des
+Halts `versteckt`.
 Papierkarte lesen: `tu: 'karte'` (Mensch, im Stehen: halten, drehen, in die Richtung zeigen; 4,2 s).
 
 Tragbares: holz, buendel, korb, pilzkorb, setzling, kanne, brot, glas, radio, toaster, kocher (Wasserkocher),

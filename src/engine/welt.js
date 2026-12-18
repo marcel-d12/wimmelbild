@@ -39,7 +39,7 @@ export function baueWelt(def) {
   welt.figurZeit = (c, t, T) => c.loop !== welt.loop ? T : t;
   // Bodenart je Kachel (für Regentropfen: Spritzer, Ringe auf Wasser)
   welt.bodenArt = new Uint8Array(W * H);
-  const ARTCODE = { wasser: 1, weg: 2, pflaster: 3, acker: 4, dielen: 5, wald: 6, lichtung: 7, gras: 8 };
+  const ARTCODE = { wasser: 1, weg: 2, pflaster: 3, acker: 4, dielen: 5, wald: 6, lichtung: 7, gras: 8, gleis: 2, bahnsteig: 3 };
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) welt.bodenArt[y * W + x] = ARTCODE[def.boden(x, y)] || 8;
   welt.artBei = (gx, gy) => (gx < 0 || gy < 0 || gx >= W || gy >= H) ? 0 : welt.bodenArt[Math.floor(gy) * W + Math.floor(gx)];
   welt.inHaus = (gx, gy) => welt.haeuser.find(h => gx >= h.pos[0] && gy >= h.pos[1] && gx < h.pos[0] + h.groesse[0] && gy < h.pos[1] + h.groesse[1]) || null;
@@ -143,6 +143,24 @@ function baueBoden(def, items) {
       const h = ((Math.imul(col + 101, 73856093) ^ Math.imul(row + 7, 19349663)) >>> 0) % 4;
       if (fy < .14 || fx < .12) c = Pf[0];
       else { const v = 1 + h * .7 + (fine - .5) * .8 + (fy < .3 ? .6 : 0) + (bayer(pxl, py) - .5) * .5; c = Pf[Math.max(1, Math.min(4, Math.round(v)))]; }
+    } else if (t0 === 'gleis') {
+      // Gleis entlang x: Schotter, Holzschwellen (alle 0,6 Kacheln), zwei Schienen mit Glanzkante
+      const fy = gy - Math.floor(gy), sw = (gx * 1.66) % 1;
+      const v = 2 + (fine - .5) * 2.2 + (nb - .5) * .8 + (bayer(pxl, py) - .5) * .8;
+      c = Pf[Math.max(0, Math.min(3, Math.round(v)))];
+      if (fy > .1 && fy < .9 && sw < .38) c = (fine > .7 ? Di[1] : Di[0]);
+      if (Math.abs(fy - .27) < .045 || Math.abs(fy - .73) < .045) c = rgb('#4a4d5a');
+      if (Math.abs(fy - .24) < .02 || Math.abs(fy - .7) < .02) c = rgb('#c8d0dc');
+    } else if (t0 === 'bahnsteig') {
+      // Bahnsteig: helle Betonplatten, an der Kante ein Blindenleitstreifen und eine dunkle Kante
+      const fy = gy - Math.floor(gy), ry = (gy * 2) % 1, rx = (gx * 2) % 1;
+      const v = 3 + (fine - .5) * .8 + (bayer(pxl, py) - .5) * .5;
+      c = Pf[Math.max(2, Math.min(4, Math.round(v)))];
+      if (ry < .06 || rx < .05) c = Pf[1];
+      if (Math.floor(gy) === 139) {
+        if (fy > .5 && fy < .68) c = ((Math.floor(gx * 8) + Math.floor(gy * 8)) % 2) ? rgb('#e8d070') : rgb('#f4f0e0');
+        if (fy > .88) c = Pf[0];
+      }
     } else if (tj === 'acker') {
       // Acker: Furchen entlang x, darauf junge Gerste
       const fu = (gy * 2.5) % 1;
@@ -169,7 +187,7 @@ function baueBoden(def, items) {
     }
     const i = (py * cv.w + pxl) * 4;
     d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2]; d[i + 3] = 255;
-    art[py * cv.w + pxl] = t0 === 'wasser' || tj === 'wasser' ? 1 : tj === 'weg' ? 2 : (tj === 'pflaster' || (t0 === 'pflaster' && tj !== 'weg')) ? 3 : tj === 'acker' ? 4 : t0 === 'dielen' ? 5 : tj === 'wald' ? 6 : 8;
+    art[py * cv.w + pxl] = t0 === 'wasser' || tj === 'wasser' ? 1 : tj === 'weg' || t0 === 'gleis' ? 2 : t0 === 'bahnsteig' ? 3 : (tj === 'pflaster' || (t0 === 'pflaster' && tj !== 'weg')) ? 3 : tj === 'acker' ? 4 : t0 === 'dielen' ? 5 : tj === 'wald' ? 6 : 8;
   }
   g.putImageData(img, 0, 0);
   // Schlagschatten aller festen Items: Licht kommt von links oben. Überlappende

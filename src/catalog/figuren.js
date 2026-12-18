@@ -7,6 +7,7 @@ import { zeichneMensch, MENSCH_ANIMS, KOERPER, MAX, MAY } from './mensch.js';
 import * as TI from './tiere.js';
 import * as DT from './dorf-tiere.js';
 import { lastroboterBild, LASTROBO_ANIMS } from './karawane.js';
+import { bahnBild, BAHN_ANIMS } from './bahn.js';
 
 export { MENSCH_ANIMS };
 
@@ -110,6 +111,8 @@ export const ARTEN = {
   // Abhol-Karawane der Forstgenossenschaft (Kiepe, Kraxe)
   lastrobo: { anims: LASTROBO_ANIMS, bild: (look, pose, vorne, traegt) => lastroboterBild({ ...pose, vorne }, traegt), anker: [33, 46], kopf: [33, 10], eigeneLast: true },
   roboter: { anims: TI.BRUNO_ANIMS, bild: (look, pose, vorne, traegt) => TI.brunoBild({ ...pose, vorne }, traegt), anker: [18, 34], kopf: [30, 6], eigeneLast: true },
+  // Holzlandbahn: ein Wagenteil, immer dieselbe Ansicht (fährt nur entlang x), eigener Schatten im Bild
+  bahn: { anims: BAHN_ANIMS, bild: (look, pose) => bahnBild(look, pose), anker: [32, 70], kopf: [32, 22], fest: true, keinSchatten: true },
 };
 
 const cache = new Map();
@@ -121,6 +124,7 @@ export function figurSprite(fig, anim, t, face, traegt = null) {
   face = RICHTUNG_VEKTOR[face] ? face : 'SO';
   let vi, flip, vorne;
   if (art.acht) [vi, flip] = MENSCH_ANSICHT[face];
+  else if (art.fest) { vi = true; flip = false; }
   else { const f4 = TIER_ANSICHT[face]; vorne = f4[0] === 'S'; flip = f4[1] === 'W'; vi = vorne; }
   const last = art.eigeneLast ? traegt || '' : '';
   const key = `${fig.id}|${pkey}|${vi}|${flip ? 1 : 0}|${last}`;

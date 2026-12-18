@@ -272,10 +272,28 @@ zugewachsen. Jorins KI Linde meldet das am Mittag; ab morgen empfiehlt Lotse die
 | T+4:55–5:45 | Sie hören dem Dorfrat zu (Regentag: Unterschlupf in der Backstube, Tilde ist im Saal) | (49, 110), (50, 109) |
 | T+5:50–6:08 | **Zwei Roggen für Wanderer** bei Tilde (Gäste zahlen mit einer Geschichte) | Theke (41, 97..98) |
 | T+6:10–6:38 | Bank „Bienenkönigin“ unter der Linde (Regentag: bis 6:23, dann Cape an) | (44, 105), (45, 105) |
-| T+6:38–7:03 | Weiter über den Ostweg nach Moorbach | Kartenrand (79, 103) |
+| T+6:37–7:20 | Zum Halt Lindmoor Süd, Wartehalle, mit der Holzlandbahn (Zug 4, 20:30 Uhr) nach Moorbach ins Gasthaus „Zum Sägewerk“. Bei Sonne muss Sanne nach der Diagnose-Toilette zur Bahn eilen | Wartehalle (40/41, 137), Türen (43/45, 139) |
 
 Wetter: Am Regentag Capes (orange und rot) ab dem ersten Schauer, Lotse korrigiert sich („Regen ab 9:30“). Am
 Nebeltag verlieren sie sich länger und Lotse meldet „Signal schwach“. Im Wind trägt Paul eine Mütze.
+
+## Halt Lindmoor Süd und die Holzlandbahn
+
+Vom Gemeinschaftsgarten führt ein Weg über den **Steg am Lindbach** (2036 von der Dorfschule gebaut, eine Bohle
+ist grün) durch die Äcker zum **Halt Lindmoor Süd**. Dort liegt das eingleisige Gleis der **Holzlandbahn H2**
+(Jena-Paradies – Lindmoor Süd – Moorbach, seit 2036), das im Westen im Wald Richtung Jena verschwindet.
+
+- **Bahnsteig** mit Blindenleitstreifen, **Wartehalle** mit Sedum-Dach und Papierkarte (die Dorfschule bestand
+  darauf), **Abfahrtsanzeige** (liest den echten Fahrplan, Klick zeigt die nächsten drei Fahrten),
+  **Haltestellenschild** mit Aufkleber „Zweite Stimme: Nein“, **Lademast** und eine Bank „Für Leute, die zu früh sind“.
+- **Die Bahn**: fahrerloser Akku-Triebwagen aus drei Teilen, Creme und Waldgrün, Moos auf dem Dach (von Mira
+  ausgesucht). Gefahren von ABBE über die Unter-KI **Weiche**, die mit den KIs der Fahrgäste spricht. Am Halt
+  öffnen sich die Türen und der Bügel lädt am Lademast. Nahverkehr ist seit 2034 umsonst (Abgabe auf
+  Roboterstunden); dafür zählt Spur jeden, der ein- und aussteigt.
+- **Fahrplan** (`src/world/bahn-fahrplan.js`): Zug 7 nach Jena um 0:14, 0:54, 1:34 … (Loop), Zug 4 nach Moorbach
+  um 0:34, 1:14, 1:54 …, tagsüber etwa alle 75 Minuten, je 6 s (gut 10 Minuten) Halt. Nachts Betriebsruhe.
+- **Die Betriebsfahrt**: Um 3:13 Uhr (Loop 9:16) rollt Zug 7 ohne Licht, ohne Fahrgäste und ohne Halt nach
+  Westen. Sie steht auf keiner Anzeige. (Suchauftrag „Die Fahrt, die in keinem Fahrplan steht“.)
 
 ## Ideen für spätere Szenen
 

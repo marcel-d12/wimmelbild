@@ -27,6 +27,20 @@
 
 export const SUCHAUFTRAEGE = [
   {
+    id: 'bahn-halt',
+    text: 'Die Holzlandbahn, wenn sie in Lindmoor Süd hält',
+    hinweis: 'Fahrerlos, mit Moos auf dem Dach. Sie lädt, solange die Türen offen sind.',
+    tipp: 'Ganz im Süden, hinter dem Lindbach und den Äckern. Die Abfahrtsanzeige am Bahnsteig sagt, wann die nächste kommt.',
+    ziel: { figuren: ['bahn7-mitte', 'bahn4-mitte', 'bahn7-kopfw', 'bahn4-kopfw', 'bahn7-kopfo', 'bahn4-kopfo'], taetigkeit: 'Hält in Lindmoor Süd' },
+  },
+  {
+    id: 'bahn-geist',
+    text: 'Die Fahrt, die in keinem Fahrplan steht',
+    hinweis: 'Kein Licht in den Fenstern. Kein Halt. Keine Anzeige.',
+    tipp: 'Mitten in der Nacht, gegen drei Uhr, am Gleis im Süden. Sie fährt nach Westen, Richtung Jena.',
+    ziel: { figuren: ['bahn7-mitte', 'bahn7-kopfw', 'bahn7-kopfo'], anim: 'leerfahrt' },
+  },
+  {
     id: 'bertha',
     text: 'Bertha, die Biberin',
     hinweis: 'Sie baut grundsätzlich ohne Genehmigung.',

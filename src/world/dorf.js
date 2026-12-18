@@ -144,6 +144,8 @@ export function dorfBoden(x, y) {
   if (istBach(x, y)) return 'wasser';
   if (!imDorf(x, y)) return null;
   if (istPlatz(x, y)) return 'pflaster';
+  if (y >= 144) return 'lichtung';                                    // Wildblumenwiese hinter der Hecke
+  if (y >= 135) return 'gras';                                        // Feldrain und Bahndamm (siehe bahn.js)
   if (y > bachY(x) + 1.6 && x > 14) return 'acker';
   if (ell(x, y, 19, 98, 5, 7) < 1) return 'lichtung';
   return 'gras';

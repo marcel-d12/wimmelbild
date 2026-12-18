@@ -17,6 +17,7 @@ import { px, rect, poly, line, blob, ellipse, bayer, shade, mix, ramp } from '..
 import { baue } from '../engine/formen.js';
 import { DORF_ITEMS } from './dorf-items.js';
 import { KARAWANE_ITEMS } from './karawane.js';
+import { BAHN_ITEMS } from './bahn.js';
 
 const SCH = F.schatten;
 
@@ -1156,6 +1157,8 @@ export const ITEMS = {
 Object.assign(ITEMS, DORF_ITEMS);
 // Der Holzhof der Forstgenossenschaft (siehe karawane.js)
 Object.assign(ITEMS, KARAWANE_ITEMS);
+// Halt Lindmoor Süd und die Holzlandbahn (siehe bahn.js)
+Object.assign(ITEMS, BAHN_ITEMS);
 
 // Kategorien für den Katalog im Admin-Tool
 export const KATEGORIEN = [...new Set(Object.values(ITEMS).map(i => i.kategorie))];

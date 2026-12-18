@@ -24,6 +24,7 @@ import jonte from './figuren/dorf-jonte.js';
 import { frieda, kluck, paula, socke, klapper, adele } from './figuren/dorf-tiere.js';
 import { kiepe, kraxe, wiebke } from './figuren/karawane.js';
 import { paul, sanne } from './figuren/wanderer.js';
+import { BAHN_FIGUREN } from './bahn.js';
 import dorfBroetchen from './begegnungen/dorf-broetchen.js';
 import dorfTauschmarkt from './begegnungen/dorf-tauschmarkt.js';
 import dorfNiesen from './begegnungen/dorf-niesen.js';
@@ -66,6 +67,8 @@ export default {
     wiebke, kiepe, kraxe,
     // Besucher: das verirrte Wandererpaar (tagsüber)
     paul, sanne,
+    // Die Holzlandbahn am Halt Lindmoor Süd (drei Wagenteile)
+    ...BAHN_FIGUREN,
   ],
   begegnungen: [
     miraPilze, jorinKueche, apfel, funkeBrot,

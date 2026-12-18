@@ -5,7 +5,7 @@
 // und verlaufen sich im Forst. Sie tauchen an der Rehwiese wieder auf (Rehe), rasten auf dem Steg am
 // Teich, lesen den Wegweiser am Hof, fragen Jorin nach dem Weg, gehen über den Hofweg nach Lindmoor,
 // schauen dem Dorfrat zu (bei Regen: Unterschlupf in der Backstube), holen Brötchen bei Tilde, sitzen
-// auf der Bank unter der Linde und ziehen am Abend über den Ostweg weiter nach Moorbach.
+// auf der Bank unter der Linde und fahren am Abend mit der Holzlandbahn nach Moorbach ins Gasthaus.
 //
 // Zeitplan (Sonne; Nebel: verlaufen sich länger, Regen: Capes, Backstube statt Dorfrat)
 //   1:00  aus dem Osten über den Ostweg          1:07 – 1:22  am Holzhof (Roboter werden abgeladen)
@@ -15,10 +15,11 @@
 //   3:15  zum Wegweiser am Hof (41, 48)          3:40 – 4:03  fragen Jorin am Hackklotz   Begegnung
 //   4:03  über den Hofweg nach Lindmoor          4:50 – 5:36  schauen dem Dorfrat zu (49/50, 109/110)
 //   5:44 – 6:00  Brötchen bei Tilde (Begegnung)  6:04 – 6:36  Bank „Bienenkönigin“ unter der Linde
-//   6:38  über den Ostweg nach Moorbach, ab ~7:02 außer Sicht
+//   6:37  zum Halt Lindmoor Süd, Wartehalle, 7:14 mit der Holzlandbahn (Zug 4) nach Moorbach
 import { vorlage } from '../../catalog/figuren.js';
 import { zeit } from '../../engine/drehbuch.js';
 import { klo } from './bedarf.js';
+import { WARTEN, EINSTIEG } from '../bahn.js';
 
 const zeitPlus = (t, d) => zeit(t) + d;
 
@@ -148,8 +149,13 @@ export const paul = {
         { t: '6:31', tu: 'sitzlachen', dauer: 2.5 },
         { t: '6:33.5', tu: 'sitzen' },
       ]),
-      { t: w.regen ? '6:22' : '6:37', hoehe: 0, geh: RAND, taetigkeit: 'Wandert weiter nach Moorbach', ...(w.regen ? { kleid: 'regen' } : {}) },
-      { t: w.regen ? '6:48' : '7:03', versteckt: true, taetigkeit: 'Übernachtet im Gasthaus in Moorbach' },
+      // Abends mit der Holzlandbahn nach Moorbach (Zug 4, hält 7:14 – 7:20 in Lindmoor Süd, Abfahrt 20:30 Uhr)
+      { t: w.regen ? '6:22' : '6:37', hoehe: 0, geh: WARTEN[0], taetigkeit: 'Geht zum Halt Lindmoor Süd', ...(w.regen ? { kleid: 'regen' } : {}) },
+      { t: w.regen ? '6:50' : '7:04', blick: 'S', hoehe: 7, tu: 'sitzen', taetigkeit: 'Wartet in der Wartehalle auf die Bahn' },
+      { t: w.regen ? '6:52' : '7:05', ki: 'Lotse: Holzlandbahn 20:30 nach Moorbach, Wagen 2. Das Gasthaus „Zum Sägewerk“ weiß Bescheid.', blase: 4 },
+      { t: '7:14.3', hoehe: 0, geh: EINSTIEG[0], taetigkeit: 'Steigt in die Holzlandbahn' },
+      { t: '7:17.6', versteckt: true, taetigkeit: 'Fährt mit der Holzlandbahn nach Moorbach, Gasthaus „Zum Sägewerk“' },
+      { t: '7:22', geh: RAND, flieg: true, tempo: 500 },
     ];
   },
 };
@@ -240,8 +246,20 @@ export const sanne = {
         // Vor dem Weiterwandern noch zur Diagnose-Toilette am Platz. Sanne ist Hebamme und liest das Display.
         { t: '6:38.5', hoehe: 0, ...klo('platz', 2) },
       ]),
-      { t: w.regen ? '6:23.5' : '6:48.2', hoehe: 0, geh: RAND, taetigkeit: 'Wandert weiter nach Moorbach', ...(w.regen ? { kleid: 'regen' } : { sag: 'Grünes Lämpchen. In Leipzig piepen die dabei.', blase: 3 }) },
-      { t: w.regen ? '6:48.5' : '7:06.5', versteckt: true, taetigkeit: 'Übernachtet im Gasthaus in Moorbach' },
+      ...(w.regen ? [
+        { t: '6:23.5', hoehe: 0, geh: WARTEN[1], taetigkeit: 'Geht zum Halt Lindmoor Süd', kleid: 'regen' },
+        { t: '6:52', blick: 'S', hoehe: 7, tu: 'sitzen', taetigkeit: 'Wartet in der Wartehalle auf die Bahn' },
+        { t: '6:58', tu: 'sitzreden', dauer: 3, sag: 'Mit Karte hätten wir den Halt auch gefunden.', blase: 3 },
+        { t: '7:01', tu: 'sitzen' },
+        { t: '7:14.6', hoehe: 0, geh: EINSTIEG[1], taetigkeit: 'Steigt in die Holzlandbahn' },
+        { t: '7:19', versteckt: true, taetigkeit: 'Fährt mit der Holzlandbahn nach Moorbach, Gasthaus „Zum Sägewerk“' },
+      ] : [
+        // Nach der Toilette wird es knapp: Sanne eilt direkt an die Bahnsteigkante
+        { t: '6:48.2', hoehe: 0, geh: EINSTIEG[1], tempo: 1.75, taetigkeit: 'Eilt zum Halt Lindmoor Süd', sag: 'Grünes Lämpchen. In Leipzig piepen die dabei.', blase: 3 },
+        { t: '7:12.5', blick: 'NO', tu: 'stehen', denk: 'Wer liest eigentlich, was die Toilette misst?', blase: 3 },
+        { t: '7:15.5', versteckt: true, taetigkeit: 'Fährt mit der Holzlandbahn nach Moorbach, Gasthaus „Zum Sägewerk“' },
+      ]),
+      { t: '7:22', geh: RAND, flieg: true, tempo: 500 },
     ];
   },
 };
