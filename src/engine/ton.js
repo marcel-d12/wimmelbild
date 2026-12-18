@@ -106,7 +106,7 @@ export class Ton {
       if (f.art === 'drohne' && f.anim !== 'laden') drohne = Math.max(drohne, nah(f.x, f.y, 'drohne'));
       if (f.art === 'roboter' && (f.moving || f.anim === 'saegen')) roboter = Math.max(roboter, nah(f.x, f.y, 'roboter'));
       if (f.anim === 'saegen') saege = Math.max(saege, nah(f.x, f.y, 'saege'));
-      if (f.anim === 'hacken' || f.anim === 'spalten') einmal('hack', Math.floor((f.at - .6) / 1.3), () => {
+      if (f.anim === 'hacken' || f.anim === 'spalten') einmal('hack', f.anim === 'hacken' ? Math.floor((f.at - .6) / 1.3) : Math.floor((f.at - 1.75) / 2.6), () => {
         const v = nah(f.x, f.y, 'hack');
         this.knall(f.anim === 'hacken' ? 700 : 1100, .09, v * .5, weg); this.piep(f.anim === 'hacken' ? 150 : 210, .12, v * .35, 'triangle', weg, 0, .5);
       });
@@ -122,9 +122,16 @@ export class Ton {
       if (f.anim === 'waschen') einmal('wasch', Math.floor(f.at * 2), () => this.knall(2600, .3, nah(f.x, f.y, 'koch') * .08, weg));
       if (f.anim === 'nagen') einmal('nag', Math.floor(f.at * 5), () => this.knall(2200, .03, nah(f.x, f.y, 'tier') * .1, weg));
       if (f.anim === 'wuehlen' || f.anim === 'schnueffeln') einmal('grunz', Math.floor(f.at / 2.3), () => { if (f.art === 'wildschwein') this.piep(95, .18, nah(f.x, f.y, 'tier') * .2, 'sawtooth', weg, 0, .7); });
+      // Fuchs: heiseres Bellen (drei kurze, abfallende Rufe) beim Schnüffeln und Sitzen, leises Fiepen beim Betteln
+      if (f.art === 'fuchs' && (f.anim === 'schnueffeln' || f.anim === 'sitzen')) einmal('bell', Math.floor(f.at / 6.5), () => {
+        const v = nah(f.x, f.y, 'harmonika') * .16;
+        for (let k = 0; k < 3; k++) { this.piep(980 - k * 60, .16, v, 'sawtooth', weg, k * .28, .55); this.knall(1400, .12, v * .5, weg, k * .28); }
+      });
+      if (f.art === 'reh' && f.anim === 'stehen') einmal('fiep', Math.floor(f.at / 5), () => this.piep(1500, .18, nah(f.x, f.y, 'tier') * .08, 'sine', weg, 0, 1.3));
+      if (f.art === 'hoernchen' && f.anim === 'schnueffeln') einmal('keck', Math.floor(f.at / 1.5), () => { const v = nah(f.x, f.y, 'tier') * .07; for (let k = 0; k < 4; k++) this.knall(3200, .03, v, weg, k * .07); });
       if (f.art === 'eule' && f.fliegt) einmal('huh', Math.floor(f.at / 4), () => { const v = nah(f.x, f.y, 'krach') * .12; this.piep(360, .35, v, 'sine', weg); this.piep(330, .6, v, 'sine', weg, .45); });
-      if (f.blase && f.blase.art === 'sag') einmal('rede', f.blase.t0, () => {
-        const [fr, form] = STIMME[f.id] || [240, 'triangle'], v = nah(f.x, f.y, 'stimme') * .1;
+      if (f.blase && f.blase.art !== 'denk') einmal('rede', f.blase.t0, () => {
+        const [fr, form] = f.blase.art === 'ki' ? [520, 'sine'] : STIMME[f.id] || [240, 'triangle'], v = nah(f.x, f.y, 'stimme') * .1;
         const n = Math.min(14, 3 + Math.floor(f.blase.text.length / 7));
         for (let k = 0; k < n; k++) this.piep(fr * (1 + ((k * 7919 + f.blase.text.charCodeAt(k % f.blase.text.length)) % 9) / 20), .07, v, form, weg, k * .1);
       });

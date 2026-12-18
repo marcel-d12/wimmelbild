@@ -26,7 +26,7 @@ export default {
   tagesablauf: ({ baum, baumPos: [bx, by] }) => {
     const beimStamm = [bx + 2, by + 1];
     return [
-      { t: '2:13', tu: 'stehen', sag: 'Verstanden. Ich komme.', blase: 3 },
+      { t: '2:13', tu: 'stehen', sag: 'Auftrag von Linde erhalten. Ich komme.', blase: 3 },
       { t: '2:15', geh: beimStamm, taetigkeit: 'Stapft zur Wechselparzelle' },
       { t: '2:26', blick: [bx + 2, by], tu: 'saegen', dauer: 9, sag: 'Schnittplan berechnet. Vierzehn Stücke, kein Verschnitt.', blase: 5, taetigkeit: 'Zerteilt den Stamm' },
       { t: '2:35', traegt: 'holz', geh: STAPEL, taetigkeit: 'Trägt Holz zum Stapel (1. Fuhre)' },

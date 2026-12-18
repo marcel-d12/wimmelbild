@@ -22,23 +22,44 @@ const haar = (n) => ramp(HAAR[n] || n || '#5a3a22');
 // ---------- Posen ----------
 function Pz(o) {
   const p = { beine: 'steh', schritt: 0, armL: 'unten', armR: 'unten', bob: 0, blink: false, werkzeug: null, mund: false, ...o };
-  p.key = [p.beine, p.schritt, p.armL, p.armR, p.bob, p.blink ? 1 : 0, p.werkzeug || '', p.mund ? 1 : 0].join('.');
+  p.key = [p.beine, p.schritt, p.armL, p.armR, p.bob, p.blink ? 1 : 0, p.werkzeug || '', p.mund ? 1 : 0, p.neig || 0].join('.');
   return p;
 }
 const blinkAt = (t) => (t % 4.3) < 0.14;
+const weich = (k) => k * k * (3 - 2 * k);
+const stufe = (k, n) => Math.round(Math.max(0, Math.min(1, k)) * n) / n;
 export const MENSCH_ANIMS = {
   stehen: (t) => Pz({ blink: blinkAt(t) }),
   gehen: (t) => {
     const f = Math.floor(t * 7) % 4;
     return Pz({ beine: 'geh', schritt: [1, 0, -1, 0][f], armL: ['vor', 'unten', 'zurueck', 'unten'][f], armR: ['zurueck', 'unten', 'vor', 'unten'][f], bob: f % 2 ? 1 : 0 });
   },
+  // Fällen: seitlicher Schlag in den Stamm. Ein Schlag dauert 1,3 s und trifft bei 0,6 s.
+  // Arme und Axt werden zwischen Schlüsselstellungen überblendet (in festen Stufen, damit die Bilder im Cache bleiben).
   hacken: (t) => {
-    const k = (t % 1.3) / 1.3;
-    if (k < 0.45) return Pz({ armL: 'oben', armR: 'oben', werkzeug: 'axt-oben' });
-    if (k < 0.62) return Pz({ armL: 'vorn', armR: 'vorn', werkzeug: 'axt-vorn', bob: 1 });
-    return Pz({ armL: 'vorn', armR: 'vorn', werkzeug: 'axt-vorn', blink: true });
+    const u = t % 1.3;
+    let k, bob = 0, neig = 0, blink = false; // k: 0 = Axt steckt im Holz, 1 = ganz ausgeholt
+    if (u < 0.36) k = stufe(weich(u / 0.36), 6);                    // ausholen
+    else if (u < 0.5) { k = 1; neig = -1; }                         // oben kurz halten
+    else if (u < 0.6) { k = stufe(1 - (u - 0.5) / 0.1, 3); neig = 1; } // Schlag
+    else if (u < 0.78) { k = 0; bob = 1; neig = 2; blink = true; }  // Treffer, Körper geht mit
+    else { k = 0; neig = u < 0.95 ? 1 : 0; }                        // Axt lösen
+    return Pz({ armL: ['vorn', 'oben', k], armR: ['vorn', 'oben', k], werkzeug: 'axt:' + Math.round(-40 + k * 150), bob, neig, blink });
   },
-  spalten: (t) => MENSCH_ANIMS.hacken(t),
+  // Spalten: Scheit aufstellen (bücken), ausholen, senkrecht zuschlagen, Hälften fallen. 2,6 s pro Scheit, Treffer bei 1,75 s.
+  spalten: (t) => {
+    const u = t % 2.6;
+    if (u < 0.35) return Pz({ beine: 'hocke', armL: 'tief', armR: 'tief', werkzeug: 'scheit' });                      // Scheit greifen
+    if (u < 0.75) return Pz({ armL: ['tief', 'vorn', stufe((u - 0.35) / 0.4, 3)], armR: ['tief', 'vorn', stufe((u - 0.35) / 0.4, 3)], werkzeug: 'scheit', neig: 1 }); // aufstellen
+    if (u < 0.95) return Pz({ armL: 'vorn', armR: 'vorn', werkzeug: 'axt:-40', blink: blinkAt(t) });               // Axt aufnehmen
+    let k, bob = 0, neig = 0, blink = false;
+    if (u < 1.45) k = stufe(weich((u - 0.95) / 0.5), 6);
+    else if (u < 1.65) { k = 1; neig = -1; }
+    else if (u < 1.75) { k = stufe(1 - (u - 1.65) / 0.1, 3); neig = 1; }
+    else if (u < 2.0) { k = 0; bob = 1; neig = 2; blink = true; }
+    else { k = stufe((u - 2.0) / 0.6 * 0.15, 2); neig = u < 2.2 ? 1 : 0; }
+    return Pz({ armL: ['tief', 'oben', k], armR: ['tief', 'oben', k], werkzeug: 'axt:' + Math.round(-75 + k * 170), bob, neig, blink });
+  },
   trinken: (t) => Pz({ armR: (t % 3) < 2 ? 'mund' : 'vorn', werkzeug: 'becher', blink: (t % 3) < 2 }),
   strecken: (t) => Pz({ armL: 'oben', armR: 'oben', blink: true, mund: true, bob: Math.floor(t * 2) % 2 }),
   sitzen: (t) => Pz({ beine: 'sitz', armL: 'knie', armR: 'knie', blink: blinkAt(t) }),
@@ -58,6 +79,9 @@ export const MENSCH_ANIMS = {
   lesen: (t) => Pz({ beine: 'sitz', armL: 'schoss', armR: 'schoss', werkzeug: 'buch', blink: blinkAt(t) }),
   schlafen: (t) => Pz({ beine: 'sitz', armL: 'knie', armR: 'knie', blink: true, bob: Math.floor(t / 1.5) % 2 }),
   handy: (t) => Pz({ armL: 'schoss', armR: 'schoss', werkzeug: 'handy', blink: blinkAt(t) }),
+  // auf Stuhl, Sessel oder Toilette: sitzen und aufs Handy schauen
+  sitzhandy: (t) => Pz({ beine: 'sitz', armL: 'knie', armR: 'schoss', werkzeug: Math.floor(t * 0.9) % 3 === 0 ? 'handy-wisch' : 'handy', blink: blinkAt(t) }),
+  haengen: (t) => Pz({ beine: 'liegen', blink: (t % 6) > 0.4, mund: false }),
   kochen: (t) => Pz({ armL: 'vorn', armR: Math.floor(t * 2) % 2 ? 'vorn' : 'tief', werkzeug: 'loeffel', blink: blinkAt(t) }),
   waschen: (t) => Pz({ armL: 'tief', armR: Math.floor(t * 3) % 2 ? 'tief' : 'vorn' }),
   // im Bett: nur Kopf und Arme schauen aus der Decke
@@ -99,9 +123,10 @@ export function zeichneMensch(look, pose, vi) {
   const headB = torsoT + 1;
   const headT = headB - K.kopfH;
   const tw = Math.round(K.breit * 0.7 + K.breit * 0.3 * Math.abs(f));
-  const tl = cx - Math.floor(tw / 2), tr = tl + tw - 1;
+  const neigX = Math.round((pose.neig || 0) * s), neigY = pose.neig > 0 && Math.abs(f) > .5 ? (f > 0 ? 1 : 0) : 0;
+  const tl = cx - Math.floor(tw / 2) + Math.round(neigX / 2), tr = tl + tw - 1;
   const hw = K.kopfB - (profil ? 1 : 0);
-  const hl = cx - Math.floor(hw / 2) + (profil ? 1 : 0), hr = hl + hw - 1;
+  const hl = cx - Math.floor(hw / 2) + (profil ? 1 : 0) + neigX, hr = hl + hw - 1;
   const lw = K.breit >= 10 ? 4 : 3;
   const ey = headT + Math.round(K.kopfH * 0.55);
   const fwdX = s; // Blick nach rechts (gespiegelt für Westen)
@@ -125,6 +150,7 @@ export function zeichneMensch(look, pose, vi) {
   const al = K.rumpf - 2;
   const mundP = [vi === 0 ? cx : vi === 1 ? cx + 2 : vi === 2 ? hr - 1 : cx, ey + 4];
   const hand = (st, sh, seite) => {
+    if (Array.isArray(st)) { const a = hand(st[0], sh, seite), b = hand(st[1], sh, seite); return [a[0] + (b[0] - a[0]) * st[2], a[1] + (b[1] - a[1]) * st[2]]; }
     const aussen = vorne && !profil ? seite : 0;
     switch (st) {
       case 'oben': return [sh[0] + fwdX * 1 + aussen, sh[1] - al - 2];
@@ -159,7 +185,7 @@ export function zeichneMensch(look, pose, vi) {
   };
   // Welcher Arm liegt hinter dem Rumpf?
   const armHintenL = !vorne || vi === 1 || profil; // L ist bei SO/O/NO/N hinten
-  const armHintenR = vi === 3 || (vi === 4 && (pose.armR === 'vorn' || pose.armR === 'mund'));
+  const armHintenR = vi === 3 || (vi === 4 && (pose.armR === 'vorn' || pose.armR === 'mund' || Array.isArray(pose.armR)));
   if (armHintenL) zeichneArm(pose.armL, schulterL, -1, true);
   let handR = null;
   if (armHintenR) handR = zeichneArm(pose.armR, schulterR, 1, true);
@@ -394,7 +420,25 @@ function zeichneHaar(g, stil, vi, o) {
 
 function zeichneWerkzeug(g, w, [hx, hy], fwd, vi) {
   const dir = fwd > 0.3 ? 1 : 0;
+  if (w && w.startsWith('axt:')) {
+    // Axt in beliebigem Winkel (Grad, 0 = waagerecht nach vorn, 90 = senkrecht nach oben)
+    const wk = +w.slice(4) * Math.PI / 180;
+    const sx = vi === 0 || vi === 4 ? 0.45 : vi === 2 ? 1 : 0.8; // perspektivische Verkürzung
+    const L = 13, ux = Math.cos(wk) * sx, uy = -Math.sin(wk);
+    const x0 = hx - ux * 3, y0 = hy - uy * 3, x1 = hx + ux * L, y1 = hy + uy * L;
+    line(g, Math.round(x0), Math.round(y0), Math.round(x1), Math.round(y1), F.holz[3]);
+    line(g, Math.round(x0), Math.round(y0) + 1, Math.round(x1), Math.round(y1) + 1, F.holz[1]);
+    // Kopf: Klinge zeigt in Schlagrichtung (senkrecht zum Stiel, nach vorn/unten)
+    const nx = Math.sin(wk) * sx, ny = Math.cos(wk);
+    for (let i = -1; i <= 4; i++) for (let k = -2; k <= 1; k++) {
+      const X = Math.round(x1 + ux * k + nx * i), Y = Math.round(y1 + uy * k + ny * i);
+      px(g, X, Y, i >= 3 ? F.stein[4] : i < 0 ? F.stein[1] : F.stein[3]);
+    }
+    px(g, Math.round(x1), Math.round(y1), '#c43f3a');
+    return;
+  }
   switch (w) {
+    case 'scheit': rect(g, hx - 2, hy - 2, 5, 7, F.holzHell[3]); rect(g, hx - 2, hy - 2, 5, 1, F.holzHell[4]); rect(g, hx + 2, hy - 1, 1, 6, F.rinde[2]); px(g, hx, hy - 2, F.holz[2]); break;
     case 'axt-oben': {
       const ex = hx - 4 - dir * 3, ey2 = hy - 7;
       line(g, hx, hy + 1, ex, ey2, F.holz[3]); line(g, hx + 1, hy + 1, ex + 1, ey2, F.holz[1]);

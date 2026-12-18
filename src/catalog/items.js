@@ -70,6 +70,75 @@ function kiefer(g, P, o, R = F.nadel, scale = 1) {
   }
   for (let i = 0; i < 14 * scale; i++) px(g, cx - 3 - Math.floor(r() * 8 * scale), by - stammH - 6 - Math.floor(r() * (h - stammH - 10)), R[4]);
 }
+// Blautanne: viele kurze, hängende Zweigetagen mit gezacktem Rand, silbrig-blaue Spitzen.
+// Varianten: 0 klassisch, 1 schlank und hoch, 2 breit mit Doppelspitze, 3 alt mit Lücke und trockenem Ast.
+const BLAU = ['#0e2a36', '#1a4552', '#2c6670', '#4c8e92', '#93c8c2'];
+function blautanne(g, P, o) {
+  const r = o.rand, v = o.variante;
+  const h = [150, 172, 140, 164][v] + Math.round(r() * 8), breit = [21, 15, 26, 22][v];
+  const [cx, by] = P(.5, .5, 0);
+  const stammH = v === 3 ? 30 : 16;
+  stamm(g, P, stammH + 10, v === 2 ? 6 : 5, ['#2a2030', '#4a3a3a', '#6a5448', '#8a7058', '#a88c6c'], r);
+  if (v === 3) { line(g, cx + 2, by - 22, cx + 12, by - 27, F.rinde[1]); line(g, cx + 12, by - 27, cx + 15, by - 25, F.rinde[1]); px(g, cx + 9, by - 28, F.rinde[2]); }
+  const n = Math.round((h - stammH) / 9);
+  const etage = (mx, top, hw, hoehe, luecke) => {
+    for (let y = 0; y <= hoehe; y++) {
+      const k = y / hoehe;
+      const w = hw * (0.18 + 0.82 * k);
+      for (let x = Math.floor(-w - 2); x <= Math.ceil(w + 2); x++) {
+        // gezackter unterer Rand: einzelne Zweige hängen tiefer
+        const zacke = Math.cos((x + mx * 3) * 1.15) * 1.6 + Math.cos(x * 0.5 + top) * 1.1;
+        if (Math.abs(x) > w + (k > .7 ? zacke * .5 : 0)) continue;
+        if (y > hoehe - 2 + zacke) continue;
+        if (luecke && x > 1 && x < w * .7 && k > .35) continue;
+        const nx = x / Math.max(1, w);
+        let b = 2.1 - nx * 1.5 - k * 1.5 + (bayer(mx + x, top + y) - .5) * 1.2;
+        if (k < .22) b += 1.2;                       // helle Oberkante
+        if (y >= hoehe - 3 + zacke) b -= 1.2;        // Schatten unter der Etage
+        px(g, mx + x, top + y, BLAU[Math.max(0, Math.min(4, Math.round(b)))]);
+      }
+    }
+    // silbrige Triebspitzen
+    for (let i = 0; i < hw / 3; i++) px(g, mx - Math.round(r() * hw * .8), top + 2 + Math.floor(r() * hoehe * .6), BLAU[4]);
+  };
+  for (let i = n - 1; i >= 0; i--) {
+    const k = i / (n - 1); // 0 = oben
+    const top = by - h + 6 + Math.round(k * (h - stammH - 16));
+    const hw = 3 + (breit - 3) * Math.pow(k, 0.8) + (r() - .5) * 2;
+    etage(cx + Math.round((r() - .5) * 1.6), top, hw, 12 + Math.round(k * 5), v === 3 && i === Math.round(n * .55));
+  }
+  // Spitze
+  for (let i = 0; i < 9; i++) px(g, cx, by - h + i - 3, i < 3 ? BLAU[4] : BLAU[3]);
+  px(g, cx - 1, by - h + 3, BLAU[2]); px(g, cx + 1, by - h + 4, BLAU[1]);
+  if (v === 2) { for (let i = 0; i < 7; i++) px(g, cx + 4, by - h + 5 + i, BLAU[3]); px(g, cx + 3, by - h + 10, BLAU[2]); }
+}
+// Waldkiefer als Schirmkiefer: langer, oben fuchsroter Stamm und lockere Schirmkrone.
+function schirmkiefer(g, P, o) {
+  const r = o.rand, v = o.variante;
+  const h = 150 + (v === 3 ? 14 : 0) + Math.round(r() * 10);
+  const [x0, by] = P(.5, .5, 0);
+  const schief = v === 3 ? 7 : 2;
+  const R = ['#3a2228', '#6a3a2c', '#9a5a34', '#c8803e', '#e8a85a'];
+  let tx = x0;
+  for (let i = 0; i < h - 18; i++) {
+    const k = i / (h - 18);
+    tx = x0 + Math.round(Math.sin(k * 2.2) * schief);
+    const w = k < .12 ? 6 : k < .6 ? 5 : 4;
+    for (let q = 0; q < w; q++) {
+      const oben = k > .45; // oben löst sich die Borke: Spiegelrinde
+      let c = q === 0 ? (oben ? R[4] : F.rinde[3]) : q >= w - 1 ? (oben ? R[1] : F.rinde[0]) : (oben ? R[2 + ((i + q) % 5 === 0 ? 1 : 0)] : F.rinde[2]);
+      if (!oben && (i * 3 + q * 5) % 7 === 0) c = F.rinde[0];
+      px(g, tx - Math.floor(w / 2) + q, by - i, c);
+    }
+    if (k > .5 && k < .8 && i % 17 === 5) { const d = i % 2 ? 1 : -1; line(g, tx, by - i, tx + d * 9, by - i - 5, R[1]); }
+  }
+  px(g, x0 - 4, by + 1, F.rinde[2]); px(g, x0 + 3, by + 1, F.rinde[0]);
+  const top = by - h + 18;
+  for (const [dx, dy, rx, ry] of [[-13, 6, 13, 7], [12, 4, 14, 7], [0, -4, 16, 9], [-6, -10, 10, 6], [8, -11, 9, 5], [18, 10, 8, 5], [-19, 11, 7, 4]]) {
+    line(g, tx, top + 14, tx + dx, top + dy + 3, R[1]);
+    blob(g, tx + dx, top + dy, rx, ry, F.nadel, { rand: r, rough: .55, dither: 1.2 });
+  }
+}
 function laubbaum(g, P, o, R = F.laub, opts = {}) {
   const r = o.rand;
   const s = (opts.scale || 1);
@@ -126,19 +195,21 @@ function liegenderStamm(g, P, x0, x1, gy, rad, R = F.rinde) {
 }
 
 // ---------- Der Katalog ----------
+const WANDH = 56; // Wandhöhe in Pixeln: Menschen sind etwa 46 hoch
+
 export const ITEMS = {
 
   kiefer: {
     name: 'Waldkiefer', kategorie: 'Natur',
     beschreibung: 'Harzig, geduldig und älter als jeder Mensch hier. Das Wurzelnetz kennt jede Kiefer beim Namen.',
-    groesse: [1, 1], hoch: 190, rand: 34, blockiert: true, varianten: 3, schatten: [26, 11], baum: true,
-    zeichne: (g, P, o) => kiefer(g, P, o),
+    groesse: [1, 1], hoch: 190, rand: 40, blockiert: true, varianten: 4, schatten: [26, 11], baum: true,
+    zeichne: (g, P, o) => o.variante >= 2 ? schirmkiefer(g, P, o) : kiefer(g, P, o),
   },
   tanne: {
     name: 'Blautanne', kategorie: 'Natur',
-    beschreibung: 'Dunkel, dicht, ein bisschen verschlossen. Rotkehlchen lieben sie trotzdem.',
-    groesse: [1, 1], hoch: 200, rand: 34, blockiert: true, varianten: 3, schatten: [26, 11], baum: true,
-    zeichne: (g, P, o) => kiefer(g, P, o, F.tanne, 1.06),
+    beschreibung: 'Silbrig-blaue Nadeln, Etage über Etage. Dunkel, dicht, ein bisschen verschlossen. Rotkehlchen lieben sie trotzdem.',
+    groesse: [1, 1], hoch: 200, rand: 34, blockiert: true, varianten: 4, schatten: [26, 11], baum: true,
+    zeichne: (g, P, o) => blautanne(g, P, o),
   },
   laubbaum: {
     name: 'Sommerlinde', kategorie: 'Natur',
@@ -545,50 +616,60 @@ export const ITEMS = {
   // ---------- Hausbau: Wände, Türen, Dach ----------
   wand: {
     name: 'Blockhauswand', kategorie: 'Gebäude', beschreibung: 'Rundholz aus dem eigenen Forst, mit Hanf und Lehm gedämmt. Hält im Winter 21 Grad ohne einen Tropfen Öl.',
-    groesse: [1, 1], hoch: 44, rand: 4, blockiert: true, zustaende: ['hoch', 'hoch-licht', 'niedrig', 'niedrig-licht'],
+    groesse: [1, 1], hoch: 64, rand: 4, blockiert: true, zustaende: ['hoch', 'hoch-licht', 'niedrig', 'niedrig-licht'],
     zeichne: (g, P, o) => {
       const d = o.daten || {}, niedrig = o.zustand.startsWith('niedrig'), lit = o.zustand.endsWith('licht');
-      const H = niedrig ? 7 : 38;
+      const H = niedrig ? 9 : WANDH;
       const W = F.holz[2];
       const t = [];
       const xr = d.w || d.o, yr = d.n || d.s;
       if (xr || !yr) t.push({ box: [d.w ? 0 : .3, .3, 0, (d.o ? 1 : .7) - (d.w ? 0 : .3), .4, H], farbe: W, muster: 'stamm', oben: F.holzHell[2] });
       if (yr) t.push({ box: [.3, d.n ? 0 : .3, 0, .4, (d.s ? 1 : .7) - (d.n ? 0 : .3), H], farbe: W, muster: 'stamm', oben: F.holzHell[2] });
       baue(g, P, t, 0, 1, 1);
+      // Sockel aus Feldstein
+      if (xr) { poly(g, [P(d.w ? 0 : .3, .7, 0), P(d.o ? 1 : .7, .7, 0), P(d.o ? 1 : .7, .7, 4), P(d.w ? 0 : .3, .7, 4)], F.stein[2]); line(g, ...P(d.w ? 0 : .3, .7, 4).map(Math.round), ...P(d.o ? 1 : .7, .7, 4).map(Math.round), F.stein[1]); }
+      if (yr) { poly(g, [P(.7, d.s ? 1 : .7, 0), P(.7, d.n ? 0 : .3, 0), P(.7, d.n ? 0 : .3, 4), P(.7, d.s ? 1 : .7, 4)], F.stein[1]); }
       if (d.fenster && !niedrig) {
         const glas = lit ? '#ffcf6a' : F.solar[2], hell = lit ? '#fff1b0' : F.solar[4];
+        const z0 = 22, z1 = 46;
         if (xr) {
-          poly(g, [P(.15, .7, 13), P(.85, .7, 13), P(.85, .7, 30), P(.15, .7, 30)], F.holz[0]);
-          poly(g, [P(.22, .7, 15), P(.78, .7, 15), P(.78, .7, 28), P(.22, .7, 28)], glas);
-          poly(g, [P(.26, .7, 22), P(.4, .7, 22), P(.4, .7, 27), P(.26, .7, 27)], hell);
-          line(g, ...P(.5, .7, 15).map(Math.round), ...P(.5, .7, 28).map(Math.round), F.holz[0]);
-          for (let i = 0; i < 4; i++) { const [x, y] = P(.22 + i * .18, .7, 12); px(g, x, y - 1, ['#ff5a7a', '#ffd23f', '#9a6bff'][i % 3]); px(g, x, y, F.laub[2]); }
+          poly(g, [P(.1, .7, z0 - 2), P(.9, .7, z0 - 2), P(.9, .7, z1 + 2), P(.1, .7, z1 + 2)], F.holz[0]);
+          poly(g, [P(.17, .7, z0), P(.83, .7, z0), P(.83, .7, z1), P(.17, .7, z1)], glas);
+          poly(g, [P(.21, .7, z1 - 9), P(.38, .7, z1 - 9), P(.38, .7, z1 - 2), P(.21, .7, z1 - 2)], hell);
+          line(g, ...P(.5, .7, z0).map(Math.round), ...P(.5, .7, z1).map(Math.round), F.holz[0]);
+          line(g, ...P(.17, .7, (z0 + z1) / 2).map(Math.round), ...P(.83, .7, (z0 + z1) / 2).map(Math.round), F.holz[0]);
+          // Blumenkasten
+          poly(g, [P(.1, .78, z0 - 7), P(.9, .78, z0 - 7), P(.9, .78, z0 - 2), P(.1, .78, z0 - 2)], F.holz[1]);
+          for (let i = 0; i < 6; i++) { const [x, y] = P(.16 + i * .13, .78, z0 - 1); px(g, x, y - 1, ['#ff5a7a', '#ffd23f', '#9a6bff'][i % 3]); px(g, x, y, F.laub[2]); px(g, x + 1, y, F.laub[3]); }
+          if (lit) { poly(g, [P(.17, .7, z1 - 3), P(.3, .7, z1 - 3), P(.3, .7, z0 + 3), P(.17, .7, z0 + 3)], '#e86a4a'); } // Vorhang
         }
         if (yr) {
-          poly(g, [P(.7, .85, 13), P(.7, .15, 13), P(.7, .15, 30), P(.7, .85, 30)], F.holz[0]);
-          poly(g, [P(.7, .78, 15), P(.7, .22, 15), P(.7, .22, 28), P(.7, .78, 28)], glas);
-          poly(g, [P(.7, .74, 22), P(.7, .6, 22), P(.7, .6, 27), P(.7, .74, 27)], hell);
-          line(g, ...P(.7, .5, 15).map(Math.round), ...P(.7, .5, 28).map(Math.round), F.holz[0]);
+          poly(g, [P(.7, .9, z0 - 2), P(.7, .1, z0 - 2), P(.7, .1, z1 + 2), P(.7, .9, z1 + 2)], F.holz[0]);
+          poly(g, [P(.7, .83, z0), P(.7, .17, z0), P(.7, .17, z1), P(.7, .83, z1)], glas);
+          poly(g, [P(.7, .79, z1 - 9), P(.7, .62, z1 - 9), P(.7, .62, z1 - 2), P(.7, .79, z1 - 2)], hell);
+          line(g, ...P(.7, .5, z0).map(Math.round), ...P(.7, .5, z1).map(Math.round), F.holz[0]);
+          line(g, ...P(.7, .83, (z0 + z1) / 2).map(Math.round), ...P(.7, .17, (z0 + z1) / 2).map(Math.round), F.holz[0]);
         }
       }
     },
   },
   tuer: {
     name: 'Tür', kategorie: 'Gebäude', beschreibung: 'Petrolblau gestrichen, nie abgeschlossen. Wer hier draußen wohnt, hat nichts zu verstecken – außer dem guten Honig.',
-    groesse: [1, 1], hoch: 44, rand: 6, blockiert: false, zustaende: ['hoch', 'hoch-licht', 'niedrig', 'niedrig-licht'],
+    groesse: [1, 1], hoch: 64, rand: 6, blockiert: false, zustaende: ['hoch', 'hoch-licht', 'niedrig', 'niedrig-licht'],
     zeichne: (g, P, o) => {
       const d = o.daten || {}, niedrig = o.zustand.startsWith('niedrig');
-      const H = niedrig ? 7 : 38;
+      const H = niedrig ? 9 : WANDH, TH2 = WANDH - 5; // Türöffnung: höher als jeder Mensch
       const t = [];
       if (d.achse === 'x') {
-        t.push({ box: [0, .3, 0, .14, .4, H], farbe: F.holz[1] }, { box: [.86, .3, 0, .14, .4, H], farbe: F.holz[1] });
-        if (!niedrig) t.push({ box: [0, .3, 31, 1, .4, 7], farbe: F.holz[2], muster: 'stamm' });
-        // offener Türflügel
-        t.push({ box: [.82, .7, 0, .08, .55, niedrig ? 7 : 30], farbe: F.tuerkis[2] });
+        t.push({ box: [0, .3, 0, .1, .4, H], farbe: F.holz[1] }, { box: [.9, .3, 0, .1, .4, H], farbe: F.holz[1] });
+        if (!niedrig) t.push({ box: [0, .3, TH2, 1, .4, H - TH2], farbe: F.holz[2], muster: 'stamm' });
+        // offener Türflügel mit Fensterchen und Griff
+        t.push({ box: [.86, .7, 0, .07, .62, niedrig ? 9 : TH2 - 2], farbe: F.tuerkis[2] });
+        if (!niedrig) t.push({ box: [.93, .9, TH2 - 16, .02, .26, 9], farbe: '#bfe8ff' }, { box: [.93, 1.2, 24, .03, .06, 2], farbe: F.gold[3] });
       } else {
-        t.push({ box: [.3, 0, 0, .4, .14, H], farbe: F.holz[1] }, { box: [.3, .86, 0, .4, .14, H], farbe: F.holz[1] });
-        if (!niedrig) t.push({ box: [.3, 0, 31, .4, 1, 7], farbe: F.holz[2], muster: 'stamm' });
-        t.push({ box: [.7, .82, 0, .55, .08, niedrig ? 7 : 30], farbe: F.tuerkis[2] });
+        t.push({ box: [.3, 0, 0, .4, .1, H], farbe: F.holz[1] }, { box: [.3, .9, 0, .4, .1, H], farbe: F.holz[1] });
+        if (!niedrig) t.push({ box: [.3, 0, TH2, .4, 1, H - TH2], farbe: F.holz[2], muster: 'stamm' });
+        t.push({ box: [.7, .86, 0, .62, .07, niedrig ? 9 : TH2 - 2], farbe: F.tuerkis[2] });
       }
       t.push({ box: [.1, .1, 0, .8, .8, 1], farbe: F.holzHell[1] });
       baue(g, P, t, 0, 1, 1);
@@ -596,37 +677,58 @@ export const ITEMS = {
   },
   huettendach: {
     name: 'Jorins Hütte', vorschau: 'licht', kategorie: 'Gebäude',
-    beschreibung: 'Blockhaus mit Solarschindeln, Mooskante und Regenrinne zum Tank. Drinnen: Küche mit Holzofen, Bad mit Komposttoilette, Schlafkammer. Fahr mit der Maus darüber, um hineinzusehen.',
-    groesse: [9, 7], hoch: 96, rand: 14, blockiert: false, zustaende: ['dunkel', 'licht'], istDach: true,
-    licht: (z) => z === 'licht' ? [{ gx: 9.2, gy: 4.5, z: 20, r: 60, farbe: '255,190,90', staerke: .9 }, { gx: 2.5, gy: 7.2, z: 20, r: 44, farbe: '255,190,90', staerke: .8 }, { gx: 6.5, gy: 7.2, z: 20, r: 44, farbe: '255,190,90', staerke: .8 }, { gx: 9.2, gy: 1.5, z: 20, r: 40, farbe: '255,190,90', staerke: .6 }] : [],
+    beschreibung: 'Blockhaus von 1968, 2033 saniert: Holzschindeln, ein Solarfeld mit 12 Modulen (4,8 kW), Dachfenster, Regenrinne zum Tank. Drinnen: Wohnküche mit Holzofen, Bad mit Komposttoilette und Badezuber, Schlafkammer. Fahr mit der Maus darüber oder nimm das Dach ab, um hineinzusehen.',
+    groesse: [11, 9], hoch: 150, rand: 16, blockiert: false, zustaende: ['dunkel', 'licht'], istDach: true,
+    licht: (z) => z === 'licht' ? [{ gx: 11.2, gy: 6.5, z: 32, r: 60, farbe: '255,190,90', staerke: .9 }, { gx: 2.5, gy: 9.2, z: 32, r: 46, farbe: '255,190,90', staerke: .8 }, { gx: 8.5, gy: 9.2, z: 32, r: 46, farbe: '255,190,90', staerke: .8 }, { gx: 11.2, gy: 1.5, z: 32, r: 40, farbe: '255,190,90', staerke: .6 }] : [],
     zeichne: (g, P, o) => {
-      const z0 = 37, hh = 34, ov = .35;
-      const zVon = (y) => z0 + (7 + ov - y) / (3.5 + ov) * hh;
-      const t = [
-        { box: [1.4, 1.2, 50, .7, .7, 34], farbe: F.stein[2], muster: 'stein', ebene: -5 },
-        { box: [1.3, 1.1, 84, .9, .9, 3], farbe: F.stein[1], ebene: -4 },
-        { dach: [-ov, -ov, z0, 9 + 2 * ov, 7 + 2 * ov, hh], achse: 'x', farbe: F.dach[2], giebel: F.holz[2], reihen: 9, ebene: 0 },
-      ];
-      baue(g, P, t, 0, 9, 7);
-      // Giebel: Bretter und rundes Fenster
-      for (let z = z0 + 4; z < z0 + hh; z += 4) { const k = (z - z0) / hh; line(g, ...P(9 + ov, 7 + ov - (3.5 + ov) * k, z).map(Math.round), ...P(9 + ov, -ov + (3.5 + ov) * k, z).map(Math.round), F.holz[0]); }
-      { const [x, y] = P(9 + ov, 3.5, z0 + 13); ellipse(g, x, y, 4, 4, F.holz[0]); ellipse(g, x, y, 2.6, 2.6, o.zustand === 'licht' ? '#ffcf6a' : F.solar[2]); }
-      // Solarschindeln auf der Vorderseite
-      for (let i = 0; i < 6; i++) for (let k = 0; k < 3; k++) {
-        const x0 = .9 + i * 1.25, y0 = 6.7 - k * .95, x1 = x0 + 1.12, y1 = y0 - .85;
-        poly(g, [P(x0, y0, zVon(y0) + 1), P(x1, y0, zVon(y0) + 1), P(x1, y1, zVon(y1) + 1), P(x0, y1, zVon(y1) + 1)], F.solar[1]);
-        poly(g, [P(x0 + .06, y0 - .06, zVon(y0 - .06) + 1), P(x1 - .06, y0 - .06, zVon(y0 - .06) + 1), P(x1 - .06, y1 + .06, zVon(y1 + .06) + 1), P(x0 + .06, y1 + .06, zVon(y1 + .06) + 1)], F.solar[2]);
-        line(g, ...P((x0 + x1) / 2, y0 - .06, zVon(y0 - .06) + 1).map(Math.round), ...P((x0 + x1) / 2, y1 + .06, zVon(y1 + .06) + 1).map(Math.round), F.solar[0]);
-        const [hx, hy] = P(x0 + .2, y1 + .2, zVon(y1 + .2) + 1); px(g, hx, hy, F.solar[4]);
+      const A = 11, B = 9, z0 = WANDH - 1, hh = 42, ov = .4, mitte = B / 2;
+      const zVon = (y) => z0 + (B + ov - y) / (mitte + ov) * hh;
+      const Q = (x, y, dz = 1) => P(x, y, zVon(y) + dz);
+      const L = (a, b, c) => line(g, ...a.map(Math.round), ...b.map(Math.round), c);
+      baue(g, P, [
+        { box: [1.5, 1.3, z0 + 14, .8, .8, 52], farbe: F.stein[2], muster: 'stein', ebene: -5 },
+        { box: [1.4, 1.2, z0 + 66, 1, 1, 3], farbe: F.stein[1], ebene: -4 },
+        { box: [1.6, 1.4, z0 + 69, .6, .6, 4], farbe: F.stein[3], ebene: -3 },
+        { dach: [-ov, -ov, z0, A + 2 * ov, B + 2 * ov, hh], achse: 'x', farbe: '#7a4a34', giebel: F.holz[2], ebene: 0 },
+      ], 0, A, B);
+      // Holzschindeln: versetzte Reihen
+      for (let r = 0; r < 14; r++) {
+        const y = B + ov - r * (mitte + ov) / 14;
+        L(Q(-ov, y, 0), Q(A + ov, y, 0), r % 2 ? '#5e3626' : '#69402c');
+        for (let x = -ov + (r % 2) * .3; x < A + ov; x += .6) { const a = Q(x, y, 0), b = Q(x, y - (mitte + ov) / 14, 0); L(a, b, '#8a5a3e'); }
       }
-      // Moospolster und Regenrinne
-      for (const [gx, gy] of [[.2, 6.9], [.4, 5.6], [8.7, 7.1], [.3, 4.4], [8.6, 4.2]]) { const [x, y] = P(gx, gy, zVon(gy) + 1); blob(g, x, y, 5, 2.4, F.moos, { rand: o.rand, rough: .5 }); }
-      line(g, ...P(-ov, 7 + ov, z0 - 1).map(Math.round), ...P(9 + ov, 7 + ov, z0 - 1).map(Math.round), F.stein[3]);
-      line(g, ...P(-ov, 7 + ov, z0 - 2).map(Math.round), ...P(9 + ov, 7 + ov, z0 - 2).map(Math.round), F.stein[1]);
-      // Ladestation für Moos auf dem First
-      { const [x, y] = P(6, 3.5, z0 + hh + 1); rect(g, x - 5, y - 1, 11, 3, F.stein[1]); rect(g, x - 4, y - 2, 9, 1, F.tuerkis[3]); px(g, x, y - 3, '#7ff7e6'); }
+      // First und Ortgang
+      L(P(-ov, mitte, z0 + hh + 1), P(A + ov, mitte, z0 + hh + 1), '#3e2418'); L(P(-ov, mitte, z0 + hh + 2), P(A + ov, mitte, z0 + hh + 2), '#a8744e');
+      // Giebel: Bretter, rundes Fenster, Windbretter
+      for (let z = z0 + 4; z < z0 + hh; z += 4) { const k = (z - z0) / hh; L(P(A + ov, B + ov - (mitte + ov) * k, z), P(A + ov, -ov + (mitte + ov) * k, z), F.holz[0]); }
+      { const [x, y] = P(A + ov, mitte, z0 + 16); ellipse(g, x, y, 5, 5, F.holz[0]); ellipse(g, x, y, 3.4, 3.4, o.zustand === 'licht' ? '#ffcf6a' : F.solar[2]); px(g, x - 1, y - 1, o.zustand === 'licht' ? '#fff1b0' : F.solar[4]); }
+      L(P(A + ov, B + ov, z0), P(A + ov, mitte, z0 + hh), '#e8d2a0'); L(P(A + ov, -ov, z0), P(A + ov, mitte, z0 + hh), '#c9a870');
+      // Solarfeld: 6 × 2 Module in einem Alurahmen, mit Zellraster und Glanz
+      const sx0 = 1.3, sx1 = 8.9, sy0 = 8.7, sy1 = 5.5, cols = 6, rows = 2;
+      poly(g, [Q(sx0 - .12, sy0 + .12, 2), Q(sx1 + .12, sy0 + .12, 2), Q(sx1 + .12, sy1 - .12, 2), Q(sx0 - .12, sy1 - .12, 2)], '#aeb8c6');
+      poly(g, [Q(sx0 - .12, sy0 + .12, 0), Q(sx1 + .12, sy0 + .12, 0), Q(sx1 + .12, sy0 + .12, 2), Q(sx0 - .12, sy0 + .12, 2)], '#6a7486');
+      for (let c = 0; c < cols; c++) for (let r = 0; r < rows; r++) {
+        const x0 = sx0 + c * (sx1 - sx0) / cols + .05, x1 = sx0 + (c + 1) * (sx1 - sx0) / cols - .05;
+        const y0 = sy0 - r * (sy0 - sy1) / rows - .05, y1 = sy0 - (r + 1) * (sy0 - sy1) / rows + .05;
+        poly(g, [Q(x0, y0, 2), Q(x1, y0, 2), Q(x1, y1, 2), Q(x0, y1, 2)], '#16254f');
+        // Zellen: dunklere und hellere Streifen
+        for (let i = 1; i < 6; i++) { const yy = y0 + (y1 - y0) * i / 6; L(Q(x0, yy, 2), Q(x1, yy, 2), i % 2 ? '#1f3470' : '#24408a'); }
+        for (let i = 1; i < 3; i++) { const xx = x0 + (x1 - x0) * i / 3; L(Q(xx, y0, 2), Q(xx, y1, 2), '#0f1a3a'); }
+        // Spiegelung des Himmels
+        poly(g, [Q(x0 + .1, y1 + .35, 2), Q(x0 + .45, y1 + .08, 2), Q(x0 + .62, y1 + .08, 2), Q(x0 + .1, y1 + .5, 2)], '#3f6fc4');
+        const [hx, hy] = Q(x0 + .16, y1 + .2, 2); px(g, hx, hy, '#bfe0ff');
+      }
+      // Kabelkanal zum Wechselrichter und Dachfenster
+      L(Q(sx1 + .12, sy0, 1), Q(A + ov - .1, sy0, 1), '#3a3a4a');
+      { const x0 = 9.4, x1 = 10.4, y0 = 7.6, y1 = 6.2; poly(g, [Q(x0, y0, 2), Q(x1, y0, 2), Q(x1, y1, 2), Q(x0, y1, 2)], F.holz[0]); poly(g, [Q(x0 + .1, y0 - .12, 3), Q(x1 - .1, y0 - .12, 3), Q(x1 - .1, y1 + .12, 3), Q(x0 + .1, y1 + .12, 3)], o.zustand === 'licht' ? '#ffcf6a' : '#6fb4d8'); const [x, y] = Q(x0 + .25, y1 + .35, 3); px(g, x, y, '#ffffff'); px(g, x + 1, y, '#ffffff'); }
+      // Moospolster
+      for (const [gx, gy] of [[.2, 8.9], [.5, 6.6], [10.7, 8.95], [.3, 5.2], [10.6, 5.3], [9.6, 8.6]]) { const [x, y] = Q(gx, gy); blob(g, x, y, 5, 2.4, F.moos, { rand: o.rand, rough: .5 }); }
+      // Regenrinne mit Fallrohr an der Westecke (läuft in den Regentank)
+      L(P(-ov, B + ov, z0 - 1), P(A + ov, B + ov, z0 - 1), F.stein[3]); L(P(-ov, B + ov, z0 - 2), P(A + ov, B + ov, z0 - 2), F.stein[1]);
+      // Lade-Landeplatz für Moos auf dem First (Mittagsladung in der Sonne)
+      { const [x, y] = P(8, mitte, z0 + hh + 2); rect(g, x - 6, y - 1, 13, 3, F.stein[1]); rect(g, x - 5, y - 2, 11, 1, F.tuerkis[3]); px(g, x - 5, y - 3, '#7ff7e6'); px(g, x + 5, y - 3, '#7ff7e6'); }
       // Rauchfang oben offen
-      { const [x, y] = P(1.75, 1.55, 87); ellipse(g, x, y, 4, 2, '#1b1030'); }
+      { const [x, y] = P(1.9, 1.7, z0 + 73); ellipse(g, x, y, 3, 1.5, '#1b1030'); }
     },
   },
 
@@ -832,17 +934,127 @@ export const ITEMS = {
     },
   },
   wurzelknoten: {
-    name: 'Wurzelnetz-Knoten', kategorie: 'Technik 2042', beschreibung: 'Ein Findling mit Rechenkern, 2032 aufgestellt. Hier laufen die Signale von 4.000 Bäumen zusammen. Die Gemeinde stimmt einmal im Jahr darüber ab, was der Wald sich wünschen darf.',
-    groesse: [1, 1], hoch: 40, rand: 8, blockiert: true, bilder: { standard: 4 }, schatten: [13, 6],
-    licht: () => [{ gx: .5, gy: .5, z: 16, r: 30, farbe: '95,240,216', staerke: .7 }],
+    name: 'Wurzelnetz-Messknoten 0417', kategorie: 'Technik 2042',
+    beschreibung: 'Aufgestellt im Mai 2032 von der Forstgenossenschaft Lindmoor und der Uni Freiburg. Bäume und Pilzfäden leiten schwache elektrische Signale, wenn sie Durst haben oder befallen sind. Die gelben Sonden im Boden messen diese Spannungen (Millionstel Volt), dazu Saftfluss, Bodenfeuchte und Temperatur. Der Kasten rechnet daraus aus, wie es den 4.000 Bäumen im Umkreis geht, und funkt es ans Wurzelnetz. Mehr „spricht“ der Wald nicht. Aber es reicht, um zu wissen, welcher Baum gehen darf.',
+    groesse: [1, 1], hoch: 62, rand: 14, blockiert: true, bilder: { standard: 4 }, schatten: [9, 4],
+    licht: () => [{ gx: .5, gy: .5, z: 20, r: 9, farbe: '120,240,150', staerke: .35 }],
     zeichne: (g, P, o) => {
       const [x, y] = P(.5, .5, 0);
-      blob(g, x, y - 12, 9, 14, F.stein, { rand: o.rand, rough: .12 });
-      blob(g, x - 2, y - 24, 6, 3, F.moos, { rand: o.rand, rough: .4 });
-      const c = ['#5ff0d8', '#9ff7ea', '#c8fff6', '#9ff7ea'][o.frame];
-      line(g, x - 1, y - 4, x - 1, y - 12, c); line(g, x - 1, y - 12, x - 4, y - 16, c); line(g, x - 1, y - 12, x + 3, y - 17, c); line(g, x + 3, y - 17, x + 3, y - 21, c); px(g, x - 5, y - 17, c);
+      baue(g, P, [
+        { box: [.25, .25, 0, .5, .5, 5], farbe: '#9a9488', oben: '#b8b2a4' },                        // Betonsockel
+        { box: [.3, .3, 5, .4, .4, 20], farbe: '#4f6b5a', oben: '#6a8a74' },                          // Gerätekasten (lackiert)
+        { box: [.28, .28, 25, .44, .44, 2], farbe: '#3a4f44' },
+        { zyl: [.5, .5, 27, .03, 26], farbe: F.stein[3] },                                           // Mast
+        { flaeche: [[.15, .75, 40], [.85, .75, 40], [.85, .35, 50], [.15, .35, 50]], farbe: '#16254f' }, // kleines Solarmodul
+        { linie: [[.15, .75, 40], [.85, .75, 40]], farbe: '#aeb8c6' }, { linie: [[.5, .75, 40], [.5, .35, 50]], farbe: '#24408a' },
+      ], 0, 1, 1);
+      // Antenne, Status-LED, Typenschild
+      line(g, x, y - 53, x, y - 60, F.stein[4]); px(g, x, y - 61, '#e04a3a');
+      px(g, x - 4, y - 14, ['#7af09a', '#7af09a', '#2a5a3a', '#7af09a'][o.frame]); px(g, x - 2, y - 14, '#2a5a3a');
+      rect(g, x - 5, y - 11, 6, 4, '#e8e2c8'); px(g, x - 4, y - 10, '#3a3a3a'); px(g, x - 2, y - 10, '#3a3a3a'); px(g, x - 3, y - 8, '#3a3a3a');
+      // Sonden im Boden mit gelben Kappen, Kabel zum Kasten
+      for (const [dx, dy] of [[-13, 2], [-8, 7], [12, 5], [14, -2], [3, 9]]) { line(g, x + Math.sign(dx) * 5, y + 1, x + dx, y + dy, '#2a2a30'); rect(g, x + dx, y + dy - 4, 1, 4, F.stein[3]); px(g, x + dx, y + dy - 5, '#f0c020'); }
     },
   },
+  bienenstand: {
+    name: 'Bienenstand', kategorie: 'Möbel', beschreibung: 'Zwei Magazinbeuten unter einem kleinen Dach, mit dem Flugloch nach Südosten zur Morgensonne und zur Blumenwiese. Ein Volk Dunkle Bienen, ein Volk aus Lindmoor. Sie zahlen Miete in Honig, Jorin zahlt in Lindenblüten.',
+    groesse: [2, 1], hoch: 40, rand: 8, blockiert: true, bilder: { standard: 4 }, schatten: [18, 7],
+    zeichne: (g, P, o) => {
+      baue(g, P, [
+        { box: [.05, .2, 0, .08, .08, 30], farbe: F.holz[1] }, { box: [1.87, .2, 0, .08, .08, 30], farbe: F.holz[1] }, { box: [.05, .75, 0, .08, .08, 26], farbe: F.holz[1] }, { box: [1.87, .75, 0, .08, .08, 26], farbe: F.holz[1] },
+        { box: [.1, .25, 6, 1.8, .55, 2], farbe: F.holz[2] },
+        { box: [.22, .3, 8, .62, .45, 7], farbe: '#e8c84a' }, { box: [.22, .3, 15, .62, .45, 6], farbe: '#f2e6c8' }, { box: [.2, .28, 21, .66, .49, 2], farbe: F.stein[3] },
+        { box: [1.14, .3, 8, .62, .45, 7], farbe: '#6fb4d8' }, { box: [1.14, .3, 15, .62, .45, 6], farbe: '#e8c84a' }, { box: [1.12, .28, 21, .66, .49, 2], farbe: F.stein[3] },
+        { flaeche: [[-.05, .95, 27], [2.05, .95, 27], [2.05, .1, 33], [-.05, .1, 33]], farbe: F.holz[3] },
+      ], 0, 2, 1);
+      for (const gx of [.53, 1.45]) { const [x, y] = P(gx, .75, 9); rect(g, x - 2, y, 4, 1, '#2a1a10'); }
+      for (let i = 0; i < 6; i++) { const a = o.frame * 1.6 + i * 1.9; const [x, y] = P(.5 + (i % 2) * .9, .9, 12); px(g, x + Math.cos(a) * 8, y + Math.sin(a * 1.3) * 5, '#1a1010'); px(g, x + Math.cos(a) * 8 + 1, y + Math.sin(a * 1.3) * 5, F.gold[3]); }
+    },
+  },
+  haengematte: {
+    name: 'Hängematte am Teich', vorschau: 'leer', kategorie: 'Möbel', beschreibung: 'Zwischen zwei Pfosten gespannt, mit Blick aufs Wasser. Gewebt aus alten Kletterseilen. Hier liegt Jorin nach dem Mittag und hört den Fröschen zu. Offiziell „Waldbeobachtung“.',
+    groesse: [2, 1], hoch: 40, rand: 8, blockiert: false, zustaende: ['leer', 'belegt'], schatten: [18, 5],
+    zeichne: (g, P, o) => {
+      const b = o.zustand === 'belegt';
+      baue(g, P, [{ box: [.02, .44, 0, .12, .12, 30], farbe: F.holz[2], muster: 'stamm' }, { box: [1.86, .44, 0, .12, .12, 30], farbe: F.holz[2], muster: 'stamm' }], 0, 2, 1);
+      // Tuch als durchhängende Bahn
+      const z = (u) => 27 - Math.sin(u * Math.PI) * (b ? 15 : 11);
+      for (let i = 0; i < 24; i++) {
+        const u0 = i / 24, u1 = (i + 1) / 24, x0 = .14 + u0 * 1.72, x1 = .14 + u1 * 1.72;
+        const w = .1 + Math.sin(u0 * Math.PI) * .28;
+        poly(g, [P(x0, .5 - w, z(u0) + 3), P(x1, .5 - w, z(u1) + 3), P(x1, .5 + w, z(u1)), P(x0, .5 + w, z(u0))], i % 4 < 2 ? '#e8734a' : '#f2e6c8');
+        poly(g, [P(x0, .5 + w, z(u0)), P(x1, .5 + w, z(u1)), P(x1, .5 + w, z(u1) - 2), P(x0, .5 + w, z(u0) - 2)], i % 4 < 2 ? '#b8522e' : '#cfc0a0');
+      }
+      if (b) { const [x, y] = P(1.1, .5, 17); ellipse(g, x, y - 3, 12, 4, '#3f8f3e'); ellipse(g, x - 2, y - 4, 8, 2.5, '#56a650'); } // Wolldecke über dem Bauch
+      line(g, ...P(.08, .5, 30).map(Math.round), ...P(.14, .5, 30).map(Math.round), F.holzHell[1]);
+    },
+  },
+  drohnennest: {
+    name: 'Moos’ Nest', kategorie: 'Wohnen', beschreibung: 'Ein Wandbord mit Ladespule, ausgepolstert mit einem alten Wollpullover. Moos sagt „Dockingstation“. Jorin sagt „Körbchen“. Nachts schläft Moos hier, weil draußen Uhla jagt.',
+    groesse: [1, 1], hoch: 34, rand: 4, blockiert: true, drehbar: true,
+    licht: () => [{ gx: .5, gy: .5, z: 18, r: 12, farbe: '127,247,230', staerke: .5 }],
+    zeichne: (g, P, o) => baue(g, P, [
+      { box: [.15, .15, 0, .7, .5, 14], farbe: F.holz[2], muster: 'bretter' },
+      { box: [.1, .1, 14, .8, .6, 2], farbe: F.holzHell[2] },
+      { zyl: [.5, .4, 16, .26, 3], farbe: '#b8443c', oben: '#d9605a', ring: '#3a3a4a' },
+      { zyl: [.5, .4, 19, .1, 1], farbe: F.tuerkis[3] },
+      { box: [.15, .12, 16, .08, .08, 12], farbe: F.stein[3] }, { box: [.12, .1, 27, .14, .12, 3], farbe: '#7ff7e6' },
+      { box: [.3, .7, 0, .4, .1, 5], farbe: F.holz[1] },
+    ], o.r, 1, 1),
+  },
+  sessel: {
+    name: 'Ohrensessel', kategorie: 'Wohnen', beschreibung: 'Vom Großvater geerbt, zweimal neu bezogen. Die linke Armlehne hat eine Mulde genau in Tassengröße.',
+    groesse: [1, 1], hoch: 30, rand: 4, blockiert: false, drehbar: true,
+    zeichne: (g, P, o) => baue(g, P, [
+      { box: [.12, .12, 0, .76, .76, 8], farbe: '#3f7a5a' },
+      { box: [.12, .12, 8, .76, .2, 16], farbe: '#356a4c' },
+      { box: [.12, .3, 8, .16, .58, 6], farbe: '#356a4c' }, { box: [.72, .3, 8, .16, .58, 6], farbe: '#356a4c' },
+      { box: [.3, .34, 8, .4, .5, 2], farbe: '#e8c84a' },
+    ], o.r, 1, 1),
+  },
+  wanne: {
+    name: 'Badezuber', kategorie: 'Wohnen', beschreibung: 'Lärchenholz, innen geölt. Das Wasser wärmt tagsüber das Dach, abends reicht es für genau ein Bad und ein halbes Hörbuch.',
+    groesse: [1, 1], hoch: 22, rand: 6, blockiert: true,
+    zeichne: (g, P, o) => {
+      baue(g, P, [{ zyl: [.5, .5, 0, .44, 14], farbe: F.holzHell[2], oben: '#7fc4e0', ring: '#a5e0f0' }], 0, 1, 1);
+      const [x, y] = P(.5, .5, 0);
+      for (const dy of [4, 10]) for (let dx = -9; dx <= 9; dx++) px(g, x + dx, y - dy + Math.round(Math.sqrt(Math.max(0, 81 - dx * dx)) * .5), F.stein[1]);
+      px(g, x - 3, y - 15, '#ffffff'); px(g, x + 2, y - 13, '#e8f8ff');
+    },
+  },
+  schrank: {
+    name: 'Kleiderschrank', kategorie: 'Wohnen', beschreibung: 'Sieben Flanellhemden, alle rot-schwarz. Jorin findet, das spart Entscheidungen.',
+    groesse: [1, 1], hoch: 50, rand: 4, blockiert: true, drehbar: true,
+    zeichne: (g, P, o) => baue(g, P, [
+      { box: [.1, .1, 0, .8, .5, 40], farbe: F.holz[2], muster: 'bretter' }, { box: [.08, .08, 40, .84, .54, 2], farbe: F.holz[1] },
+      { box: [.48, .6, 4, .04, .02, 32], farbe: F.holz[0] }, { box: [.4, .6, 20, .04, .03, 3], farbe: F.gold[3] }, { box: [.56, .6, 20, .04, .03, 3], farbe: F.gold[3] },
+    ], o.r, 1, 1),
+  },
+  garderobe: {
+    name: 'Garderobe', kategorie: 'Wohnen', beschreibung: 'Regenjacke, Imkerhut, Stirnlampe. Darunter die Stiefel, immer ein bisschen zu dreckig für drinnen.',
+    groesse: [1, 1], hoch: 44, rand: 4, blockiert: true, drehbar: true,
+    zeichne: (g, P, o) => baue(g, P, [
+      { box: [.15, .12, 30, .7, .06, 3], farbe: F.holz[1] },
+      { box: [.2, .16, 14, .2, .1, 17], farbe: '#e0a128' }, { box: [.5, .16, 18, .22, .1, 13], farbe: '#3f7a5a' },
+      { box: [.2, .2, 0, .18, .3, 6], farbe: '#3a2a20' }, { box: [.45, .2, 0, .18, .3, 6], farbe: '#3a2a20' },
+      { zyl: [.72, .2, 33, .12, 3], farbe: '#f2e6c8' },
+    ], o.r, 1, 1),
+  },
+  totholz: {
+    name: 'Totholz', kategorie: 'Natur', beschreibung: 'Eine abgestorbene Fichte, die stehen bleiben darf. In einem toten Baum leben mehr Arten als in einem lebenden: Spechte, Käfer, Pilze, Fledermäuse. Das Wurzelnetz führt sie als „Mehrfamilienhaus“.',
+    groesse: [1, 1], hoch: 120, rand: 20, blockiert: true, varianten: 2, schatten: [8, 4], baum: true,
+    zeichne: (g, P, o) => {
+      const r = o.rand, h = 80 + o.variante * 26;
+      const G = ['#3a3440', '#5a5258', '#7c7470', '#a09888', '#c4bca8'];
+      stamm(g, P, h, 5, G, r);
+      const [x, y] = P(.5, .5, 0);
+      for (let i = 0; i < 6; i++) { const yy = y - 26 - i * (h - 34) / 6, d = i % 2 ? 1 : -1, l = 6 + r() * 9; line(g, x, yy, x + d * l, yy - 3 - r() * 4, G[1 + i % 2]); if (r() < .5) line(g, x + d * l, yy - 4, x + d * (l + 3), yy - 8, G[1]); }
+      px(g, x, y - h, G[3]); px(g, x + 1, y - h - 1, G[2]); px(g, x - 1, y - h - 2, G[2]);
+      ellipse(g, x, y - h * .6, 1.6, 2.2, '#1b1020');                                   // Spechthöhle
+      for (const dy of [18, 30]) { ellipse(g, x - 4, y - dy, 3, 1.4, '#e8a85a'); px(g, x - 5, y - dy - 1, '#f6d090'); } // Zunderschwamm
+    },
+  },
+
   steg: {
     name: 'Steg', kategorie: 'Möbel', beschreibung: 'Drei Bretter über dem Wasser. Hier sitzt Jorin sonntags und tut so, als würde er angeln.',
     groesse: [1, 1], hoch: 8, rand: 4, blockiert: false, flach: true, drehbar: true, begehbar: true,

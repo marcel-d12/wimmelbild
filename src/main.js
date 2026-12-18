@@ -161,7 +161,8 @@ window.addEventListener('keydown', (e) => {
   else if (e.key === 'ArrowLeft') springe(S.t - (e.shiftKey ? 1 : 10));
   else if (e.key === 'ArrowRight') springe(S.t + (e.shiftKey ? 1 : 10));
   else if (e.key === 'a' || e.key === 'A') toggleAdmin();
-  else if (e.key === 'Escape') { waehle(null); schliesse('katalog'); }
+  else if (e.key === 'h' || e.key === 'H') setzeUI(!S.ohneUI);
+  else if (e.key === 'Escape') { if (S.ohneUI) setzeUI(false); waehle(null); schliesse('katalog'); }
   else if (e.key === '+') setzeZoom(R.cam.zoom + 1, innerWidth / 2, innerHeight / 2);
   else if (e.key === '-') setzeZoom(R.cam.zoom - 1, innerWidth / 2, innerHeight / 2);
 });
@@ -346,6 +347,13 @@ function baueZeitleiste() {
 baueZeitleiste();
 
 // ---------------- Dach und Ton ----------------
+function setzeUI(aus) {
+  S.ohneUI = aus;
+  document.body.classList.toggle('ohne-ui', aus);
+  $('btn-ui-an').hidden = !aus;
+}
+$('btn-ui').onclick = () => setzeUI(true);
+$('btn-ui-an').onclick = () => setzeUI(false);
 $('btn-dach').onclick = () => { S.o.dach = !S.o.dach; $('btn-dach').classList.toggle('an', S.o.dach); $('btn-dach').setAttribute('aria-pressed', S.o.dach); $('btn-dach').textContent = S.o.dach ? 'Dach ab' : 'Dach'; };
 $('btn-ton').onclick = () => {
   if (ton.an) ton.ausschalten(); else ton.einschalten();

@@ -21,7 +21,16 @@ sondern realistische Science-Fiction: Alles, was man sieht, ist Technik, Biologi
 - **Wetterstationen** an jedem Haus. Zusammen bilden sie das genaueste Wettermodell, das es je gab.
 - **Kleinwindräder**, **Regentanks**, **Komposttoiletten**, Holzöfen mit Myzel-Filter. Kreislauf ist Alltag.
 - **Lastenräder** statt Autos. Was schwerer ist, trägt ein Roboter der Genossenschaft.
-- **Pilzsensoren** und **Wurzelknoten**: die Ohren und Knotenpunkte des Wurzelnetzes im Waldboden.
+- **Pilzsensoren** und **Messknoten**: Das „Wurzelnetz“ ist nichts Geheimnisvolles, sondern ein Messnetz.
+  Bäume und Pilzfäden leiten schwache elektrische Signale und tauschen Zucker und Wasser aus. Sonden im
+  Boden und Saftfluss-Fühler an den Stämmen messen das. Ein Messknoten (grauer Geräteschrank mit Mast,
+  Solarmodul und Funkantenne) sammelt die Werte und funkt sie an die Genossenschaft. Knoten 0417 im
+  Lindmoorer Forst wurde im Mai 2032 aufgestellt und steht absichtlich abseits, tief im Wald.
+- **Persönliche KI**: Fast jeder Mensch hat 2042 eine eigene KI, die im Ohrstück und im Handy wohnt.
+  Jorins heißt **Linde**. Sie liest ihm morgens das Wetter und die Freigabe des Messnetzes vor und gibt
+  seine Aufträge an Bruno und Moos weiter („Linde, schick Bruno los“). Maschinen prompten ist Alltag.
+- **Wetterstation**: steht frei auf der Wiese, zwei Meter hoch, mit weißem Strahlungsschutz. Der
+  Wetterdienst verlangt Abstand zu Haus und Bäumen, sonst stimmen Wind und Temperatur nicht.
 - **Rückeroboter** wie Bruno ersetzen die alten 20-Tonnen-Erntemaschinen: Beine statt Ketten,
   damit der Boden nicht verdichtet. Fällen dürfen sie nicht. Den letzten Schnitt macht ein Mensch.
 - **Handys** gibt es weiter. Auch 2042 liegt man abends im Bett und scrollt zu lange (Lindmoor-Funk).
@@ -30,7 +39,7 @@ sondern realistische Science-Fiction: Alles, was man sieht, ist Technik, Biologi
 
 Auf der **Wechselparzelle** östlich der Hütte stehen Fichten in vier Altersstufen. Der Myzel-Dünger
 *Humusfaktor* der Genossenschaft Lindmoor (Pilzfäden, die Nährstoffe direkt an die Wurzeln liefern,
-gesteuert vom Wurzelnetz) lässt sie in rund vier Wochen auswachsen. Jeden Tag gibt das Netz den
+dosiert nach den Messwerten des Wurzelnetzes) lässt sie in rund vier Wochen auswachsen. Jeden Tag gibt das Netz den
 ältesten Baum frei: Jorin fällt ihn, Bruno zerteilt und trägt ihn, nachmittags steht ein Setzling
 im frischen Stumpf, über Nacht rücken alle eine Stufe weiter. So wird Bauholz geerntet, ohne dass
 der alte Wald angerührt wird. Nachts holt die Genossenschaft das Holz vom Stapel ab.
@@ -52,8 +61,10 @@ der alte Wald angerührt wird. Nachts holt die Genossenschaft das Holz vom Stape
 ## Orte
 
 - **Lindmoorer Forst**: Mischwald mit Kiefern, Tannen, Linden, Eichen und Birken, größtenteils Wildnis.
-- **Jorins Hof**: Blockhütte (Wohnküche, Bad, Schlafkammer), Brunnen, Feuerplatz, Bienen, Hochbeete.
-- **Die Wechselparzelle** (östlich): vier Fichten in vier Altersstufen, dazu ein Wurzelknoten.
+- **Jorins Hof**: Blockhütte (Wohnküche, Bad mit Wanne, Schlafkammer, Ladenest für Moos), Brunnen, Feuerplatz, Hochbeete.
+- **Bienenstand** am Waldrand neben Blütenbaum und Blumenwiese, mit Flugloch nach Südosten und Abstand zum Haus.
+- **Die Hängematte am Teich**: Jorins Ort zum Nichtstun, nachmittags eine Viertelstunde.
+- **Die Wechselparzelle** (östlich): vier Fichten in vier Altersstufen, der Messknoten 0417 steht weiter östlich im Wald.
 - **Der Teich** (westlich): Steg, Schilf, Seerosen, Berthas Biberburg.
 - **Die Rehwiese** (nordwestlich), **die Suhle** der Wildschweine (nordöstlich), **die Pilzlichtung** (südöstlich).
 - **Lindmoor** (1,7 km südlich über den Südweg): Dorf mit Bäckerroboter (hat manchmal „Schnupfen“), Lindenfest im Juni.
@@ -62,7 +73,7 @@ der alte Wald angerührt wird. Nachts holt die Genossenschaft das Holz vom Stape
 
 | Figur | Wer | Faden für später |
 |---|---|---|
-| Jorin Holt | Holzfäller, 54, Ex-Ingenieur | traut sich nicht, Mira zum Lindenfest einzuladen; scrollt abends zu lange |
+| Jorin Holt (mit KI Linde) | Holzfäller, 54, Ex-Ingenieur | traut sich nicht, Mira zum Lindenfest einzuladen; scrollt abends zu lange |
 | Moos | Hüterdrohne aus einem alten Erntesensor | fürchtet Eulen, zählt alles |
 | Bruno | Rückeroboter der Genossenschaft | „Ich bremse auch für Käfer“; darf nicht fällen |
 | Mira Feldmoos | Pilzsammlerin, Myzel-Kartografin, 38 | macht jeden Tag 1,7 km Umweg zur Hütte, verliert Äpfel |
@@ -83,3 +94,4 @@ der alte Wald angerührt wird. Nachts holt die Genossenschaft das Holz vom Stape
 - Die Abhol-Karawane der Genossenschaft, die nachts das Holz holt.
 - Mehr Gesellschaft: Dorfrat, Tauschmarkt, Schule im Wald, Reparatur-Café.
 - Das Dorf Lindmoor als zweite Insel, über den Südweg verbunden.
+- Grundsatz der Welt (noch nicht im Bild): Tiere werden nicht mehr ohne Grund getötet. Was das für Jagd, Fischerei und Küche heißt, klären wir, wenn es so weit ist.

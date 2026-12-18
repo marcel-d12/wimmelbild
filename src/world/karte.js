@@ -3,7 +3,7 @@
 // damit niemand 1500 Bäume von Hand setzen muss. Alles Besondere steht in PLATZIERT.
 //
 // Orientierung:  x wächst nach rechts unten, y nach links unten.
-//   Hütte (36..44, 34..40)  ·  Hof südlich davon  ·  Teich im Westen (um 21, 49)
+//   Hütte (34..44, 32..40)  ·  Hof südlich davon  ·  Teich im Westen (um 21, 49)
 //   Wechselparzelle im Osten (um 55, 41)  ·  Pilzlichtung im Südosten (60, 60)
 //   Suhle der Wildschweine im Nordosten (62, 24)  ·  Rehwiese im Nordwesten (23, 35)
 
@@ -12,15 +12,17 @@ const [W, H] = GROESSE;
 
 // ---------- Jorins Hütte ----------
 // W = Wand, F = Wand mit Fenster, d = Innentür, T = Haustür, . = Dielenboden
-export const HUETTE = { id: 'huette', pos: [36, 34], groesse: [9, 7], lichtInnen: [[2.5, 2, 46], [6.5, 2, 46], [4.5, 5.2, 70]] };
+export const HUETTE = { id: 'huette', pos: [34, 32], groesse: [11, 9], lichtInnen: [[2.5, 2.5, 50], [7.5, 2.5, 50], [5, 6.2, 80]] };
 const GRUNDRISS = [
-  'WWWWWWWWW',
-  'W...W...F',
-  'F...W...W',
-  'WdWWWWdWW',
-  'W.......F',
-  'F.......W',
-  'WWFWTWFWW',
+  'WWWWWWWWWWW',
+  'W....W....F',
+  'F....W....W',
+  'W....W....W',
+  'WdWWWWWWdWW',
+  'W.........F',
+  'F.........W',
+  'W.........W',
+  'WWFWWWTWFWW',
 ];
 function baueHaus(h, plan) {
   const out = [];
@@ -37,7 +39,7 @@ function baueHaus(h, plan) {
   out.push({ id: h.id, item: 'huettendach', pos: [hx, hy], daten: { haus: h.id }, zustand: 'dunkel' });
   return out;
 }
-const imHaus = (x, y) => x >= HUETTE.pos[0] && y >= HUETTE.pos[1] && x < HUETTE.pos[0] + 9 && y < HUETTE.pos[1] + 7;
+const imHaus = (x, y) => x >= HUETTE.pos[0] && y >= HUETTE.pos[1] && x < HUETTE.pos[0] + HUETTE.groesse[0] && y < HUETTE.pos[1] + HUETTE.groesse[1];
 
 // ---------- Wechselparzelle: hier wird jeden Tag ein anderer Baum gefällt ----------
 export const PARZELLE = [[54, 38], [57, 40], [54, 43], [57, 45]];
@@ -70,7 +72,7 @@ const WECHSEL = new Set();
 for (const zug of [
   [[26, 60], [29, 56], [27, 54], [30, 53], [35, 46]],                 // Funkes Trampelpfad
   [[10, 34], [14, 36], [24, 36], [22, 42]],                           // Rehe
-  [[23, 42], [29, 43], [33, 41], [31, 38]],                           // Knopf
+  [[23, 42], [29, 43], [32, 42], [30, 37]],                           // Knopf
   [[40, 57], [48, 58], [59, 59], [60, 70], [60, 79]],                 // Miras Pilzrunde
   [[41, 61], [41, 59], [40, 57]], [[41, 61], [43, 63]],                                             // Pieps
   [[62, 24], [58, 30], [52, 36]],                                     // Wildschweine
@@ -84,7 +86,10 @@ const FLAECHEN = [
   [60, 60, 4.5, 3.5, 'lichtung'],   // Pilzlichtung
   [23, 35.5, 5, 3.5, 'lichtung'],   // Rehwiese
   [62, 24, 4.5, 4, 'gras'],         // Suhle
-  [33, 32, 3, 2.5, 'gras'],         // Windrad-Hügel
+  [30.5, 29.5, 2.5, 2, 'gras'],     // Windrad-Hügel
+  [31.5, 51, 2.6, 2.2, 'gras'],     // Hängematte am Teich
+  [64.5, 47.5, 2.2, 1.8, 'gras'],   // Messknoten des Wurzelnetzes, tief im Wald
+  [29.5, 41.5, 2.5, 2.2, 'lichtung'], // Blumenwiese am Bienenstand
 ];
 function flaeche(x, y) {
   for (const [cx, cy, rx, ry, art] of FLAECHEN) if (ell(x, y, cx, cy, rx, ry) + (hash2(x, y, 5) - .5) * .25 < 1) return art;
@@ -107,18 +112,26 @@ const [hx, hy] = HUETTE.pos;
 export const PLATZIERT = [
   ...baueHaus(HUETTE, GRUNDRISS),
   // Bad
-  { item: 'toilette', pos: [hx + 3, hy + 1], innen: true },
+  { item: 'wanne', pos: [hx + 1, hy + 1], innen: true },
   { item: 'waschtisch', pos: [hx + 2, hy + 1], innen: true },
+  { item: 'toilette', pos: [hx + 4, hy + 1], innen: true },
   // Schlafkammer
-  { id: 'bett', item: 'bett', pos: [hx + 7, hy + 1], innen: true, zustand: 'belegt' },
-  { id: 'nachttisch', item: 'nachttisch', pos: [hx + 6, hy + 1], innen: true },
-  { item: 'regal', pos: [hx + 5, hy + 1], innen: true },
+  { id: 'bett', item: 'bett', pos: [hx + 9, hy + 1], innen: true, zustand: 'belegt' },
+  { id: 'nachttisch', item: 'nachttisch', pos: [hx + 8, hy + 1], innen: true },
+  { item: 'regal', pos: [hx + 7, hy + 1], innen: true },
+  { item: 'schrank', pos: [hx + 6, hy + 1], innen: true },
+  { item: 'teppich', pos: [hx + 6, hy + 2], innen: true },
   // Wohnküche
-  { item: 'kueche', pos: [hx + 2, hy + 4], innen: true },
-  { id: 'ofen', item: 'ofen', pos: [hx + 7, hy + 4], innen: true },
-  { item: 'tisch', pos: [hx + 7, hy + 5], innen: true },
-  { item: 'stuhl', pos: [hx + 6, hy + 5], r: 3, innen: true },
-  { item: 'regal', pos: [hx + 5, hy + 4], innen: true, name: 'Werkzeugregal', beschreibung: 'Axt-Öl, Schnitzmesser, drei halbfertige Holztiere und ein Stapel Postkarten aus Lindmoor.' },
+  { item: 'kueche', pos: [hx + 2, hy + 5], innen: true },
+  { item: 'regal', pos: [hx + 5, hy + 5], innen: true, name: 'Werkzeugregal', beschreibung: 'Axt-Öl, Schnitzmesser, drei halbfertige Holztiere und ein Stapel Postkarten aus Lindmoor.' },
+  { item: 'garderobe', pos: [hx + 6, hy + 5], innen: true },
+  { id: 'ofen', item: 'ofen', pos: [hx + 9, hy + 5], innen: true },
+  { item: 'sessel', pos: [hx + 9, hy + 6], r: 1, innen: true },
+  { id: 'moosnest', item: 'drohnennest', pos: [hx + 9, hy + 7], innen: true },
+  { item: 'tisch', pos: [hx + 2, hy + 7], innen: true },
+  { item: 'stuhl', pos: [hx + 1, hy + 7], r: 3, innen: true },
+  { item: 'stuhl', pos: [hx + 3, hy + 7], r: 1, innen: true },
+  { item: 'teppich', pos: [hx + 5, hy + 6], innen: true },
 
   // Hof
   { id: 'holzstapel', item: 'holzstapel', pos: [46, 42], zustand: 'n1' },
@@ -127,22 +140,25 @@ export const PLATZIERT = [
   { id: 'feuer', item: 'lagerfeuer', pos: [36, 47] },
   { item: 'hocker', pos: [36, 45] },
   { item: 'bank', pos: [37, 49] },
-  { item: 'bienenstock', pos: [32, 43] },
-  { item: 'bienenstock', pos: [32, 45] },
-  { item: 'hochbeet', pos: [33, 40] },
-  { item: 'hochbeet', pos: [33, 38] },
+  { item: 'hochbeet', pos: [31, 38] },
+  { item: 'hochbeet', pos: [31, 40] },
   { item: 'schubkarre', pos: [45, 44] },
   { item: 'vogelhaus', pos: [45, 41] },
   { item: 'wegweiser', pos: [41, 48], name: 'Wegweiser', beschreibung: '„Lindmoor 1,7 km · Pilzkreis · Wildbrücke“. Jemand hat mit Kreide ein Herz dazugemalt. Jorin behauptet, das war der Regen.' },
   { id: 'laterne-1', item: 'laterne', pos: [41, 43] },
   { id: 'laterne-2', item: 'laterne', pos: [38, 46] },
   { id: 'laterne-3', item: 'laterne', pos: [32, 48] },
+  // Bienenstand an der Blumenwiese, Fluglöcher zur Morgensonne
+  { item: 'bienenstand', pos: [29, 41] },
+  { item: 'blumen', pos: [28, 42], variante: 1 }, { item: 'blumen', pos: [30, 43], variante: 2 }, { item: 'blumen', pos: [31, 42], variante: 3 }, { item: 'blumen', pos: [28, 43] },
+  // Jorins Platz zum Nichtstun
+  { id: 'haengematte', item: 'haengematte', pos: [31, 51] },
   // Technik 2042
-  { item: 'regentank', pos: [35, 37] },
-  { item: 'wetterstation', pos: [46, 35] },
-  { item: 'windrad', pos: [33, 32] },
+  { item: 'regentank', pos: [33, 35] },
+  { item: 'wetterstation', pos: [50, 41], beschreibung: 'Steht frei auf der Wiese, zehn Meter von Haus und Bäumen entfernt, die Messhütte zwei Meter über dem Gras: So schreibt es der Wetterdienst vor, damit weder Hauswand noch Schatten die Werte verfälschen. Misst Wind, Regen, Temperatur und Pollen. Jedes Haus hat eine, zusammen sind sie das genaueste Wettermodell, das es je gab.' },
+  { item: 'windrad', pos: [30, 29] },
   { item: 'lastenrad', pos: [42, 42] },
-  { id: 'wurzelknoten', item: 'wurzelknoten', pos: [52, 40] },
+  { id: 'wurzelknoten', item: 'wurzelknoten', pos: [64, 47] },
   { item: 'pilzsensor', pos: [58, 59] }, { item: 'pilzsensor', pos: [62, 61] }, { item: 'pilzsensor', pos: [50, 37] },
   { item: 'pilzsensor', pos: [27, 37] }, { item: 'pilzsensor', pos: [30, 55] }, { item: 'pilzsensor', pos: [64, 27] },
   { item: 'pilzsensor', pos: [47, 60] }, { item: 'pilzsensor', pos: [16, 40] }, { item: 'pilzsensor', pos: [46, 26] },
@@ -154,8 +170,8 @@ export const PLATZIERT = [
   { item: 'seerose', pos: [20, 47] }, { item: 'seerose', pos: [23, 51] }, { item: 'seerose', pos: [18, 51] }, { item: 'seerose', pos: [24, 47] }, { item: 'seerose', pos: [16, 49] },
   // besondere Bäume
   { id: 'eiche-pieps', item: 'eiche', pos: [42, 61], name: 'Pieps’ Eiche', beschreibung: 'Rund 240 Jahre alt. Im dritten Astloch von unten wohnt Pieps, das Eichhörnchen, mit einem Vorrat, der für drei Winter reicht.' },
-  { id: 'eiche-uhla', item: 'eiche', pos: [30, 29], name: 'Eulen-Eiche', beschreibung: 'In der hohlen Krone schläft tagsüber Uhla, die Waldohreule. Moos macht um diesen Baum einen großen Bogen.' },
-  { item: 'bluetenbaum', pos: [30, 41] }, { item: 'bluetenbaum', pos: [48, 48], variante: 1 }, { item: 'bluetenbaum', pos: [26, 33] },
+  { id: 'eiche-uhla', item: 'eiche', pos: [26, 27], name: 'Eulen-Eiche', beschreibung: 'In der hohlen Krone schläft tagsüber Uhla, die Waldohreule. Moos macht um diesen Baum einen großen Bogen.' },
+  { item: 'bluetenbaum', pos: [27, 40] }, { item: 'bluetenbaum', pos: [48, 48], variante: 1 }, { item: 'bluetenbaum', pos: [26, 33] },
   { item: 'birke', pos: [30, 46] }, { item: 'birke', pos: [26, 42], variante: 1 }, { item: 'birke', pos: [12, 50] },
   { id: 'fuchsbau', item: 'fuchsbau', pos: [25, 60] },
   { id: 'apfel', item: 'apfel', pos: [41, 58] },
@@ -179,7 +195,7 @@ export function wald() {
     if (amUfer(x, y, 1)) { if (!belegt.has(k) && !frei && r < .6) out.push({ item: 'schilf', pos: [x, y], variante: r2 < .5 ? 0 : 1 }); continue; }
     if (belegt.has(k)) continue;
     // um das Haus herum bleibt es frei
-    if (x >= hx - 2 && x <= hx + 10 && y >= hy - 1 && y <= hy + 8) { if (r < .05) out.push({ item: 'gras', pos: [x, y], variante: Math.floor(r2 * 3) }); continue; }
+    if (x >= hx - 2 && x <= hx + 12 && y >= hy - 1 && y <= hy + 10) { if (r < .05) out.push({ item: 'gras', pos: [x, y], variante: Math.floor(r2 * 3) }); continue; }
     if (b === 'wald' && !frei) {
       // Sichtschutz: Hohe Bäume direkt vor einer Lichtung (vom Betrachter aus) würden sie
       // verdecken. Dort wächst deshalb nur Niedriges, und der Wald wird erst dahinter dicht.
@@ -199,14 +215,15 @@ export function wald() {
         let item = r2 < .45 ? 'tanne' : r2 < .8 ? 'kiefer' : 'laubbaum';
         if (zone > .9) item = r2 < .55 ? 'laubbaum' : r2 < .75 ? 'birke' : r2 < .82 ? 'eiche' : 'tanne';
         if (amUfer(x, y, 4)) item = r2 < .5 ? 'birke' : 'laubbaum';
-        out.push({ item, pos: [x, y], variante: Math.floor(hash2(x, y, 3) * 3) });
+        out.push({ item, pos: [x, y], variante: Math.floor(hash2(x, y, 3) * 12) });
         continue;
       }
       if (r < dichte + .05) { out.push({ item: 'busch', pos: [x, y], variante: Math.floor(r2 * 3) }); continue; }
       if (r < dichte + .14) { out.push({ item: 'farn', pos: [x, y], variante: r2 < .5 ? 0 : 1 }); continue; }
       if (r > .985) { out.push({ item: 'stein', pos: [x, y], variante: r2 < .5 ? 0 : 1 }); continue; }
       if (r > .965) { out.push({ item: 'pilze', pos: [x, y], variante: r2 < .5 ? 0 : 1 }); continue; }
-      if (r > .955) out.push({ item: 'baumstumpf', pos: [x, y] });
+      if (r > .955) { out.push({ item: 'baumstumpf', pos: [x, y] }); continue; }
+      if (r > .94) out.push({ item: 'totholz', pos: [x, y], variante: r2 < .5 ? 0 : 1 });
       continue;
     }
     // offene Flächen und Wildwechsel: nur niedriges Grün, nichts versperrt den Weg
@@ -220,10 +237,10 @@ export function wald() {
 
 // Für Effekte im Renderer
 export const EFFEKTE = {
-  rauch: [{ wenn: 'ofen', zustand: 'an', haus: 'huette', pos: [hx + 1.75, hy + 1.55], z: 88 }],
-  schmetterlinge: [[34, 39], [34, 41], [22, 35], [25, 36], [60, 60], [58, 61], [45, 47], [31, 44], [55, 42], [63, 25], [38, 50], [24, 34]],
+  rauch: [{ wenn: 'ofen', zustand: 'an', haus: 'huette', pos: [hx + 1.9, hy + 1.7], z: 130 }],
+  schmetterlinge: [[29, 42], [30, 43], [28, 41], [22, 35], [25, 36], [60, 60], [58, 61], [45, 47], [31, 44], [55, 42], [63, 25], [38, 50], [24, 34]],
   libellen: [[21, 49], [17, 46], [24, 51]],
-  gluehwuermchen: [[36, 46, 9], [22, 49, 10], [55, 41, 6], [60, 60, 5]],
+  gluehwuermchen: [[36, 46, 9], [31, 51, 4], [22, 49, 10], [55, 41, 6], [60, 60, 5]],
 };
 
 // Kleine Kontrollkarte für die Konsole: node -e "import('./src/world/karte.js').then(m => console.log(m.ascii()))"

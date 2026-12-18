@@ -57,6 +57,7 @@ Farben: siehe `STOFF` und `HAAR` in `src/catalog/farben.js`. Im Katalog (Reiter
 { t: '0:38', blick: [19, 8], tu: 'beruehren', dauer: 9 }           // Animation, 9 s lang
 { t: '1:11', sag: 'Achtung, Baum fällt!', blase: 3 }                // Sprechblase
 { t: '1:12', denk: 'Einundachtzig Jahre.' }                         // Gedankenblase
+{ t: '0:14', ki: 'Guten Morgen, Jorin.', blase: 5 }                 // die persönliche KI spricht (Figur braucht ki: { name })
 { t: '1:34', traegt: 'holz', geh: [16, 11] }                        // etwas tragen
 { t: '1:14', welt: { item: 'alte-fichte', zustand: 'gefaellt' } }   // Item-Zustand ändern
 { t: '7:53', versteckt: true }                                      // z.B. in der Hütte

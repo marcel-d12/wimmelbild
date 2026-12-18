@@ -7,7 +7,7 @@ import { stateAt } from './drehbuch.js';
 import { figurSprite, zeichneTraglast, ARTEN, RICHTUNG_VEKTOR } from '../catalog/figuren.js';
 
 const SCHRIFT = '"Atkinson Hyperlegible", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
-const LIEGT = new Set(['liegen', 'doomscrollen', 'bettschlaf']);
+const LIEGT = new Set(['liegen', 'doomscrollen', 'bettschlaf', 'haengen']);
 const SCHATTEN = { reh: 7, fuchs: 6, hase: 3, hoernchen: 3, wildschwein: 8, roboter: 10, biber: 5, reiher: 4, eule: 4, drohne: 5, mensch: 7 };
 
 const FPS_ITEM = 6;
@@ -128,6 +128,7 @@ export class Renderer {
       if (offen.has(h)) continue;
       const x1 = h.pos[0] + h.groesse[0], y1 = h.pos[1] + h.groesse[1], K = x1 + y1;
       for (const e of list) {
+        if (e.kind === 'fig' && (e.st.hoehe || 0) > 40 && welt.inHaus(e.gx, e.gy) === h) { e.key = K + .5; continue; }
         if (e.key >= K || (e.kind === 'item' && e.ref.def.istDach)) continue;
         const sued = e.gy >= y1 && e.gx >= h.pos[0] - 1.5, ost = e.gx >= x1 && e.gy >= h.pos[1] - 1.5;
         if (sued || ost) e.key = K + .01 + e.key * .001;
@@ -202,8 +203,23 @@ export class Renderer {
     }
     if (davor) return;
     // Effekte an der Figur
+    if (st.anim === 'spalten') {
+      // Scheit auf dem Hackklotz: steht ab 0,75 s, wird bei 1,75 s gespalten, die Hälften kippen weg
+      const u = st.at % 2.6;
+      // Blickrichtung (Bildschirm) zurück ins Gitter rechnen: Die Kachel vor der Figur ist der Hackklotz
+      const gdx = Math.round((v[0] + 2 * v[1]) / 2), gdy = Math.round((2 * v[1] - v[0]) / 2);
+      const ziel = toScreen(Math.floor(e.gx) + gdx + .5, Math.floor(e.gy) + gdy + .5, 15);
+      const x = Math.round(ziel[0]), y = Math.round(ziel[1]);
+      if (u >= .75 && u < 1.75) { rect(g, x - 2, y - 8, 5, 8, '#e0b060'); rect(g, x + 2, y - 7, 1, 7, '#7a4a2c'); rect(g, x - 2, y - 9, 5, 1, '#f6dc98'); px(g, x, y - 9, '#b07a3c'); }
+      else if (u >= 1.75 && u < 2.5) {
+        const p = (u - 1.75) / .75, d = Math.round(p * 7), f = Math.round(p * p * 12);
+        rect(g, x - 3 - d, y - 8 + f, 2, 8 - Math.min(6, f / 2), '#e0b060'); rect(g, x - 3 - d, y - 9 + f, 2, 1, '#f6dc98');
+        rect(g, x + 2 + d, y - 8 + f, 2, 8 - Math.min(6, f / 2), '#e0b060'); rect(g, x + 3 + d, y - 8 + f, 1, 7 - Math.min(5, f / 2), '#7a4a2c');
+        if (p < .3) for (let i = 0; i < 6; i++) px(g, x + Math.cos(i * 1.1) * (3 + p * 30), y - 8 - Math.sin(i * 1.7 + 1) * p * 26, i % 2 ? '#fbe3a0' : '#e8b866');
+      }
+    }
     const k = (st.at % 1.3) / 1.3;
-    if ((st.anim === 'hacken' || st.anim === 'spalten') && k > .45 && k < .9) {
+    if (st.anim === 'hacken' && k > .46 && k < .9) {
       const p = (k - .45) / .45;
       for (let i = 0; i < 5; i++) {
         const a = -1.2 - i * .45;
@@ -234,7 +250,7 @@ export class Renderer {
         g.globalAlpha = 1 - p; rect(g, x, y, 1, 4, c); rect(g, x - 2, y + 3, 2, 2, c); px(g, x + 1, y, c); px(g, x + 2, y + 1, c); g.globalAlpha = 1;
       }
     }
-    if (st.anim === 'liegen' || st.anim === 'schlafen' || st.anim === 'laden' || st.anim === 'bettschlaf') {
+    if (st.anim === 'liegen' || st.anim === 'schlafen' || st.anim === 'laden' || st.anim === 'bettschlaf' || st.anim === 'haengen') {
       const p = (t * .4) % 1;
       g.globalAlpha = 1 - p;
       const x = e.sx + 6 + p * 6, y = e.sy - 14 - p * 12;
@@ -413,7 +429,8 @@ export class Renderer {
     const items = figs.filter(e => e.st.blase && imBild(e)).sort((a, b) => b.sy - a.sy);
     for (const e of items) {
       const b = e.st.blase;
-      const name = e.ref.fig.name;
+      const kiB = b.art === 'ki';
+      const name = kiB ? (e.ref.fig.ki?.name || 'KI') + ' (KI von ' + e.ref.fig.name.split(' ')[0] + ')' : e.ref.fig.name;
       const maxW = 250 * d;
       const words = b.text.split(' ');
       const lines = []; let cur = '';
@@ -432,8 +449,8 @@ export class Renderer {
       const denk = b.art === 'denk';
       const alpha = Math.min(1, (o.t - b.t0) * 6, (b.t1 - o.t) * 3);
       g.globalAlpha = Math.max(0, alpha);
-      g.fillStyle = denk ? 'rgba(236,240,255,0.96)' : '#fffdf6';
-      g.strokeStyle = '#1b1030'; g.lineWidth = 2 * d;
+      g.fillStyle = denk ? 'rgba(236,240,255,0.96)' : kiB ? '#e6fbf6' : '#fffdf6';
+      g.strokeStyle = kiB ? '#0f6f72' : '#1b1030'; g.lineWidth = 2 * d;
       roundRect(g, x, y, w, h, 6 * d); g.fill(); g.stroke();
       const tx = ox + e.sx * z, ty = y + h;
       if (denk) {
@@ -442,7 +459,7 @@ export class Renderer {
         g.beginPath(); g.moveTo(tx - 5 * d, ty - 1 * d); g.lineTo(tx, ty + 8 * d); g.lineTo(tx + 5 * d, ty - 1 * d); g.closePath(); g.fill();
         g.beginPath(); g.moveTo(tx - 5 * d, ty); g.lineTo(tx, ty + 8 * d); g.lineTo(tx + 5 * d, ty); g.stroke();
       }
-      g.fillStyle = denk ? '#5a4a8a' : '#c43f3a';
+      g.fillStyle = denk ? '#5a4a8a' : kiB ? '#0f6f72' : '#c43f3a';
       g.fillText(name + (denk ? ' denkt:' : ':'), x + 8 * d, y + 6 * d);
       g.fillStyle = denk ? '#3a3260' : '#1b1030';
       if (denk) g.font = `italic 500 ${fs}px ${SCHRIFT}`;

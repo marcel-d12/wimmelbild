@@ -12,6 +12,7 @@
 //   dauer: 10                 ... oder nur so lange
 //   blick: 'SO'|'SW'|'NO'|'NW' | [x, y] | 'figur-id'
 //   sag: 'Text' / denk: 'Text' Sprech- bzw. Gedankenblase (dauer: blase)
+//   ki: 'Text'                die persönliche KI der Figur antwortet (figur.ki = { name })
 //   blase: 4                  Dauer der Blase in Sekunden
 //   traegt: 'holz' | null     getragener Gegenstand
 //   versteckt: true/false     z.B. im Haus
@@ -37,6 +38,12 @@ import { findPath, pathLength, along } from './pfad.js';
 import { facingFrom } from './iso.js';
 
 const DEF_TEMPO = 1.6; // Kacheln pro Sekunde
+
+// sag = Sprechblase, denk = Gedanke, ki = die persönliche KI der Figur spricht
+function blaseVon(s, T, bubbles) {
+  const text = s.sag || s.denk || s.ki;
+  if (text) bubbles.push({ t0: T, t1: T + (s.blase || Math.max(2.5, text.length * 0.08)), text, art: s.sag ? 'sag' : s.denk ? 'denk' : 'ki' });
+}
 
 export function compile(world, grid, ctx = {}) {
   const L = world.loop;
@@ -137,7 +144,7 @@ export function compile(world, grid, ctx = {}) {
         if (s.bis != null && s.t == null) T = s.bis - dur;
         if (T < cursor - 0.01) { warn(id, T, `Zeitkonflikt: Losgehen, bevor die Figur angekommen ist (${fmt(cursor)})`); T = cursor; }
         close(T);
-        if (s.sag || s.denk) bubbles.push({ t0: T, t1: T + (s.blase || Math.max(2.5, (s.sag || s.denk).length * 0.08)), text: s.sag || s.denk, art: s.sag ? 'sag' : 'denk' });
+        blaseVon(s, T, bubbles);
         if (s.traegt !== undefined) setCh('traegt', s.traegt, T);
         if (s.versteckt !== undefined) setCh('versteckt', s.versteckt, T);
         if (s.hoehe !== undefined) { ch.hoehe.push({ t: T, v: s.hoehe, von: hoehe, dauer: dur }); hoehe = s.hoehe; }
@@ -153,7 +160,7 @@ export function compile(world, grid, ctx = {}) {
       } else {
         const bewegt = s.tu || s.blick || s.folge;
         if (bewegt && T < cursor - 0.01) { warn(id, T, `Zeitkonflikt: Schritt beginnt, bevor die Figur angekommen ist (${fmt(cursor)})`); T = cursor; }
-        if (s.sag || s.denk) bubbles.push({ t0: T, t1: T + (s.blase || Math.max(2.5, (s.sag || s.denk).length * 0.08)), text: s.sag || s.denk, art: s.sag ? 'sag' : 'denk' });
+        blaseVon(s, T, bubbles);
         if (s.traegt !== undefined) setCh('traegt', s.traegt, T);
         if (s.versteckt !== undefined) setCh('versteckt', s.versteckt, T);
         if (s.hoehe !== undefined) { ch.hoehe.push({ t: T, v: s.hoehe, von: hoehe, dauer: 1.5 }); hoehe = s.hoehe; }
