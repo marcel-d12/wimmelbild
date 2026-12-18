@@ -6,36 +6,43 @@ import { toScreen, toGrid } from './iso.js';
 import { ITEMS } from '../catalog/items.js';
 import { P as F } from '../catalog/farben.js';
 import { compile, link, itemStateAt } from './drehbuch.js';
+import { baueGitter, kontext } from './gitter.js';
 
 export function baueWelt(def) {
-  const [W, H] = def.groesse;
-  const items = [];
-  const blocked = new Uint8Array(W * H);
-  let uid = 0;
-  for (const p of def.items) {
-    const it = ITEMS[p.item];
-    if (!it) { console.warn('Unbekanntes Item', p.item); continue; }
-    const inst = {
-      uid: uid++, id: p.id || `${p.item}@${p.pos.join(',')}`, typ: p.item, def: it, pos: p.pos,
-      variante: (p.variante ?? 0) % (it.varianten || 1),
-      seed: hash(p.pos.join(',')) % 4,
-      start: p.zustand ?? (it.zustaende ? it.zustaende[0] : 'standard'),
-      name: p.name || it.name, beschreibung: p.beschreibung || it.beschreibung,
-    };
-    const [a, b] = it.groesse;
-    inst.key = p.pos[0] + a / 2 + p.pos[1] + b / 2; // Tiefensortierung
-    items.push(inst);
-    if (it.blockiert) for (let i = 0; i < a; i++) for (let k = 0; k < b; k++) {
-      const x = p.pos[0] + i, y = p.pos[1] + k;
-      if (x >= 0 && y >= 0 && x < W && y < H) blocked[y * W + x] = 1;
-    }
-  }
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (def.boden(x, y) === 'wasser') blocked[y * W + x] = 1;
-  const grid = { w: W, h: H, blocked };
-  const comp = link(compile(def, grid));
+  const { W, H, items, grid, warnungen } = baueGitter(def);
+  for (const w of warnungen) console.warn(w);
   const byId = new Map(items.map(i => [i.id, i]));
-  const welt = { def, W, H, items, byId, grid, comp, boden: baueBoden(def) };
-  welt.zustand = (inst, t) => itemStateAt(comp, inst.id, t, inst.start);
+  const welt = { def, W, H, items, byId, grid, boden: baueBoden(def, items), haeuser: def.haeuser || [], loop: def.loop };
+  // Jeder Durchlauf kann eine eigene Variante des Drehbuchs haben (z.B. ein anderer Baum).
+  const N = def.varianten || 1;
+  const varianten = new Map();
+  welt.durchlauf = -1;
+  // Wetter des heutigen Tags (aus ctx.wetter): welt.wetterBei(t) -> { regen, nebel, wind, nass, ... }
+  welt.wetterBei = (t) => welt.ctx?.wetter ? welt.ctx.wetter.bei(t) : null;
+  welt.setzeDurchlauf = (k) => {
+    if (k === welt.durchlauf) return;
+    welt.durchlauf = k;
+    const v = ((k % N) + N) % N;
+    if (!varianten.has(v)) {
+      const ctx = kontext(def, v);
+      varianten.set(v, { ctx, comp: link(compile(def, grid, ctx)), start: def.startZustaende ? def.startZustaende(ctx) : {} });
+    }
+    const va = varianten.get(v);
+    welt.ctx = { ...va.ctx, k }; welt.comp = va.comp; welt.startZ = va.start;
+  };
+  welt.setzeDurchlauf(0);
+  // Items mit wetterZustand (Regentank, Wetterstation, Dorfanzeige) richten sich nach dem Wetter
+  welt.zustand = (inst, t) => inst.def.wetterZustand && welt.ctx?.wetter
+    ? inst.def.wetterZustand(welt.wetterBei(t), welt.ctx.wetter, itemStateAt(welt.comp, inst.id, t, welt.startZ[inst.id] ?? inst.start))
+    : itemStateAt(welt.comp, inst.id, t, welt.startZ[inst.id] ?? inst.start);
+  // Figuren mit eigener Loop-Länge laufen unabhängig vom Tag (wie bei floor796)
+  welt.figurZeit = (c, t, T) => c.loop !== welt.loop ? T : t;
+  // Bodenart je Kachel (für Regentropfen: Spritzer, Ringe auf Wasser)
+  welt.bodenArt = new Uint8Array(W * H);
+  const ARTCODE = { wasser: 1, weg: 2, pflaster: 3, acker: 4, dielen: 5, wald: 6, lichtung: 7, gras: 8 };
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) welt.bodenArt[y * W + x] = ARTCODE[def.boden(x, y)] || 8;
+  welt.artBei = (gx, gy) => (gx < 0 || gy < 0 || gx >= W || gy >= H) ? 0 : welt.bodenArt[Math.floor(gy) * W + Math.floor(gx)];
+  welt.inHaus = (gx, gy) => welt.haeuser.find(h => gx >= h.pos[0] && gy >= h.pos[1] && gx < h.pos[0] + h.groesse[0] && gy < h.pos[1] + h.groesse[1]) || null;
   return welt;
 }
 
@@ -43,17 +50,19 @@ export function baueWelt(def) {
 const itemCache = new Map();
 export function itemSprite(inst, zustand, frame = 0) {
   const it = inst.def;
-  const key = `${inst.typ}|${inst.variante}|${inst.seed}|${zustand}|${frame}`;
+  const r = inst.r || 0;
+  const key = `${inst.typ}|${inst.variante}|${inst.seed}|${zustand}|${frame}|${r}|${inst.daten ? JSON.stringify(inst.daten) : ''}`;
   let s = itemCache.get(key);
   if (s) return s;
-  const [a, b] = it.groesse;
+  const [a0, b0] = it.groesse;
+  const [a, b] = r & 1 ? [b0, a0] : [a0, b0];
   const m = it.rand ?? 8;
   const w = (a + b) * TW / 2 + m * 2;
   const h = (a + b) * TH / 2 + it.hoch + m;
   const cv = canvas(w, h);
   const nx = b * TW / 2 + m, ny = it.hoch;
   const P = (gx, gy, z = 0) => [nx + (gx - gy) * TW / 2, ny + (gx + gy) * TH / 2 - z];
-  it.zeichne(cv.g, P, { variante: inst.variante, zustand, frame, rand: rng(hash(inst.typ) + inst.variante * 977 + inst.seed * 131 + 7) });
+  it.zeichne(cv.g, P, { variante: inst.variante, zustand, frame, r, daten: inst.daten, rand: rng(hash(inst.typ) + inst.variante * 977 + inst.seed * 131 + 7) });
   outline(cv, 0.6);
   s = sprite(cv, nx, ny);
   itemCache.set(key, s);
@@ -84,7 +93,7 @@ function noise2(seed) {
 }
 
 const KLIPPE = 34;
-function baueBoden(def) {
+function baueBoden(def, items) {
   const [W, H] = def.groesse;
   const minX = -H * TW / 2 - 2, maxX = W * TW / 2 + 2;
   const minY = -2, maxY = (W + H) * TH / 2 + KLIPPE + 2;
@@ -96,8 +105,12 @@ function baueBoden(def) {
   const terr = (x, y) => (x < 0 || y < 0 || x >= W || y >= H) ? null : def.boden(x, y);
   const rgb = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
   const G = F.gras.map(rgb), E = F.erde.map(rgb), Wa = F.wasser.map(rgb);
+  const Wb = ['#1c2a20', '#24362a', '#2e4430', '#3a5236', '#4a5a34'].map(rgb), Li = ['#3f7a3a', '#56963f', '#74b548', '#93cc58', '#b4de72'].map(rgb), Di = F.holzHell.map(rgb);
   const sand = rgb('#d8c48a'), sandD = rgb('#a89060');
+  const Pf = ['#5a5448', '#8a8274', '#a49c8a', '#bcb39e', '#d4cbb4'].map(rgb);
   const wasserPixel = [];
+  // Bodenart je Pixel, für den nassen Boden bei Regen (siehe baueNass)
+  const art = new Uint8Array(cv.w * cv.h);
   for (let py = 0; py < cv.h; py++) for (let pxl = 0; pxl < cv.w; pxl++) {
     const sx = pxl + minX + .5, sy = py + minY + .5;
     const [gx, gy] = toGrid(sx, sy);
@@ -123,6 +136,32 @@ function baueBoden(def) {
       const v = 2 + (nb - .5) * 1.6 + (fine - .5) * 1.4 + (bayer(pxl, py) - .5) * .9;
       c = E[Math.max(1, Math.min(4, Math.round(v)))];
       if (fine > .88) c = rgb(F.stein[3]);
+    } else if (tj === 'pflaster' || (t0 === 'pflaster' && tj !== 'weg')) {
+      // Kopfsteinpflaster: versetzte Reihen, dunkle Fugen, jeder Stein etwas anders
+      const ry = gy * 3.2, row = Math.floor(ry), rx = gx * 3.2 + (row % 2) * .5, col = Math.floor(rx);
+      const fy = ry - row, fx = rx - col;
+      const h = ((Math.imul(col + 101, 73856093) ^ Math.imul(row + 7, 19349663)) >>> 0) % 4;
+      if (fy < .14 || fx < .12) c = Pf[0];
+      else { const v = 1 + h * .7 + (fine - .5) * .8 + (fy < .3 ? .6 : 0) + (bayer(pxl, py) - .5) * .5; c = Pf[Math.max(1, Math.min(4, Math.round(v)))]; }
+    } else if (tj === 'acker') {
+      // Acker: Furchen entlang x, darauf junge Gerste
+      const fu = (gy * 2.5) % 1;
+      const v = (fu < .45 ? 1 : 3) + (nb - .5) * 1.2 + (bayer(pxl, py) - .5) * .8;
+      c = E[Math.max(0, Math.min(4, Math.round(v)))];
+      if (fu > .55 && fu < .8 && fine > .45) c = Li[fine > .8 ? 3 : 2];
+    } else if (t0 === 'dielen') {
+      const fx = gx - Math.floor(gx), plank = Math.floor(gy * 3);
+      const v = 2 + ((plank * 7) % 3) * .4 + (fine - .5) * .8;
+      c = Di[Math.max(1, Math.min(3, Math.round(v)))];
+      if ((gy * 3) % 1 < .12 || (Math.abs(fx - ((plank * 37) % 10) / 10) < .03)) c = Di[0];
+    } else if (tj === 'wald') {
+      const v = 2 + (nb - .5) * 2.4 + (fine - .5) * 1.2 + (bayer(pxl, py) - .5) * 1.0;
+      c = Wb[Math.max(0, Math.min(4, Math.round(v)))];
+      if (fine > .93) c = rgb(F.erde[2]);
+    } else if (tj === 'lichtung') {
+      const v = 2.2 + (nb - .5) * 2.0 + (fine - .5) * 1.0 + (bayer(pxl, py) - .5) * 1.0;
+      c = Li[Math.max(0, Math.min(4, Math.round(v)))];
+      if (fine > .94) c = [[255, 214, 90], [255, 250, 240], [240, 130, 170]][(pxl + py) % 3];
     } else {
       const v = 2.2 + (nb - .5) * 2.2 + (fine - .5) * 1.0 + (bayer(pxl, py) - .5) * 1.0;
       c = G[Math.max(1, Math.min(4, Math.round(v)))];
@@ -130,8 +169,18 @@ function baueBoden(def) {
     }
     const i = (py * cv.w + pxl) * 4;
     d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2]; d[i + 3] = 255;
+    art[py * cv.w + pxl] = t0 === 'wasser' || tj === 'wasser' ? 1 : tj === 'weg' ? 2 : (tj === 'pflaster' || (t0 === 'pflaster' && tj !== 'weg')) ? 3 : tj === 'acker' ? 4 : t0 === 'dielen' ? 5 : tj === 'wald' ? 6 : 8;
   }
   g.putImageData(img, 0, 0);
+  // Schlagschatten aller festen Items: Licht kommt von links oben. Überlappende
+  // Schatten werden dunkler, deshalb ist es im dichten Wald deutlich düsterer.
+  g.fillStyle = 'rgba(8,10,34,0.2)';
+  for (const it of items) {
+    const sch = it.def.schatten;
+    if (!sch || it.def.zustaende) continue;
+    const [x, y] = toScreen(it.pos[0] + it.a / 2, it.pos[1] + it.b / 2);
+    g.beginPath(); g.ellipse(x - minX + sch[0] * .45, y - minY + sch[1] * .3, sch[0], sch[1], 0, 0, Math.PI * 2); g.fill();
+  }
   // Klippen (Erdschichten) unter der Kante – die Welt schwebt wie eine Insel
   const P = (gx, gy, z) => { const [x, y] = toScreen(gx, gy, z); return [x - minX, y - minY]; };
   const schicht = (zA, zB, colL, colR) => {
@@ -151,5 +200,57 @@ function baueBoden(def) {
     if (r() < .15) { line(g, x, y, x + (r() - .5) * 4, y + 3 + r() * 4, F.rinde[2]); }
   }
   // Wasser im Teich: Stellen die von der Klippe abgeschnitten werden gibt es nicht
-  return { c: cv.c, x: minX, y: minY, wasser: wasserPixel };
+  return { c: cv.c, x: minX, y: minY, wasser: wasserPixel, art };
+}
+
+// ---------- Nasser Boden (Regen) ----------
+// Eine zweite Fassung des Bodenbilds: dunkler, satter, mit Pfützen auf Wegen, Pflaster und in den
+// Ackerfurchen. Der Renderer blendet sie je nach Nässe über den trockenen Boden. Gebaut wird sie
+// stückweise im Hintergrund (ein paar Zeilen pro Aufruf), damit nichts ruckelt.
+export function baueNass(B) {
+  if (B.nass) return B.nass;
+  const w = B.c.width, h = B.c.height;
+  const cv = canvas(w, h);
+  const src = B.c.getContext('2d').getImageData(0, 0, w, h);
+  const out = cv.g.createImageData(w, h);
+  const n1 = noise2(91), n2 = noise2(57);
+  const pfuetzen = [];
+  let zeile = 0;
+  const nass = { c: cv.c, fertig: false, pfuetzen };
+  nass.weiter = (zeilen = 90) => {
+    if (nass.fertig) return true;
+    const ende = Math.min(h, zeile + zeilen);
+    const s = src.data, d = out.data, A = B.art;
+    for (let py = zeile; py < ende; py++) for (let x = 0; x < w; x++) {
+      const i = py * w + x, k = i * 4, a = A[i];
+      let r = s[k], g = s[k + 1], b = s[k + 2];
+      d[k + 3] = s[k + 3];
+      if (!s[k + 3] || a === 1 || a === 5) { d[k] = r; d[k + 1] = g; d[k + 2] = b; continue; }
+      const [gx, gy] = toGrid(x + B.x + .5, py + B.y + .5);
+      const nz = n1(gx * 1.6, gy * 1.6), fein = n2(gx * 5, gy * 5);
+      let pf = false;
+      if (a === 2) pf = nz + fein * .25 > .86;                                // Kiesweg: Pfützen in den Senken
+      else if (a === 3) pf = nz + fein * .2 > .9;                              // Pflaster: ein paar Pfützen
+      else if (a === 4) pf = (gy * 2.5) % 1 < .4 && nz > .5;                   // Acker: Wasser in den Furchen
+      else if (a === 8) pf = nz + fein * .2 > 1.06;                            // Wiese: selten
+      if (pf) {
+        // Pfütze spiegelt den grauen Himmel, mit einem hellen Rand oben
+        const rand = A[i - w] !== undefined && (() => { const [ux, uy] = toGrid(x + B.x + .5, py - 1 + B.y + .5); return n1(ux * 1.6, uy * 1.6) + n2(ux * 5, uy * 5) * (a === 4 ? 0 : .25) <= (a === 2 ? .86 : a === 3 ? .9 : a === 4 ? .5 : 1.06); })();
+        const hell = rand ? 1 : (bayer(x, py) > .82 ? .6 : 0);
+        d[k] = 84 + hell * 70 + fein * 12; d[k + 1] = 98 + hell * 70 + fein * 12; d[k + 2] = 120 + hell * 62 + fein * 10;
+        if ((x + py) % 7 === 0) pfuetzen.push(x, py);
+        continue;
+      }
+      if (a === 3 && r < 100) { d[k] = 62; d[k + 1] = 66; d[k + 2] = 78; continue; } // Fugen voll Wasser
+      // nass: dunkler und ein wenig kühler, Gras satter
+      const f = a === 6 ? .8 : a === 8 || a === 7 ? .8 : .7;
+      d[k] = r * f * .95; d[k + 1] = g * f * (a >= 6 ? 1.02 : .97); d[k + 2] = Math.min(255, b * f * 1.08 + 6);
+    }
+    cv.g.putImageData(out, 0, 0, 0, zeile, w, ende - zeile);
+    zeile = ende;
+    if (zeile >= h) { nass.fertig = true; }
+    return nass.fertig;
+  };
+  B.nass = nass;
+  return nass;
 }

@@ -4,10 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lindmoorer Forst 2042</title>
-<meta name="claude:search" content="Ein animiertes isometrisches Pixel-Wimmelbild: ein Holzfäller lebt im Jahr 2042 mit einer Moos-Drohne, einem Fuchs und Rehen in einer Waldhütte. Ein zehnminütiger Tagesloop mit Tag und Nacht, anklickbaren Figuren und Gegenständen mit Hintergrundgeschichten, Verfolgen-Modus und einem Admin-Werkzeug zum Spulen durch die Zeit.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<meta name="claude:search" content="Ein animiertes isometrisches Pixel-Wimmelbild: ein Holzfäller lebt im Jahr 2042 mit einer Moos-Drohne, einem Rückeroboter, Fuchs, Rehen, Wildschweinen und Biber in einem großen Wald. Ein zehnminütiger Tagesloop mit Tag und Nacht, einsehbarer Hütte, anklickbaren Figuren und Gegenständen mit Hintergrundgeschichten, Verfolgen-Modus mit Ton und einem Admin-Werkzeug zum Spulen durch die Zeit.">
 <link rel="stylesheet" href="css/stil.css">
 </head>
 <body>
@@ -16,7 +13,7 @@
 <header class="kopf">
   <div class="titel">
     <h1>Lindmoorer Forst</h1>
-    <p id="untertitel">Ein Tag im Leben von Jorin Holt, Holzfäller · 2042</p>
+    <p id="untertitel">Ein Tag im Forst und im Dorf Lindmoor · 2042</p>
   </div>
   <div class="uhr" id="uhr" title="Uhrzeit in der Welt · Position im Loop">
     <span id="uhrzeit">05:30</span>
@@ -25,10 +22,15 @@
 </header>
 
 <nav class="knoepfe">
+  <button id="btn-ton" title="Ton an/aus: Beim Verfolgen hörst du, was die Figur hört" aria-pressed="false">Ton aus</button>
+  <button id="btn-dach" title="Dach abnehmen und in die Hütte sehen" aria-pressed="false">Dach</button>
   <button id="btn-figuren" title="Alle Figuren">Figuren</button>
   <button id="btn-katalog" title="Item- und Figuren-Katalog">Katalog</button>
+  <button id="btn-suchen" title="Suchspiel: Wo ist …?" aria-expanded="false" aria-controls="suchen">Suchen</button>
+  <button id="btn-ui" title="Oberfläche ausblenden, nur das Bild zeigen (Taste H)">Nur Bild</button>
   <button id="btn-admin" title="Zeitsteuerung und Werkzeuge (Taste A)">Admin</button>
 </nav>
+<button id="btn-ui-an" title="Oberfläche wieder einblenden (Taste H)" aria-label="Oberfläche einblenden" hidden>☰</button>
 
 <aside id="info" class="fenster" hidden>
   <button class="zu" data-zu="info" aria-label="Schließen">×</button>
@@ -40,6 +42,17 @@
   <h2>Wer lebt hier?</h2>
   <div id="figuren-inhalt"></div>
 </aside>
+
+<aside id="suchen" class="fenster suchen" hidden aria-labelledby="suchen-titel">
+  <button class="zu" data-zu="suchen" aria-label="Suchspiel schließen">×</button>
+  <h2 id="suchen-titel">Wo ist …?</h2>
+  <p class="such-stand" id="such-stand" aria-live="polite"></p>
+  <div class="such-balken" aria-hidden="true"><i id="such-balken"></i></div>
+  <ol class="such-liste" id="such-liste"></ol>
+  <div class="aktionen"><button class="aktion" id="such-neu">Neu beginnen</button></div>
+</aside>
+<button id="such-abzeichen" class="such-abzeichen" hidden title="Suchspiel öffnen"></button>
+<div id="such-toast" class="such-toast" role="status" aria-live="polite" hidden></div>
 
 <section id="admin" class="admin" hidden>
   <div class="zeile steuerung">
@@ -53,6 +66,7 @@
       </select>
     </label>
     <form id="springe" class="springe"><input id="springe-zeit" placeholder="m:ss" aria-label="Zu Zeitpunkt springen" inputmode="numeric"><button>Los</button></form>
+    <span class="tagwahl"><button id="tag-zurueck" class="klein" title="Einen Tag zurück">◀</button><span id="tag-nr">Tag 1</span><button id="tag-vor" class="klein" title="Einen Tag weiter">▶</button></span>
     <span id="kachel" class="kachel">Kachel –</span>
   </div>
   <div class="zeitleiste" id="zeitleiste">
