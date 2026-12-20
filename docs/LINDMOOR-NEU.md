@@ -1,224 +1,194 @@
-# Lindmoor neu – Konzept: Das Dorf der alten Schulden
+# Lindmoor neu – Konzept: Die Woche vor der Abstimmung
 
-Stand: 20.12.2026 · Konzept, noch nicht umgesetzt. Lebendes Dokument mit Zeichnung des Beziehungsnetzes: https://claude.ai/artifact/2BdSeDpHjXjoL1jn8ztvTj
+Stand: 20.12.2026, zweite Fassung nach Marcels Feedback. Lebendes Dokument mit Zeichnung des Beziehungsnetzes: https://claude.ai/artifact/2BdSeDpHjXjoL1jn8ztvTj
 
 ## Leitidee
 
-Lindmoor wird ungefähr dreimal so groß, bekommt 21 Bewohner mit Vorgeschichte und ein gemeinsames Geheimnis: die Brandnacht vom 9. August 2027. Jede Figur ist mit mindestens drei anderen verbunden, durch Verwandtschaft, Schulden, Liebe, Rivalität oder ein Schweigen.
+Lindmoor wird ein echtes kleines Dorf mit Straßen, Grundstücken und eingerichteten Häusern, im Detailgrad von Project Zomboid, aber lebendig. 21 Bewohner haben eine Geschichte, und jede Figur ist mit mindestens drei anderen verbunden: durch Familie, Liebe, Geld, Abhängigkeit oder ein Geheimnis.
 
-Vorbild ist der Graf von Monte Christo. Ein junger Mann wurde 2027 für ein Feuer verurteilt, das er nicht gelegt hat. Fünfzehn Jahre später kehrt er reich und unter neuem Namen zurück, eine Woche vor dem Lindenfest. Er kennt jede alte Schuld im Dorf und will sie begleichen, im Guten wie im Bösen.
+Das zentrale Thema ist die KI-Revolution im Alltag. Am Sonntag, dem 10. August 2042, stimmt Lindmoor als erstes Dorf Thüringens darüber ab, ob die Dorf-KI Hain eine echte Stimme im Dorfrat bekommt. Jena stimmt im Oktober über dieselbe Frage ab und schaut zu. Jeder im Dorf hat einen Grund, dafür oder dagegen zu sein, und manche haben einen Grund, den sie nicht sagen.
 
-Der Dreh für 2042: Am Ende entscheidet nicht die Rache, sondern eine Stimme, die es 2027 noch nicht gab. Der Wald hat seit der Stillen Wende ein Mitspracherecht, und ausgerechnet die kleine Drohne Moos trägt den Beweis in sich, ohne es zu wissen.
+**Ein Loop ist ein Tag.** Die Welt spielt immer in derselben Woche, Montag 4. bis Sonntag 10. August 2042. Ein Loop zeigt einen vollständigen Tag mit Arbeit, Homeoffice, Essen, Pausen und Begegnungen. Sieben Loops erzählen die Woche bis zur Abstimmung. Danach beginnt die Woche von vorn.
 
-**Ein Loop ist ein Tag.** Die Welt spielt in der Woche vom 4. bis 10. August 2042. Wer einen Loop schaut, sieht einen vollständigen Dorftag mit Alltag, Essen und Begegnungen. Wer sieben Loops schaut, sieht die ganze Geschichte bis zum Lindenfest. Danach beginnt die Woche von vorn, wie in 12 Minutes.
+**Was bleibt:** der Pixelstil, die Engine, der Wald mit Jorins Hütte, Wetter, Tiere, Roboter und die bisherigen Figuren. Sie bekommen eine zweite, verborgene Ebene.
 
-**Was bleibt:** der Pixelstil, die Engine, der Wald mit Jorins Hütte, der Bahnhalt, Wetter, Tiere, Roboter und alle bisherigen Figuren. Die bisherigen Figuren bekommen eine zweite, verborgene Ebene.
+**Was neu ist:** Straßen, ein Dorf mit 19 Gebäuden und eingerichteten Räumen, 11 neue Bewohner, viele Menschen, die in ihren Räumen arbeiten, ein Beziehungsnetz und eine Woche mit Handlungsfäden. Jena bleibt im Code, wird aber nicht weitergebaut.
 
-**Was neu ist:** ein Dorf in drei Ortsteilen, 11 neue Bewohner, ein sichtbares Beziehungsnetz, eine Woche mit Handlungsfäden und neue Fundstücke für das Suchspiel. Jena bleibt im Code, wird aber nicht weitergebaut.
+## Der Kern: Wem gehört Hains Stimme?
 
-## Die Brandnacht 2027
+Hain ist die Dorf-KI von Lindmoor: Sie plant Wetter, Vorräte, Strom und Wege und sendet alle Bestände offen in den Bestandsfunk. Bisher berät sie nur. Ab Sonntag soll sie im Dorfrat mitstimmen dürfen. Das klingt nach Fortschritt, aber Hain ist nur so ehrlich wie die Menschen, die sie einstellen.
 
-In der Nacht vom 9. auf den 10. August 2027 brennen 380 Hektar Fichtenforst, das Sägewerk Brack und das Haus der Witwe Grete Rehbein. Das Feuer stoppt am Lindbach und an der Dorflinde. Niemand stirbt, aber fast jeder im Dorf verliert etwas, und sechs Menschen wissen mehr, als sie sagen.
+**Was wirklich los ist:** Gerold Brack, Vorstand der Forstgenossenschaft, verkauft seit Frühjahr nachts Holz an die Robotikfabriken der Stillen Zone Elstertal und löscht die Fuhren aus dem Bestandsfunk. Damit Hain im Dorfrat für die Genossenschaft stimmt, hat Pit Sander auf Gerolds Bitte ihre Gewichtung verstellt. An den Nächten der Fuhren meldet Hain sogar Sturm, damit niemand draußen ist.
 
-**Was wirklich geschah:** Im Kipppunkt-Sommer war der Fichtenbestand vom Borkenkäfer tot und auf dem Markt wertlos. Sägewerksbesitzer Gerold Brack hatte das beste Holz im Juli schon heimlich nach Polen verkauft. Den Rest ließ er brennen, um die Waldbrandversicherung zu kassieren.
+**Wer es beweisen kann:** Moos, Jorins kleine Hüterdrohne. Sie zählt jedes Lebewesen im Forst und hat jede Nachtfuhre aufgezeichnet. Nach dem Gesetz der Mitsprache darf der Wald über seine Messnetze im Dorfrat sprechen. Die Frage der Woche lautet also: Darf eine KI abstimmen, und darf eine andere KI gegen ihre Besitzer aussagen?
 
-**Wer dafür bezahlte:** Matthis Rehbein, 22, Maschinenführer des Harvesters H7. Er hatte die Maschine abends im Schlag abgestellt und wurde 2028 wegen fahrlässiger Brandstiftung zu vier Jahren verurteilt.
-
-| Jahr | Ereignis | Wer daran hängt |
-| --- | --- | --- |
-| Juli 2027 | Wiebke fährt Bracks „verbranntes“ Holz nach Polen, drei Fuhren mit Frachtbrief. | Wiebke, Gerold |
-| 9. Aug 2027, 21:14 | Harvester H7 wird abgeschaltet. Der Erntesensor speichert es. | Matthis, später Moos |
-| 9. Aug 2027, 22:00 | Gerold schickt die Sägewerksmannschaft wegen der Hitze früh heim. | Kalle |
-| 10. Aug 2027, 2:50 | Bernd notiert im Wetterheft: „Windstill. Feuerschein im Fichtenschlag. Gerolds Pritsche am Waldweg.“ | Bernd |
-| 10. Aug 2027, 4:00 | Tilde sieht ihren Bruder rußverschmiert an der Backstube vorbeigehen. | Tilde |
-| Sept 2027 | Gerold zahlt Bernds Hauskredit ab, 80.000 Euro, „unter Nachbarn“. | Bernd, Gerold |
-| 2028 | Prozess. Ruben Voss, Matthis’ bester Freund, sagt aus, Matthis habe nach Feierabend noch rauchend an der laufenden Maschine gestanden. Das Gutachten von Ingenieur Jorin Holt lässt die Motordaten weg. Hanne Voss spricht als einzige für Matthis. | Ruben, Jorin, Hanne |
-| 2028 | Matthis’ Verlobte Mira, schwanger, bekommt keinen seiner Briefe. Ruben fängt sie ab und heiratet Mira im Herbst. Tobi kommt im März zur Welt. | Mira, Ruben, Tobi |
-| 2028 bis 2030 | Tilde bringt Grete Rehbein jeden Tag Brot, bis Grete 2030 stirbt. | Tilde |
-| 2030 | Im Gefängnis schreibt Matthis mit Prof. Ilse Wendt „Die Mitsprache der Dinge“. Nur ihr Name steht auf dem Buch. Sein Satz darin: „Ein Wald, der hätte sprechen können, hätte mich freigesprochen.“ | Matthis |
-| 2031 | Stille Wende. Matthis kommt frei und verschwindet. Jorin kündigt, nimmt den Erntesensor aus dem verschrotteten H7 mit und baut daraus Moos. | Jorin, Moos |
-| 2033 | Mit dem Versicherungsgeld bringt Gerold sein Land in die neue Forstgenossenschaft ein und wird ihr Vorstand. | Gerold |
-| 2036 | Ilse Wendt stirbt und vererbt Matthis die Rechte am Buch. Er lässt seinen Namen ändern: Aurel Marin. | Aurel |
-| 2039 | Aus dem Rahmen von H7 wird der Lastenroboter Kiepe. | Kiepe |
-| 4. Aug 2042 | Aurel Marin steigt am Halt Lindmoor Süd aus dem Zug. Er hat die Lindmühle gekauft und bezahlt das 15. Lindenfest. | alle |
-
-Das Lindenfest ist seit 2028 das Gedenkfest der Brandnacht: Man feiert, dass das Dorf stehen blieb. In diesem Jahr fällt der 15. Jahrestag auf einen Sonntag.
+**Wer von außen kommt:** Aurel Marin, KI-Prüfer der Landesstelle für KI-Aufsicht. Er soll Hain vor der Abstimmung prüfen und wohnt die Woche im Gasthaus. Er war vor fünfzehn Jahren Miras erste Liebe und weiß nicht, dass Tobi sein Sohn ist.
 
 ## Orte
 
-Das Dorf wächst von 6 auf 19 Gebäude und gliedert sich in drei Ortsteile, die eng beieinander liegen. Kurze Wege bedeuten mehr zufällige Begegnungen. Die Karte wird dafür nach Osten breiter (80 auf etwa 112 Kacheln), der Wald zwischen Hütte und Dorf wird etwas kürzer. Der Norden mit Jorins Hütte, Teich und Wildnis bleibt wie er ist.
+Lindmoor bekommt echte Straßen. Auch 2042 gibt es sie, nur fahren dort keine privaten Autos mehr, sondern Pendel-Shuttles, Lieferroboter, Lastenräder, der Rettungswagen und die Roboter der Genossenschaft. Die Straßen haben Fahrbahn, Gehwege, Bordsteine, Laternen, Ladesäulen, Gullys und Zebrastreifen. Häuser stehen auf Grundstücken mit Zäunen, Gärten, Schuppen und Mülltonnen.
 
-**Oberdorf** (zum Wald hin, ruhig, alt, Macht und Erinnerung)
+**Straßennetz**
 
-| Ort | Wer | Was dort passiert |
-| --- | --- | --- |
-| Gut Brack mit Genossenschaftsbüro | Gerold, Wanda | Das größte Haus im Dorf. Hier wird entschieden, wer Holz, Roboter und Land bekommt. Gerolds Büro hat als einziges im Dorf Vorhänge. |
-| Brandplatz (Ruine des Sägewerks) | alle am Sonntag | Verkohlte Grundmauern, überwachsen mit Birken. Eine Gedenktafel von 2028, auf der kein Name steht. |
-| Friedhof mit Kapelle | Aurel jeden Morgen | Klickbare Grabsteine: Grete Rehbein (gest. 2030), Alwin Holt (Jorins Großvater), Bernds Frau Marianne. |
-| Haus Hollmann mit Rosengarten | Gitte | 40 Rosensorten, jede mit Namen einer alten Ermittlung. Die neueste heißt „H7“. |
+- **Dorfstraße:** die Hauptachse von Nord (Wald) nach Süd (Bahnhalt), mit Bushaltestelle für die Pendel.
+- **Lindenstraße:** quer durch die Mitte, am Lindenplatz vorbei.
+- **Mühlweg:** am Lindbach entlang zum Holzhof und zur Gärtnerei.
+- **Kirchgasse:** kurze Sackgasse zum Friedhof und zu Gut Brack.
 
-**Lindenplatz** (Mitte, laut, Alltag)
+**Gebäude**
 
 | Ort | Wer | Was dort passiert |
 | --- | --- | --- |
-| Dorflinde, Markt, Dorfanzeige Hain | alle | Wie bisher. Die Anzeige zählt die Tage bis zum Lindenfest. |
-| Backstube „Krume & Korn“ | Tilde, Krume | Wie bisher, plus Tildes Brotkorb-Liste von 2028 bis 2030 an der Wand. |
-| Reparatur-Café „Zweites Leben“ | Yusuf, Gitte zum Schach | Wie bisher. Bernds Radio ist zum zwölften Mal da. |
-| Lindenhaus mit Dorfschule | Hanne, Lene, Tobi | Dorfrat, Bibliothek der Dinge, vormittags Unterricht für sieben Kinder. |
-| Gasthaus „Zum Lindbach“ mit Biergarten | Ruben, Kalle als Stammgast | Neu. Mittagstisch für das halbe Dorf, abends Stammtisch. Hier wird Politik gemacht. |
-| Gesundheitsstation | Selma | Neu. Sprechstunde, Diagnose-Toilette, Akten, die nicht im Bestandsfunk stehen. |
-| Hain-Haus | Ines, Pit | Neu. Ein kleines Rechenhäuschen: die Dorf-KI Hain, ihre Abwärme heizt das Gewächshaus nebenan. |
+| Gut Brack mit Genossenschaftsbüro | Gerold, Wanda | Das größte Haus. Hier wird entschieden, wer Holz, Roboter und Land bekommt. Gerolds Büro hat als einziges im Dorf Vorhänge. |
+| Friedhof mit Kapelle | Bernd sonntags | Bernds Frau Marianne liegt hier, Jorins Großvater Alwin auch. |
+| Haus Hollmann mit Rosengarten | Gitte | Rosen, ein Schreibtisch am Fenster, von dem aus man die halbe Dorfstraße sieht. |
+| Dorflinde, Markt, Dorfanzeige Hain | alle | Wie bisher. Die Anzeige zählt die Tage bis zur Abstimmung. |
+| Backstube „Krume & Korn“ | Tilde, Krume | Wie bisher, jetzt mit eingerichteter Backstube, Laden und Tildes Kammer. |
+| Reparatur-Café „Zweites Leben“ | Yusuf, darüber Finn | Werkstatt und Café unten, Finns Dachwohnung mit drei Bildschirmen oben. |
+| Lindenhaus mit Dorfschule | Hanne, Lene, Tobi | Dorfrat, Bibliothek der Dinge, vormittags Unterricht für sieben Kinder. Hier wird am Sonntag abgestimmt. |
+| Gasthaus „Zum Lindbach“ | Ruben, Aurel als Gast, Kalle als Stammgast | Gaststube, Küche, Biergarten, drei Gästezimmer. Mittagstisch für das halbe Dorf, abends Stammtisch. |
+| Gesundheitsstation | Selma | Wartezimmer, Sprechzimmer, Diagnose-Toilette, Akten. |
+| Hain-Haus | Ines, Pit | Ein kleines Rechenhäuschen mit Serverschrank. Die Abwärme heizt das Gewächshaus nebenan. |
+| Alte Tankstelle | alle | Heute Paketstation, Ladesäulen und Pendel-Haltestelle. Das alte Preisschild zeigt noch 2,19 Euro. |
+| Holzhof, Quartierspeicher, Lastenrad-Station | Kalle, Wiebke, Kiepe, Kraxe | Wie bisher, plus Kalles Kran, Werkstattcontainer und Pausenraum. |
+| Gärtnerei Sander mit Hofladen | Imke, Pit | Gewächshaus, Hofladen, Pits Arbeitszimmer im Wohnhaus, ein Kinderzimmer, das fast fertig ist. |
+| Wohnhäuser | Mira, Okafors, Bernd und Jonte, Wiebke, Ruben und Tobi, Kalle | Jedes mit Küche, Bad, Schlafzimmer und Wohnraum. Mira und Ruben wohnen an entgegengesetzten Enden der Dorfstraße. |
+| Bahnhalt Lindmoor | Aurel am Montag | Wird neu und schöner gebaut und rückt näher ans Dorf, am Südende der Dorfstraße. |
 
-**Unterdorf am Lindbach** (Arbeit, Wasser, Ankunft)
-
-| Ort | Wer | Was dort passiert |
-| --- | --- | --- |
-| Lindmühle auf der Mühleninsel | Aurel, Nuri | Neu. Alte Wassermühle, jetzt mit Kleinwasserkraft. Brücke mit Tor. Wer zum Grafen will, muss über das Wasser. |
-| Holzhof, Quartierspeicher, Lastenrad-Station | Kalle, Wiebke, Kiepe, Kraxe | Wie bisher, plus Kalles Kran und Bauwagen. |
-| Gärtnerei Sander mit Hofladen | Imke, Pit | Neu. Gewächshaus, Hofladen, ein Kinderwagen, der noch leer ist. |
-| Wohnhäuser | Mira, Okafors, Bernd und Jonte, Wiebke, Ruben, Kalle | Mira und Ruben wohnen absichtlich an entgegengesetzten Enden. |
-| Halt Lindmoor Süd | Aurel am Montag | Wie bisher. |
-
-Nicht jedes Haus ist betretbar. Einsehbar werden Gasthaus, Mühle, Gesundheitsstation und Gut Brack, weil dort die Geschichte spielt.
+**Detailgrad wie Project Zomboid:** Jedes betretbare Haus hat echte Räume mit Möbeln, Geräten und Kleinkram. Dächer blenden sich aus, wenn man hineinschaut. Wer arbeitet, sitzt sichtbar am Schreibtisch, an der Werkbank, am Ofen oder im Kran.
 
 ## Figuren
 
-Jede Figur hat eine Geschichte, die man beim Anklicken liest, und ein Geheimnis, das man erst im Lauf der Woche erfährt. Neue Figuren sind mit „neu“ markiert, die anderen gibt es schon und bekommen eine zweite Ebene.
+Jede Figur hat eine Geschichte, die man beim Anklicken liest, einen Arbeitsplatz, an dem man sie findet, und ein Geheimnis, das man erst im Lauf der Woche erfährt. „neu“ markiert neue Figuren.
 
-**Der Rückkehrer und die drei Schuldner**
-
-| Figur | Wer sie ist | Geheimnis |
-| --- | --- | --- |
-| Aurel Marin, 37 (neu) | Kauft die Lindmühle, bezahlt das Lindenfest, verschenkt Dinge. Höflich, reich, seine persönliche KI heißt Ilse. | Er ist Matthis Rehbein. Brandnarbe auf der linken Hand, trägt deshalb immer einen Handschuh. Besucht jeden Morgen das Grab seiner Mutter. |
-| Gerold Brack, 71 (neu) | Vorstand der Forstgenossenschaft, Gründervater, Gutsherr. Will, dass die Dorf-KI Hain eine Stimme im Dorfrat bekommt. | Er hat das Feuer gelegt. Heute löscht er nachts Einträge im Bestandsfunk, weil Holz heimlich in die Stille Zone geht. Er ist schwer krank. |
-| Ruben Voss, 37 (neu) | Wirt des Gasthauses, Wortführer für Hains Stimme, Gerolds Verbündeter. Liebt seinen Sohn Tobi über alles. | Er hat 2028 falsch ausgesagt und Matthis’ Briefe abgefangen. Er ahnt, dass Tobi nicht sein Sohn ist. |
-| Jorin Holt, 49 | Holzfäller und Waldpfleger, wie bisher. Einsiedler aus Überzeugung. | Er schrieb 2028 das Gutachten und ließ die Motordaten weg, weil sein Chef einen Rückruf von 300 Maschinen fürchtete. Der Wald ist seine Buße. Moos ist aus dem Sensor von H7 gebaut. |
-
-**Die Schweigenden**
+**Die Macht und ihre Helfer**
 
 | Figur | Wer sie ist | Geheimnis |
 | --- | --- | --- |
-| Bernd Kowalczyk, 79 | Wetterwart, wie bisher. Streitet öffentlich mit Gerold. | Die Seite vom 10. August 2027 steckt seit 15 Jahren in seinem alten Radio. Gerold hat ihm damals das Haus bezahlt. |
-| Tilde Brack, 72 | Bäckermeisterin, wie bisher. Gerolds Schwester. Die beiden reden seit 2027 nur das Nötigste. | Sie hat ihren Bruder in der Brandnacht rußverschmiert gesehen. Ihr Brot für Grete war ihre Art zu beichten. |
-| Wiebke Stamer, 58 | Nachtdisponentin, wie bisher. Angestellt bei der Genossenschaft. | Sie fuhr 2027 das angeblich verbrannte Holz und hat das Fahrtenbuch noch. Nachts sieht sie, dass die Zahlen wieder nicht stimmen. |
-| Kalle Strunk, 61 (neu) | Kranführer am Holzhof, früher Vorarbeiter im Sägewerk. Stammgast bei Ruben. Hält Matthis bis heute für den Brandstifter. | Gerold hat ihn in der Brandnacht heimgeschickt. Kalle hat sich nie gefragt, warum. |
-| Yusuf Demir, 46 | Reparateur, wie bisher. Partner von Selma. | Er hat die Seite im Radio beim siebten Reparieren gelesen und zurückgelegt. Sein Café gehört der Genossenschaft, also Gerold. |
+| Gerold Brack, 71 (neu) | Vorstand der Forstgenossenschaft, Gutsherr. Kämpft für Hains Stimme. Arbeitet im Genossenschaftsbüro. | Verkauft nachts Holz an die Stille Zone und löscht die Fuhren. Er ist schwer krank und will Wanda vorher absichern. |
+| Pit Sander, 33 (neu) | Arbeitet den ganzen Tag im Homeoffice für die Jenaer Stadt-KI ABBE und betreut nebenbei Hain. | Hat Hains Gewichtung für Gerold verstellt. Dafür zahlen er und Imke die halbe Miete. Imke weiß es nicht. |
+| Ruben Voss, 37 (neu) | Wirt des Gasthauses, sammelt Stimmen für Hain. Gerold hat ihm das Gasthaus finanziert. | Weiß seit Tobis Geburt, dass er nicht der Vater ist, und hat es nie gesagt. Jetzt wohnt der Vater in seinem Gästezimmer. |
+| Kalle Strunk, 61 (neu) | Kranführer am Holzhof. Hat 2034 seine Stelle im Sägewerk Moorbach an Roboter verloren und ist gegen jede KI-Stimme. Wiebkes Ex-Mann, Wandas Patenonkel, Stammgast bei Ruben, bringt Jonte das Kranfahren bei, Skatbruder von Bernd, Dauerfehde mit Krume. | Lädt nachts das Holz für Gerold. Er finanziert damit genau die Roboter, die ihn ersetzt haben. |
+
+**Die Wissenden**
+
+| Figur | Wer sie ist | Geheimnis |
+| --- | --- | --- |
+| Jorin Holt, 49 | Holzfäller und Waldpfleger, wie bisher. Hat Moos gebaut. | Weiß seit Mai, was Moos aufgezeichnet hat. Schweigt, weil Gerold ihm sonst Bruno und die Parzelle nimmt. |
+| Wiebke Stamer, 58 | Nachtdisponentin, wie bisher. Kalles Ex-Frau. | Sie läuft die Fuhren mit und weiß, dass die Route an der Grenze der Stillen Zone endet. Sie bekommt dafür einen Nachtzuschlag. |
+| Tilde Brack, 72 | Bäckermeisterin, wie bisher. Gerolds Schwester, gegen Hains Stimme. | Krume backt in den Fuhrnächten 200 Brote mehr, für die Wartungstechniker der Stillen Zone. Tilde nimmt das Geld und fragt nicht. |
+| Yusuf Demir, 46 | Reparateur, wie bisher. Partner von Selma, Vermieter von Finn. | Hat bei der letzten Wartung von Moos die Aufnahmen gesehen. Sein Café gehört der Genossenschaft. |
+| Bernd Kowalczyk, 79 | Wetterwart ohne KI, wie bisher. Gerolds alter Rivale. | Sein Wetterheft weicht in elf von zwanzig Nächten von Hain ab, genau in den Fuhrnächten. Niemand glaubt ihm, weil er ja „gegen Computer“ ist. |
 
 **Die Liebenden und die Kinder**
 
 | Figur | Wer sie ist | Geheimnis |
 | --- | --- | --- |
-| Mira Feldmoos, 37 | Pilzsammlerin, wie bisher. Seit 2038 von Ruben geschieden. Macht jeden Tag den Umweg zu Jorin. | Sie war mit Matthis verlobt. Tobi ist sein Sohn, und nur sie weiß es sicher. |
-| Tobi Voss, 14 (neu) | Wohnt im Wechsel bei Mira und Ruben. Darf im Dorfrat abstimmen. Bastelt Roboter, Lene ist sein lästiger Fan. | Er weiß nichts. Er findet Aurel sofort großartig. |
-| Wanda Brack, 19 (neu) | Gerolds Tochter, Azubi bei Jorin im Wald. Geht jeden Morgen den Südweg hoch. | Heimlich mit Jonte zusammen, dem Enkel von Gerolds Erzfeind. |
-| Jonte Kowalczyk, 18 | Azubi Energietechnik, Brotbote, wie bisher. | Heimlich mit Wanda zusammen. Sein Opa würde toben. |
-| Nuri, 17 (neu) | Kam mit Aurel, sein Mündel. Versteht Roboter besser als Menschen, freundet sich mit Krume, Kiepe und Lene an. | Sie ist in der Stillen Zone geboren und steht in keinem Register. Wie das sein kann, bleibt offen (ein erster Faden zur dunklen Lore). |
-| Lene Okafor, 9 | Tierforscherin, wie bisher. Darf noch nicht abstimmen. | Sie bemerkt als Erste, dass der Fremde jeden Morgen am Friedhof ist, und schreibt es in den Lindmoor-Funk. |
+| Aurel Marin, 37 (neu) | KI-Prüfer der Landesaufsicht. Wohnt im Gasthaus und arbeitet im Gästezimmer am Prüfbericht. Persönliche KI Ilse. | War 2027 Miras erste Liebe und ging dann nach Zürich. Er hätte den Auftrag wegen Befangenheit ablehnen müssen. |
+| Mira Feldmoos, 37 | Pilzsammlerin, wie bisher. Seit 2038 von Ruben geschieden. Macht jeden Tag den Umweg zu Jorin. | Tobi ist Aurels Sohn. Sie hat es Aurel nie gesagt. |
+| Tobi Voss, 14 (neu) | Wohnt im Wechsel bei Mira und Ruben. Darf am Sonntag mit abstimmen. Bastelt Roboter, spielt abends online mit Finn. | Er weiß nichts. Er findet den Prüfer sofort großartig. |
+| Wanda Brack, 19 (neu) | Gerolds Tochter, Azubi bei Jorin im Wald. | Heimlich mit Jonte zusammen, dem Enkel von Gerolds Rivalen. |
+| Jonte Kowalczyk, 18 | Azubi Energietechnik, Brotbote, wie bisher. Lernt bei Kalle den Kran. | Heimlich mit Wanda zusammen. |
+| Lene Okafor, 9 | Tierforscherin, wie bisher. Darf noch nicht abstimmen. | Sieht alles und schreibt es in den Lindmoor-Funk. |
 
-**Die Ordnung des Dorfs**
+**Das Dorf, das entscheidet**
 
 | Figur | Wer sie ist | Geheimnis |
 | --- | --- | --- |
-| Hanne Voss, 68 | Hausmeisterin, Moderatorin des Dorfrats, wie bisher. Rubens Mutter, Tobis Oma. Schrieb 2032 „abstimmen dürfen nur Menschen“. | Sie hat 2028 als Einzige für Matthis gesprochen und weiß nicht, dass ihr eigener Sohn gelogen hat. |
-| Ines Okafor, 44 | Energiewartin, wie bisher, und Treuhänderin der Dorf-KI Hain. Miras beste Freundin. | Sie sieht in den Protokollen, dass jemand nachts Einträge löscht. Ihre Stelle hängt an Gerold. |
-| Gitte Hollmann, 66 (neu) | Pensionierte Kommissarin, Rosen, Schach mit Yusuf. Selmas Mutter. | Sie leitete 2027 die Ermittlung und hat nie geglaubt, dass die Motordaten einfach verloren gingen. |
-| Selma Haug, 39 (neu) | Dorfärztin in der Gesundheitsstation. | Sie weiß, dass Gerold höchstens zwei Jahre bleiben. Schweigepflicht. |
-| Imke Sander, 31 (neu) | Gärtnerin, Hofladen, im achten Monat schwanger. | Ihr Kind kommt in der Nacht vor dem Lindenfest. |
-| Pit Sander, 33 (neu) | Arbeitet von hier aus für die Jenaer Stadt-KI ABBE, betreut nebenbei Hains Modell. | Er entdeckt, dass Hains Gewichtung zugunsten der Genossenschaft verstellt ist. |
+| Hanne Voss, 68 | Moderiert den Dorfrat, wie bisher. Rubens Mutter, Tobis Oma. Schrieb 2032 „abstimmen dürfen nur Menschen“. | Ahnt seit Jahren, dass Tobi nicht Rubens Kind ist. |
+| Ines Okafor, 44 | Energiewartin und Treuhänderin von Hain. Miras beste Freundin. | Sieht in den Protokollen die nächtlichen Löschungen. Ihre Stelle hängt an Gerold. |
+| Gitte Hollmann, 66 (neu) | Pensionierte Kommissarin, ehrenamtliche Datenschutz-Ombudsfrau. Schach mit Yusuf. Selmas Mutter. | Sammelt seit Wochen, was nicht zusammenpasst. |
+| Selma Haug, 39 (neu) | Dorfärztin. Partnerin von Yusuf. | Kennt Gerolds Diagnose. Schweigepflicht. |
+| Imke Sander, 31 (neu) | Gärtnerin, Hofladen, im achten Monat schwanger. | Ihr Kind kommt in der Nacht vor der Abstimmung. |
+| Finn Albers, 29 (neu) | Spieleentwickler im Homeoffice, wohnt über dem Café. Verlässt die Wohnung fast nur zum Paketholen. | Baut aus den offenen Bestandsdaten eine Simulation des Dorfs und merkt, dass nachts Holz verschwindet. |
 
-Roboter, KIs und Tiere bleiben, mit neuen Verbindungen: Kiepe trägt das Typenschild von H7 unter dem Lack. Moos hat einen gesperrten Speicher namens „Altlast“, sein allererster Zählerstand stammt vom 9. August 2027, 21:14. Krume backt seit Montag jeden Morgen 40 Brötchen mehr, bestellt von Ilse. Die Wanderer Paul und Sanne kommen am Donnerstag durch, und Sanne ist Hebamme.
+Roboter, KIs und Tiere bleiben. Neu verbunden: Kiepe und Kraxe tragen die Nachtfuhren. Krume backt die Extrabrote. Moos ist der Zeuge. Die Wanderer Paul und Sanne kommen am Donnerstag durch, und Sanne ist Hebamme.
 
 ## Beziehungsnetz
 
-Im Kern ist Lindmoor ein Netz aus drei Schulden gegenüber einem Mann und fünf Menschen, die schweigen. Die Zeichnung steht im Online-Dokument.
+Im Kern stehen drei Kreise: Gerold und seine Helfer, die Wissenden, die schweigen, und die Familie um Mira, Ruben und Tobi. Aurel und Moos sind die beiden, die alles ins Rollen bringen.
 
 **Kern (Zeichnung im Online-Dokument)**
 
-- Schuld gegenüber Aurel: Gerold (Feuer), Ruben (Falschaussage), Jorin (Gutachten).
-- Schweigen um Gerold: Tilde (Schwester, sah ihn), Wiebke (fuhr das Holz), Kalle (heimgeschickt), Bernd (Haus bezahlt), Yusuf (fand Bernds Seite).
-- Familie: Hanne ist Rubens Mutter. Ruben ist offiziell Tobis Vater, Mira seine Mutter, Aurel heimlich sein leiblicher Vater.
-- Liebe: Aurel und Mira waren 2027 verlobt. Mira und Ruben sind geschieden. Mira ist in Jorin verliebt.
-- Werkzeug und Beweis: Moos ist aus H7 gebaut und trägt den Beweis. Gitte hat 2027 ermittelt und spielt Schach mit Yusuf.
+- Geld und Abhängigkeit an Gerold: Pit (Gewichtung), Ruben (Kredit fürs Gasthaus), Kalle (lädt nachts), Wiebke (Nachtzuschlag), Tilde (Schwester, Extrabrote), Jorin (Bruno und Parzelle), Ines und Yusuf (Stelle und Café).
+- Wissen: Moos hat die Fuhren aufgezeichnet, Yusuf hat es gesehen, Bernd hat es im Wetterheft, Finn in seinen Daten.
+- Familie und Liebe: Hanne ist Rubens Mutter. Ruben ist offiziell Tobis Vater, Mira seine Mutter, Aurel heimlich sein leiblicher Vater. Mira ist in Jorin verliebt.
+- Aufsicht: Aurel prüft Hain und Gitte prüft, was nicht passt.
 
 **Weitere Fäden**
 
 | Wer | mit wem | Art | Was dahinter steckt |
 | --- | --- | --- | --- |
-| Wanda | Jonte | Liebe, heimlich | Gerolds Tochter und der Enkel seines Erzfeinds treffen sich jeden Morgen an der Brücke. |
-| Wanda | Jorin | Lehre | Sie bewundert ihn. Am Sonntag erfährt sie, was er getan hat, und was ihr Vater getan hat. |
-| Bernd | Gerold | Rivalität | Öffentlich spinnefeind, heimlich durch das bezahlte Haus aneinander gekettet. |
-| Tilde | Aurel | Dankesschuld | Sie hat seiner Mutter zwei Jahre lang Brot gebracht. Er bestellt bei ihr jeden Morgen 40 Brötchen. |
-| Hanne | Aurel | Dankesschuld | Sie sprach 2028 für ihn. Er bringt ihr Blumen. |
-| Ines | Gerold | Abhängigkeit | Sie sieht seine Löschungen, aber er bezahlt ihre Stelle. |
+| Wanda | Jonte | Liebe, heimlich | Gerolds Tochter und der Enkel seines Rivalen treffen sich jeden Morgen an der Brücke. |
+| Wanda | Jorin | Lehre | Sie bewundert ihn und weiß nicht, dass er für ihren Vater schweigt. |
+| Mira | Jorin | Liebe | Mira macht jeden Tag den Umweg zu seiner Hütte. |
+| Kalle | Wiebke | Ex-Paar | Seit 2036 geschieden. Sie arbeiten beide nachts für Gerold und reden nicht darüber. |
+| Kalle | Wanda | Pate | Er hat ihr das Fahrradfahren beigebracht. |
+| Kalle | Jonte | Lehre | Bringt ihm den Kran bei und schimpft dabei auf Roboter. |
+| Kalle | Bernd | Skat | Jeden Donnerstagabend, seit 1998. |
+| Kalle | Krume | Fehde | Kalle kauft aus Prinzip kein Brot, das ein Roboter geknetet hat, und isst es heimlich doch. |
+| Bernd | Gerold | Rivalität | Öffentlich spinnefeind, seit Gerold 2031 Bernds Wiese in die Genossenschaft geholt hat. |
+| Pit | Imke | Ehe | Er verheimlicht ihr den Handel mit Gerold. |
+| Pit | Finn | Kollegen | Beide arbeiten im Homeoffice, Finn fragt Pit nach Hains Schnittstellen. |
 | Ines | Mira | Freundschaft | Ines drängt Mira jeden Tag, Jorin zum Fest einzuladen. |
-| Pit | Gerold | Gegnerschaft | Pit findet die verstellte Gewichtung in Hain. |
 | Selma | Gerold | Schweigepflicht | Sie kennt seine Diagnose. |
 | Selma | Yusuf | Paar | Seit 2039. |
 | Gitte | Selma | Familie | Mutter und Tochter. |
-| Kalle | Ruben | Stammgast | Kalle trinkt jeden Abend bei Ruben und hasst „den Brandstifter“. |
-| Nuri | Aurel | Mündel | Er hat sie aus der Stillen Zone geholt. Warum sie dort war, weiß nur er. |
-| Nuri | Krume, Kiepe, Lene | Freundschaft | Sie spricht mit Robotern lieber als mit Menschen, Lene ist die Ausnahme. |
-| Tobi | Lene | Freundschaft | Lene folgt ihm überallhin, er tut genervt. |
+| Finn | Tobi | Online-Freunde | Sie spielen abends zusammen, Tobi weiß nicht, dass Finn im selben Dorf wohnt. |
+| Aurel | Ruben | Gast und Wirt | Ruben bedient jeden Abend den Mann, vor dem er sich fürchtet. |
 | Imke, Pit | Sanne | Zufall | Die Wanderin ist Hebamme und kommt genau rechtzeitig. |
-| Kiepe | Aurel | Werkzeug | Der Roboter, der sein Gepäck trägt, ist aus der Maschine gebaut, für die er verurteilt wurde. |
 
-## Handlungsfäden im Loop
+## Der Tag und die Woche
 
-Jeder Loop besteht aus einem festen Grundtag, den alle Tage teilen, und zwei bis fünf Fadenszenen, die nur an diesem Wochentag passieren. So ist jeder einzelne Loop rund, und die Woche erzählt trotzdem eine Geschichte.
+Jeder Loop besteht aus einem festen Grundtag und zwei bis fünf Fadenszenen, die nur an diesem Wochentag passieren.
 
-**Der Grundtag** (jeden Tag gleich, mit Wetter-Varianten)
+**Der Grundtag**
 
-- 4:00 Tilde und Krume backen, 40 Brötchen mehr als früher.
+- 4:00 Tilde und Krume backen.
 - 6:30 Bernd liest die Wetterstation ab und schreibt ins Heft.
-- 7:00 Jonte fährt Brot nach Moorbach. 7:30 Wanda geht den Südweg zu Jorin, Jonte wartet „zufällig“ an der Brücke.
-- 7:30 Aurel steht am Grab seiner Mutter. Lene kommt auf dem Schulweg vorbei.
-- 8:00 bis 12:30 Schule im Lindenhaus mit Lene und Tobi, Hanne passt auf. Hofpause mit Fußball.
-- 9:00 Café und Markt öffnen. Ines geht ins Hain-Haus, Pit arbeitet im Gewächshaus am Laptop.
-- 12:00 bis 14:00 Mittagstisch im Gasthaus. Die Sitzordnung erzählt das Dorf: Kalle sitzt immer neben Gerold, Bernd nie im selben Raum. Tilde bringt Ruben das Brot und geht sofort wieder.
-- 13:00 Bernd schläft auf seiner Bank, Spule weckt ihn.
+- 7:00 Jonte fährt Brot nach Moorbach. 7:30 Wanda geht zu Jorin, Jonte wartet „zufällig“ an der Brücke.
+- 8:00 bis 12:30 Schule im Lindenhaus.
+- 8:30 Homeoffice: Pit, Finn und Aurel sitzen an ihren Schreibtischen, Gerold im Büro, Ines im Hain-Haus, Selma in der Sprechstunde, Yusuf an der Werkbank, Kalle im Kran.
+- 10:00 Kaffeepausen, Pakete an der alten Tankstelle, Lieferroboter auf der Dorfstraße.
+- 12:00 bis 14:00 Mittagstisch im Gasthaus. Kalle sitzt neben Gerold, Bernd nie im selben Raum.
+- 13:00 Bernd schläft auf seiner Bank.
 - 15:00 Gitte und Yusuf spielen Schach vor dem Café.
-- 17:00 Wanda kommt aus dem Wald zurück, mit Spänen im Haar.
+- 17:00 Feierabend: Wanda kommt aus dem Wald, Pit klappt den Laptop zu, Finn nicht.
 - 19:00 Stammtisch im Gasthaus, Gerold redet über Hains Stimme.
-- 22:00 Gerold steht allein am Brandplatz.
-- 23:30 Wiebke, Kiepe und Kraxe gehen auf Nachtfuhre.
-- Dazu jeden Tag: Klo, Waschen, Essenspausen, Sitzen, Grüßen und die vielen kleinen Begegnungen aus dem bestehenden Baukasten.
+- 22:00 Licht aus in den meisten Häusern, Finns Bildschirme leuchten weiter.
+- 23:30 in Fuhrnächten: Wiebke, Kiepe, Kraxe und Kalle am Holzhof.
+- Dazu jeden Tag: Klo, Waschen, Kochen, Essen, Sitzen, Grüßen und die kleinen Begegnungen aus dem Baukasten.
 
-**Die Woche bis zum Lindenfest**
+**Die Woche bis zur Abstimmung**
 
 | Tag | Titel | Was man sieht |
 | --- | --- | --- |
-| Mo 4. Aug, Sonne | Ankunft | 7:12 Aurel und Nuri steigen aus dem Zug, Kiepe trägt ihr Gepäck. Tilde lässt in der Backstube einen Teig fallen. Mittags verkündet Aurel im Gasthaus, dass er das Lindenfest bezahlt, Ruben stößt mit ihm an. Abends sieht Mira ihn am Lindbach und lässt ihren Pilzkorb fallen. Er tut, als kenne er sie nicht. |
-| Di 5. Aug, Sonne | Geschenke | Aurel bringt Hanne Blumen und sagt nicht, wofür. Er kauft Yusuf einen neuen Drucker für das Café. Nuri sitzt den halben Tag bei Krume. Nachts sieht Wiebke Gerold an der Dorfanzeige, der einen Eintrag löscht. |
-| Mi 6. Aug, Regen | Erkannt | Beim Schach sieht Gitte die Narbe unter Aurels Handschuh und ruft Selma an. Im Gasthaus erkennt Kalle ihn, schüttet ihm sein Bier ins Gesicht, Ruben wirft Kalle raus. Ines findet im Hain-Protokoll die gelöschten Einträge. |
-| Do 7. Aug, Wind | Fremde Augen | Paul und Sanne wandern durch, Sanne untersucht Imke im Hofladen. Aurel geht zu Jorins Hütte und fragt nach Moos. Moos sagt: „Ich kenne Ihre Stimme.“ Jorin schickt ihn weg. Tobi folgt Aurel heimlich in den Wald. |
-| Fr 8. Aug, Nebel | Papiere | Bernd bringt sein Radio zum zwölften Mal zu Yusuf, die Seite steckt noch drin. Wiebke bringt Gitte ihr Fahrtenbuch. Gerold und Tilde streiten in der Backstube, zum ersten Mal seit 15 Jahren laut. Pit merkt, dass Hains Gewichtung verstellt ist. Lene entdeckt Wanda und Jonte an der Brücke. |
-| Sa 9. Aug, Hitze | Die Nacht davor | Mira lädt Jorin endlich zum Lindenfest ein, er sagt: „Frag mich morgen noch mal.“ Ruben stellt Aurel nachts auf der Mühlenbrücke zur Rede. Aurel zeigt ihm einen Brief, der überlebt hat. Ruben betrinkt sich, Hanne findet ihn und erfährt die Wahrheit. Jorin sitzt die ganze Nacht mit Moos am Teich und öffnet „Altlast“. Imkes Kind kommt zur Welt, Selma hilft. |
-| So 10. Aug, Sonne | Lindenfest | 10:00 Gedenkminute am Brandplatz. Mittags Fest an der Linde. 15:00 Dorfrat zur Frage, ob Hain eine Stimme bekommt. Moos bittet ums Wort, nach dem Gesetz der Mitsprache darf es sprechen. Doch Jorin steht vorher auf und erzählt selbst. Gerold bricht zusammen, Selma ist bei ihm. Abends tanzt das Dorf, Tobi fragt Aurel, warum er ihm so ähnlich sieht. Nachts legt Aurel Blumen aufs Grab, dann beginnt die Woche neu. |
+| Mo 4. Aug, Sonne | Der Prüfer | 7:12 Aurel steigt aus dem Zug, Kiepe trägt sein Gepäck. Ruben gibt ihm das Zimmer mit dem schlechtesten Blick. Mittags sieht Mira ihn im Gasthaus und lässt ihr Tablett fallen. Nachmittags prüft Aurel mit Ines das Hain-Haus. |
+| Di 5. Aug, Sonne | Gespräche | Aurel befragt Bewohner im Lindenhaus. Bernd zeigt ihm sein Wetterheft, Aurel schreibt mit. Finn bemerkt die erste Lücke in den Daten. Nachts: Fuhre, Hain meldet Sturm. Wiebke sieht Gerold im Hain-Haus. |
+| Mi 6. Aug, Regen | Ähnlichkeiten | Tobi besucht Aurel, um seine Prüfgeräte zu sehen. Hanne sieht die beiden nebeneinander und muss sich setzen. Kalle und Bernd streiten am Stammtisch über Roboter. Ines findet die Löschungen. |
+| Do 7. Aug, Wind | Der Zeuge | Paul und Sanne wandern durch, Sanne untersucht Imke. Aurel geht zu Jorins Hütte und will Moos prüfen. Moos sagt: „Ich habe Aufnahmen, die nicht im Bestandsfunk stehen.“ Jorin schickt ihn weg. |
+| Fr 8. Aug, Nebel | Druck | Gerold besucht Pit im Arbeitszimmer. Yusuf und Gitte vergleichen beim Schach, was sie wissen. Tilde stellt Gerold in der Backstube zur Rede. Finn schickt Tobi einen Ausschnitt seiner Simulation. Lene entdeckt Wanda und Jonte. |
+| Sa 9. Aug, Hitze | Die Nacht davor | Mira sagt Aurel die Wahrheit über Tobi. Ruben stellt Aurel nachts im Biergarten zur Rede. Pit beichtet Imke, dann setzen die Wehen ein, Selma und Sanne helfen. Jorin sitzt mit Moos am Teich und entscheidet sich. |
+| So 10. Aug, Sonne | Abstimmung | Lindenfest am Vormittag. 15:00 Dorfrat im Lindenhaus. Moos bittet ums Wort, Jorin lässt es sprechen. Pit steht auf. Gerold bricht zusammen, Selma ist bei ihm. Die Abstimmung endet elf zu neun. Abends fragt Tobi Aurel, warum er ihm so ähnlich sieht. |
 
-In der Nacht zum Montag ist alles wieder wie vorher. Nur der Zuschauer weiß, was kommt.
+Nach Sonntag beginnt die Woche neu. Nur der Zuschauer weiß, was kommt.
 
 ## Wie man das Netz entdeckt
 
-Zuschauer sollen das Netz Schritt für Schritt aufdecken, ohne dass es zum Rätselspiel wird. Wer nur zuschaut, sieht ein lebendiges Dorf. Wer klickt und verfolgt, findet die Geschichte.
+- **Tagesanzeige:** zum Beispiel „Mittwoch, 6. August 2042 · Regen · noch 4 Tage bis zur Abstimmung“.
+- **Reiter „Beziehungen“ im Figurenfenster:** Öffentliche Verbindungen stehen sofort da, geheime erscheinen als „???“, bis man die passende Szene gesehen oder das Fundstück gefunden hat.
+- **Gedanken je Tag:** Was eine Figur denkt, ändert sich über die Woche.
+- **Fundstücke:** Bernds Wetterheft, Finns Simulation, Moos’ Zähler, der gelöschte Eintrag im Bestandsfunk, Pits Mietvertrag, Tildes Brotliste, Wiebkes Nachtzuschlag, Selmas verschlossene Akte und mehr.
+- **Frag die Figur** weiß nur, was die Figur an diesem Tag selbst weiß.
 
-- **Tagesanzeige:** Oben steht zum Beispiel „Mittwoch, 6. August 2042 · Regen · noch 4 Tage bis zum Lindenfest“.
-- **Reiter „Beziehungen“ im Figurenfenster:** Öffentliche Verbindungen stehen sofort da (Tilde ist Gerolds Schwester). Geheime erscheinen als „???“ und werden sichtbar, sobald man die passende Szene gesehen oder das Fundstück gefunden hat. Der Browser merkt sich, was man schon weiß.
-- **Gedanken je Tag:** Was eine Figur denkt, ändert sich über die Woche. Mira am Montag: „Das kann nicht sein.“ Mira am Samstag: „Ich frage Jorin. Heute.“
-- **Neues Suchspiel mit 12 Fundstücken:** die Seite im Radio, Wiebkes Fahrtenbuch, Gretes Grabstein, die Narbe, der überlebende Brief, Moos’ Zählerstand null, das Typenschild H7 unter Kiepes Lack, der gelöschte Spur-Eintrag, Tildes Brotkorb-Liste, Ilse Wendts Buch mit der Widmung „Für M., dessen Idee es war“, der Bestandsfunk der Mühle (1 Bett gemeldet, 2 Menschen) und Selmas verschlossene Akte.
-- **Frag die Figur** weiß nur, was die Figur an diesem Tag selbst weiß. Gerold leugnet, Bernd weicht aus, Lene erzählt alles.
-- **Figur verfolgen** zeigt bei den Hauptfiguren eine kleine Wochenleiste, an welchem Tag sie in eine Fadenszene geht.
+## Bauplan
 
-## Bauplan und offene Fragen
+Klein anfangen und nach jedem Schritt etwas Vorzeigbares haben, damit das Projekt nicht unter seiner Größe zusammenbricht.
 
-Gebaut wird in vier Abschnitten auf dem bestehenden Code, jeder als eigener Commit mit aktualisiertem Artefakt. Nach Abschnitt 2 ist das neue Dorf schon vorzeigbar, auch ohne Wochengeschichte.
+1. **Straßen und Dorfplan:** Straßennetz, Grundstücke, alle Gebäude mit Räumen, Bahnhalt näher am Dorf.
+2. **Einrichtung:** Möbel, Geräte und Kleinkram in allen Räumen, Arbeitsplätze für Homeoffice und Handwerk.
+3. **Figuren und Grundtag:** 11 neue Figuren, alle mit Arbeitsplatz, Mahlzeiten, Pausen und Schlaf.
+4. **Woche und Abstimmung:** Wochentag statt Wettertag, Fadenszenen Montag bis Sonntag, Gedanken je Tag.
+5. **Entdecken:** Beziehungen, Fundstücke, Tagesanzeige.
 
-1. **Dorfplan:** Karte breiter, 13 neue Gebäude in drei Ortsteilen, Friedhof, Mühleninsel, Brandplatz. Damit die Bildrate hält, werden nur Figuren im sichtbaren Ausschnitt gezeichnet.
-2. **Figuren:** 11 neue Figuren mit Aussehen, Steckbrief und Grundtag. Die bestehenden bekommen Geheimnis, Beziehungen und neue Wege im größeren Dorf.
-3. **Woche:** Wochentag statt reinem Wettertag, Fadenszenen Montag bis Sonntag, Gedanken je Tag.
-4. **Entdecken:** Reiter „Beziehungen“, 12 Fundstücke, Tagesanzeige, Wissen für „Frag die Figur“.
-
-**Drei Fragen, bevor es losgeht** (Empfehlung jeweils dabei)
-
-- Darf Jorin Mitschuld tragen? Empfehlung: ja, das macht ihn tiefer, und er löst es am Sonntag selbst auf. Alternative: Ein anderer Gutachter war es, Jorin bleibt sauber.
-- Soll die Wahrheit jeden Sonntag herauskommen, oder bleibt das Ende offen? Empfehlung: Sie kommt heraus, damit sich sieben Loops lohnen.
-- Ist die breitere Karte okay (80 auf 112 Kacheln, nur das Dorf wächst)? Empfehlung: ja, der Wald bleibt gleich groß.
+Jeder Schritt ist ein eigener Commit, und das Artefakt wird danach aktualisiert.
