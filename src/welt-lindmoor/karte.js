@@ -15,6 +15,7 @@ import { ITEMS } from '../catalog/items.js';
 import { boden as forstBoden, PLATZIERT as FORST_PLATZIERT, wald as forstWald, EFFEKTE as FORST_EFFEKTE } from '../world/karte.js';
 import { baueHaus } from '../world/haus.js';
 import { HAEUSER, imHaus, im } from './haeuser.js';
+import { EINRICHTUNG } from './einrichtung.js';
 
 export const GROESSE = [80, 180];
 const [W, H] = GROESSE;
@@ -110,7 +111,7 @@ setze('schild', [41, 112], { variante: 2, name: 'Fußgängerüberweg' }); setze(
 setze('schild', [35, 118], { variante: 2, name: 'Fußgängerüberweg' }); setze('schild', [32, 123], { variante: 2, name: 'Fußgängerüberweg' });
 setze('schild', [46, 88], { variante: 3, name: 'Tempo 30', beschreibung: 'Gilt seit 2031 im ganzen Dorf. Die Pendel fahren ohnehin nur 25, und die Lastenräder halten sich nie daran.' });
 setze('schild', [40, 93], { variante: 0, name: 'Straßenschild „Kirchgasse“', beschreibung: '„Kirchgasse – Sackgasse – Friedhof, Gut Brack“.' });
-setze('schild', [48, 98], { variante: 4, name: 'Straßenschild „Am Anger“', beschreibung: '„Am Anger“. Der Anger war die Dorfwiese, auf der die Gänse liefen. Heute stehen dort drei Häuser und die alte Tankstelle.' });
+setze('schild', [47, 98], { variante: 4, name: 'Straßenschild „Am Anger“', beschreibung: '„Am Anger“. Der Anger war die Dorfwiese, auf der die Gänse liefen. Heute stehen dort drei Häuser und die alte Tankstelle.' });
 setze('schild', [39, 117], { variante: 0, name: 'Straßenschild „Lindenstraße / Dorfstraße“', beschreibung: 'Die einzige Kreuzung in Lindmoor. Eine Ampel gab es nie. Es gab einmal eine Petition für eine Ampel, 2019, mit vier Unterschriften.' });
 setze('poller', [42, 85]); setze('poller', [45, 85]);
 setze('schild', [44, 84], { variante: 0, name: 'Wegweiser am Waldrand', beschreibung: '„Lindmoorer Forst · Hütte Holt 1,7 km · Pilzkreis · Wildbrücke“. Darunter: „Forstweg. Nur Forstroboter, Lastenräder und Füße.“' });
@@ -138,8 +139,8 @@ setze('muelltonnen', [30, 102], { name: 'Mülleimer am Platz' });
 
 // --- Kirchgasse: Gut Brack, Friedhof, Haus Hollmann
 setze('zaun', [3, 89], { r: 0, variante: 3 }); setze('zaun', [16, 89], { r: 0, variante: 3 });
-setze('lastenrad', [5, 89], { name: 'Lastenrad der Genossenschaft', beschreibung: 'Mit dem Logo der Forstgenossenschaft. Gerold fährt es nicht, Wanda jeden Tag.' });
-setze('muelltonnen', [13, 89], { r: 0 });
+setze('lastenrad', [8, 89], { name: 'Lastenrad der Genossenschaft', beschreibung: 'Mit dem Logo der Forstgenossenschaft. Gerold fährt es nicht, Wanda jeden Tag.' });
+setze('muelltonnen', [10, 89], { r: 0 });
 setze('obstbaum', [1, 91]); setze('obstbaum', [1, 88], { variante: 1 });
 setze('kleinwindrad', [3, 96]); setze('kleinwindrad', [2, 104]); setze('kleinwindrad', [4, 112]);
 // Friedhofsmauer und Gräber
@@ -191,7 +192,7 @@ for (let y = 86; y <= 97; y++) { setze('hecke', [57, y], { variante: 1 }); setze
 setze('pilzregal', [50, 94], { name: 'Miras Trockenregal', beschreibung: 'Hier trocknen Steinpilze, Maronen und ein Pilz, den Mira noch nicht bestimmen konnte. Sie nennt ihn „Hans“.' });
 setze('gemuesebeet', [53, 95], { variante: 1 }); setze('obstbaum', [55, 94], { variante: 1 });
 setze('kompost', [49, 96]); setze('muelltonnen', [53, 97], { r: 0 });
-setze('schubkarre', [59, 96]); setze('totholz', [63, 96], { name: 'Holzhaufen', beschreibung: 'Kalles Brennholz. Er hackt es selbst, mit der Hand. Ein Holzspalter steht daneben, unbenutzt.' }); setze('muelltonnen', [62, 97], { r: 0 });
+setze('schubkarre', [62, 95]); setze('totholz', [63, 96], { name: 'Holzhaufen', beschreibung: 'Kalles Brennholz. Er hackt es selbst, mit der Hand. Ein Holzspalter steht daneben, unbenutzt.' }); setze('muelltonnen', [62, 97], { r: 0 });
 setze('schuppen', [58, 95], { variante: 0, name: 'Kalles Schuppen', beschreibung: 'Darin: ein Moped von 1997, ohne Benzin, poliert.' });
 setze('waescheleine', [68, 95]); setze('blumen', [72, 95], { variante: 2 }); setze('muelltonnen', [70, 97], { r: 0 });
 setze('regentank', [74, 93]);
@@ -277,6 +278,7 @@ const HAUS_ITEMS = HAEUSER.flatMap(h => baueHaus(h, h.plan));
 export const PLATZIERT = [
   ...FORST_PLATZIERT.filter(p => p.pos[1] < DORF_Y - 1),
   ...HAUS_ITEMS,
+  ...EINRICHTUNG,
   ...P,
 ];
 

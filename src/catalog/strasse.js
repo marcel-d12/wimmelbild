@@ -281,13 +281,13 @@ export const STRASSEN_ITEMS = {
     ], o.r, 1, 1),
   },
   biertisch: {
-    name: 'Biertisch', kategorie: 'Biergarten', beschreibung: 'Tisch und zwei Bänke, Kiefer, grün gestrichen, seit 1994 jedes Frühjahr neu. Die Kerben in der Tischplatte sind Skatrunden. Kalle sagt, jede Kerbe ist ein Grand mit Vieren.',
+    name: 'Biertisch', kategorie: 'Biergarten', beschreibung: 'Tisch und zwei Bänke aus Kiefer, seit 1994 jedes Frühjahr neu geölt. Die Kerben in der Tischplatte sind Skatrunden. Kalle sagt, jede Kerbe ist ein Grand mit Vieren.',
     groesse: [2, 1], hoch: 24, rand: 6, blockiert: true, drehbar: true, schatten: [18, 6], versatz: .4,
     zeichne: (g, P, o) => baue(g, P, [
-      { box: [.1, .05, 0, 1.8, .18, 7], farbe: '#2f6e2c', oben: '#3f8f3e' },
-      { box: [.1, .77, 0, 1.8, .18, 7], farbe: '#2f6e2c', oben: '#3f8f3e' },
+      { box: [.1, .05, 6, 1.8, .18, 2], farbe: '#9a6a3a', oben: '#c8955a' }, { box: [.2, .1, 0, .06, .08, 6], farbe: '#3a3a4a' }, { box: [1.74, .1, 0, .06, .08, 6], farbe: '#3a3a4a' },
+      { box: [.1, .77, 6, 1.8, .18, 2], farbe: '#9a6a3a', oben: '#c8955a' }, { box: [.2, .82, 0, .06, .08, 6], farbe: '#3a3a4a' }, { box: [1.74, .82, 0, .06, .08, 6], farbe: '#3a3a4a' },
       { box: [.3, .45, 0, .08, .1, 12], farbe: '#3a3a4a' }, { box: [1.6, .45, 0, .08, .1, 12], farbe: '#3a3a4a' },
-      { box: [.05, .3, 12, 1.9, .4, 2], farbe: '#3f8f3e', oben: '#5aae66' },
+      { box: [.05, .3, 12, 1.9, .4, 2], farbe: '#a8743e', oben: '#d4a060' },
     ], o.r, 2, 1),
   },
   sonnenschirm: {

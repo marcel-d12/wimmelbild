@@ -144,7 +144,7 @@ export const HAEUSER = [
   {
     id: 'gasthaus', pos: [24, 125], groesse: [16, 12], farbe: '#f2e0a8', akzent: '#7a3a2a', licht: 'licht',
     name: 'Gasthaus „Zum Lindbach“',
-    beschreibung: 'Seit 1890 Gasthaus, seit 2037 von Ruben Voss geführt, finanziert mit einem Kredit von Gerold Brack. Vorn zur Lindenstraße die drei Gästezimmer, dahinter die Gaststube mit Stammtisch, links die Küche. Durch die Hintertür geht es in den Biergarten am Lindbach. Mittagstisch für das halbe Dorf, abends Stammtisch.',
+    beschreibung: 'Seit 1890 Gasthaus, seit 2037 von Ruben Voss geführt, finanziert mit einem Kredit von Gerold Brack. Vorn zur Lindenstraße die drei Gästezimmer, dahinter die Gaststube mit Tresen und Stammtisch, links die Küche. Durch die Hintertür geht es in den Biergarten am Lindbach. Mittagstisch für das halbe Dorf, abends Stammtisch.',
     dach: { deckung: 'ziegel', farbe: '#9a3a2a', giebel: '#f2e0a8', solar: [7, 15.4], schornstein: [2.2, 1.2], nester: [3, 9, 12.5], schild: '#7a3a2a', dachfenster: [2.5, 5.5] },
     lichtInnen: [[2, 2, 30], [6, 2, 30], [10, 2, 30], [13.5, 2, 30], [2.5, 7.5, 50], [10, 7.5, 80]],
     plan: [
@@ -153,15 +153,15 @@ export const HAEUSER = [
       'F...W...W...W..F',
       'W...W...W...W..W',
       'WWdWWWdWWWdWWdWW',
-      'W....W.........F',
-      'F....W.........W',
+      'W..............F',
+      'WWWWdW.........W',
       'W....d.........F',
       'W....W.........W',
       'F....W.........F',
       'W....W.........W',
       'WWFWWWWFWWTWWFWW',
     ],
-    raeume: { flur: [1, 1, 3, 3], zimmer1: [5, 1, 7, 3], zimmer2: [9, 1, 11, 3], zimmer3: [13, 1, 14, 3], kueche: [1, 5, 4, 10], gaststube: [6, 5, 14, 10] },
+    raeume: { flur: [1, 1, 3, 3], zimmer1: [5, 1, 7, 3], zimmer2: [9, 1, 11, 3], zimmer3: [13, 1, 14, 3], gang: [1, 5, 5, 5], kueche: [1, 7, 4, 10], gaststube: [6, 5, 14, 10] },
   },
   {
     id: 'gesundheit', pos: [13, 126], groesse: [9, 8], farbe: '#f2f0f5', akzent: '#3f8f3e',
@@ -169,7 +169,7 @@ export const HAEUSER = [
     beschreibung: 'Die Praxis von Dr. Selma Haug, Dorfärztin. Wartezimmer, Sprechzimmer, Behandlungsraum, ein kleines Labor und der Aktenschrank, der als einziger im Dorf ein echtes Schloss hat. Die Diagnose-Toiletten des Dorfs melden hierher, aber nur, wenn jemand zustimmt.',
     dach: { deckung: 'ziegel', farbe: '#7a7d8c', giebel: '#f2f0f5', solar: [.6, 8.2] },
     lichtInnen: [[2, 2, 40], [6, 2, 40], [2, 5.5, 30], [6, 5.5, 40]],
-    plan: ['WWWWTWWWW', 'W...W...F', 'F...d...W', 'W...W...F', 'WWdWWWWdW', 'W...W...W', 'F...W...F', 'WWWWWWWWW'],
+    plan: ['WWTWWWWWW', 'W...W...F', 'F...d...W', 'W...W...F', 'WWdWWWWdW', 'W...W...W', 'F...W...F', 'WWWWWWWWW'],
     raeume: { warten: [1, 1, 3, 3], sprech: [5, 1, 7, 3], labor: [1, 5, 3, 6], behandlung: [5, 5, 7, 6] },
   },
   {
@@ -178,8 +178,8 @@ export const HAEUSER = [
     beschreibung: 'Ruben Voss wohnt hier mit seinem Sohn Tobi, wenn Tobi nicht gerade bei seiner Mutter Mira am anderen Ende der Dorfstraße ist. Im Flur hängt ein Foto von 2028: Ruben, Mira und ein Baby. Ruben sieht darauf sehr glücklich aus und ein bisschen erschrocken.',
     dach: { deckung: 'ziegel', farbe: '#b4483a', giebel: '#e8c88a', solar: [.6, 4.6], schornstein: [6.2, 1.2] },
     lichtInnen: [[2, 2, 40], [5.5, 2, 30], [4.5, 5, 30]],
-    plan: ['WWTWWWWW', 'W...W..F', 'F...d..W', 'W...W..F', 'WdWdWWWW', 'W.W....W', 'WWWWFWWW'],
-    raeume: { wohnen: [1, 1, 3, 3], tobi: [5, 1, 6, 3], ruben: [3, 5, 6, 5] },
+    plan: ['WWTWWWWW', 'W...W..F', 'F...d..W', 'W...W..F', 'WWWdWWWW', 'W......W', 'WWWWFWWW'],
+    raeume: { wohnen: [1, 1, 3, 3], tobi: [5, 1, 6, 3], ruben: [1, 5, 6, 5] },
   },
   {
     id: 'okafor', pos: [3, 136], groesse: [8, 7], farbe: '#a8c8f0', akzent: '#e0a128',
@@ -187,8 +187,8 @@ export const HAEUSER = [
     beschreibung: 'Hier wohnen Ines Okafor, die Energiewartin des Dorfs und Treuhänderin von Hain, und ihre Tochter Lene. Am Gartentor hängt ein Schild: „Strom: 6,2 kWp. Hühner: zu viele. Klingeln: Lene macht auf.“',
     dach: { deckung: 'ziegel', farbe: '#c86a3a', giebel: '#a8c8f0', solar: [.5, 7.3], schornstein: [1.2, 1.2] },
     lichtInnen: [[1.5, 2, 30], [5, 2, 40], [4.5, 5, 30]],
-    plan: ['WWWWWTWW', 'W..W...F', 'F..d...W', 'W..W...W', 'WdWWWdWW', 'W.W....F', 'WWWFWWWW'],
-    raeume: { ines: [1, 1, 2, 3], wohnen: [4, 1, 6, 3], lene: [3, 5, 6, 5] },
+    plan: ['WWWWWTWW', 'W..W...F', 'F..d...W', 'W..W...W', 'WWWWWdWW', 'W......F', 'WWWFWWWW'],
+    raeume: { ines: [1, 1, 2, 3], wohnen: [4, 1, 6, 3], lene: [1, 5, 6, 5] },
   },
 
   // ------------------------------------------------ Südlich der Lindenstraße, Osten

@@ -20,6 +20,7 @@ import { KARAWANE_ITEMS } from './karawane.js';
 import { BAHN_ITEMS } from './bahn.js';
 import { STADT_ITEMS } from './stadt.js';
 import { STRASSEN_ITEMS } from './strasse.js';
+import { EINRICHTUNG } from './einrichtung.js';
 
 const SCH = F.schatten;
 
@@ -1164,6 +1165,7 @@ Object.assign(ITEMS, BAHN_ITEMS);
 // Stadt-Baukasten für Jena (siehe stadt.js)
 Object.assign(ITEMS, STADT_ITEMS);
 Object.assign(ITEMS, STRASSEN_ITEMS);
+Object.assign(ITEMS, EINRICHTUNG);
 
 // Kategorien für den Katalog im Admin-Tool
 export const KATEGORIEN = [...new Set(Object.values(ITEMS).map(i => i.kategorie))];
