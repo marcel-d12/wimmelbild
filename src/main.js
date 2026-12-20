@@ -13,7 +13,9 @@ import { anzeigeHTML } from './anzeigen.js';
 // Gewählt über die Adresse (#jena, #neu).
 const SZENEN = { lindmoor: './world/index.js', jena: './welt-jena/index.js', neu: './welt-lindmoor/index.js' };
 // Eine Vorschau kann ihre Standardszene im HTML festlegen: <meta name="wimmel:szene" content="neu">
-const SZENE = ['jena', 'neu'].find(s => location.hash.slice(1).split(',').includes(s)) || document.querySelector('meta[name="wimmel:szene"]')?.content || 'lindmoor';
+// #alt erzwingt das alte Lindmoor, auch wenn die Seite eine andere Standardszene festlegt.
+const HASH = location.hash.slice(1).split(',');
+const SZENE = HASH.includes('alt') ? 'lindmoor' : ['jena', 'neu'].find(s => HASH.includes(s)) || document.querySelector('meta[name="wimmel:szene"]')?.content || 'lindmoor';
 const WELT = (await import(SZENEN[SZENE])).default;
 // Suchaufträge und Ortswissen bringt jede Szene selbst mit (ids sind über die Szenen eindeutig)
 const SUCHAUFTRAEGE = WELT.suchauftraege || SUCH_LINDMOOR;
@@ -40,7 +42,8 @@ if (WELT.kopf) {
     b.title = SZENE === 'jena' ? 'Zurück in den Lindmoorer Forst und ins Dorf' : SZENE === 'neu' ? 'Zurück zum fertigen Lindmoor mit allen Figuren' : 'Mit der Bahn zum Jenaer Markt';
     b.onclick = () => {
       const teile = location.hash.slice(1).split(',').filter(x => /^(d\d+|t[\d.]+|p)$/.test(x));
-      location.hash = (SZENE === 'lindmoor' ? ['jena', ...teile] : teile).join(',');
+      const ziel = SZENE === 'lindmoor' ? 'jena' : SZENE === 'neu' ? 'alt' : HASH.includes('alt') ? 'alt' : '';
+      location.hash = [ziel, ...teile].filter(Boolean).join(',');
       location.reload();
     };
   }
