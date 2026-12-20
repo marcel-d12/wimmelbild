@@ -21,7 +21,6 @@ const [W, H] = GROESSE;
 
 // ---------- Jorins Hütte ----------
 // W = Wand, F = Wand mit Fenster, d = Innentür, T = Haustür, . = Dielenboden
-export const HUETTE = { id: 'huette', pos: [34, 32], groesse: [11, 9], lichtInnen: [[2.5, 2.5, 50], [7.5, 2.5, 50], [5, 6.2, 80]] };
 const GRUNDRISS = [
   'WWWWWWWWWWW',
   'W....W....F',
@@ -33,6 +32,18 @@ const GRUNDRISS = [
   'W.........W',
   'WWFWWWTWFWW',
 ];
+export const HUETTE = { id: 'huette', pos: [34, 32], groesse: [11, 9], plan: GRUNDRISS, lichtInnen: [[2.5, 2.5, 50], [7.5, 2.5, 50], [5, 6.2, 80]] };
+// Wände und Türen am Rand der Hütte wissen, an welcher Seite sie die Außenkante sind (rand: { n, s, w, o }):
+// Dort malen sie den Feldsteinsockel, der den Streifen Dielenboden neben der Wand verdeckt.
+function mitRand(h, teile) {
+  const [hx, hy] = h.pos, [A, B] = h.groesse;
+  return teile.map(p => {
+    if (p.item !== 'wand' && p.item !== 'tuer') return p;
+    const x = p.pos[0] - hx, y = p.pos[1] - hy;
+    const rand = { n: y === 0, s: y === B - 1, w: x === 0, o: x === A - 1 };
+    return Object.values(rand).some(Boolean) ? { ...p, daten: { ...p.daten, rand } } : p;
+  });
+}
 export const HAEUSER = [HUETTE, ...DORF_HAEUSER];
 const imHaus = (x, y) => HAEUSER.some(h => x >= h.pos[0] && y >= h.pos[1] && x < h.pos[0] + h.groesse[0] && y < h.pos[1] + h.groesse[1]);
 
@@ -113,7 +124,7 @@ export function boden(x, y) {
 // ---------- Von Hand platzierte Dinge ----------
 const [hx, hy] = HUETTE.pos;
 export const PLATZIERT = [
-  ...baueHaus(HUETTE, GRUNDRISS),
+  ...mitRand(HUETTE, baueHaus(HUETTE, GRUNDRISS)),
   ...DORF_HAEUSER.flatMap(h => baueHaus(h, h.plan)),
   ...BAHN_PLATZIERT,
   ...DORF_PLATZIERT,
@@ -161,7 +172,8 @@ export const PLATZIERT = [
   { id: 'haengematte', item: 'haengematte', pos: [31, 51] },
   // Technik 2042
   { item: 'regentank', pos: [33, 35] },
-  { item: 'vordach', pos: [39, 41] },
+  // gehört zur Hütte: Nimmt man das Dach ab (oder schaut hinein), wird auch das Vordach niedrig
+  { item: 'vordach', pos: [39, 41], daten: { haus: 'huette', vorn: true } },
   { id: 'bank-vordach', item: 'dorfbank', pos: [41, 41], name: 'Bank unter dem Vordach', beschreibung: 'Aus einem Brett der alten Scheune. Hier sitzt Jorin, wenn es regnet, mit Blick auf den Hof und die Regenrinne.' },
   { id: 'waescheleine', item: 'waescheleine', pos: [32, 44] },
   { item: 'wetterstation', pos: [50, 41], beschreibung: 'Steht frei auf der Wiese, zehn Meter von Haus und Bäumen entfernt, die Messhütte zwei Meter über dem Gras: So schreibt es der Wetterdienst vor, damit weder Hauswand noch Schatten die Werte verfälschen. Misst Wind, Regen, Temperatur und Pollen. Jedes Haus hat eine, zusammen sind sie das genaueste Wettermodell, das es je gab.' },

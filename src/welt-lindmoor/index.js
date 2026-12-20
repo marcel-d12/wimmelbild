@@ -5,7 +5,7 @@
 import { GROESSE, PLATZIERT, HAEUSER, EFFEKTE, boden, gruen } from './karte.js';
 import { TAG, uhrBei } from '../world/tag.js';
 import { wetterFuer } from '../world/wetter.js';
-import { PARZELLE } from '../world/karte.js';
+import { PARZELLE, HUETTE } from '../world/karte.js';
 
 // Der Forst bleibt, wie er war: Jorin, Moos, Bruno, Funke und die Tiere
 import jorin from '../world/figuren/jorin.js';
@@ -42,7 +42,8 @@ export default {
   start: [36, 112],
   boden,
   items: [...PLATZIERT, ...gruen()],
-  haeuser: HAEUSER,
+  // Jorins Hütte im Forst ist auch ein Haus: Dach abnehmbar, Wände werden niedrig, Figuren drinnen sichtbar
+  haeuser: [HUETTE, ...HAEUSER],
   effekte: EFFEKTE,
   figuren: [...FORST, ...DORF],
   begegnungen: [miraPilze, jorinKueche, apfel, funkeBrot, ...ALLTAG.filter(b => /^f-/.test(b.id))],

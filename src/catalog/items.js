@@ -14,7 +14,7 @@
 
 import { P as F } from './farben.js';
 import { px, rect, poly, line, blob, ellipse, bayer, shade, mix, ramp } from '../engine/pixel.js';
-import { baue } from '../engine/formen.js';
+import { baue, dreh } from '../engine/formen.js';
 import { DORF_ITEMS } from './dorf-items.js';
 import { KARAWANE_ITEMS } from './karawane.js';
 import { BAHN_ITEMS } from './bahn.js';
@@ -200,8 +200,256 @@ function liegenderStamm(g, P, x0, x1, gy, rad, R = F.rinde) {
   for (let i = 1; i < 6; i++) { const t = x0 + (x1 - x0) * i / 6; const [lx, ly] = P(t, gy, rad + 1); px(g, lx, ly, R[0]); }
 }
 
-// ---------- Der Katalog ----------
+// ---------- Blockhaus: Wände ohne Nähte ----------
 const WANDH = 56; // Wandhöhe in Pixeln: Menschen sind etwa 46 hoch
+const LN = (g, a, b, c) => line(g, Math.round(a[0]), Math.round(a[1]), Math.round(b[0]), Math.round(b[1]), c);
+
+// Jedes Wandstück ist ein eigenes Bild mit dunkler Kontur. Wo die Wand im Nachbarstück weitergeht,
+// würde diese Kontur als senkrechte Naht zwischen zwei Kacheln stehen. Ein hauchdünner, fast
+// durchsichtiger Streifen über die Kachelkante verhindert sie (die Kontur entsteht nur an harten Kanten).
+// seiten: welche Enden weitergehen { w, o, n, s }; box wie bei baue(); dicke in Kacheln.
+export function nahtlos(g, P, box, farbe, seiten, dicke = .07) {
+  const [x, y, z, w, d, h] = box, t = [];
+  if (seiten.w) t.push({ box: [x - dicke, y, z, dicke, d, h], farbe });
+  if (seiten.o) t.push({ box: [x + w, y, z, dicke, d, h], farbe });
+  if (seiten.n) t.push({ box: [x, y - dicke, z, w, dicke, h], farbe });
+  if (seiten.s) t.push({ box: [x, y + d, z, w, dicke, h], farbe });
+  if (!t.length) return;
+  g.save(); g.globalAlpha = .3; baue(g, P, t, 0, 1, 1); g.restore();
+}
+
+// Rundholz: Fugen zwischen den Stämmen auf den sichtbaren Seiten eines Quaders (+y und +x),
+// oben je eine helle Kante, dazu ein paar Äste und Risse. vorne/rechts: welche Seiten Fugen bekommen.
+function rundholz(g, P, [x0, y0, z, w, d, h], o, { vorne = true, rechts = true, farbe = F.holz[2] } = {}) {
+  const x1 = x0 + w, y1 = y0 + d;
+  const L = shade(farbe, .02), R = shade(farbe, -.24);
+  for (let k = z + 4; k < z + h; k += 4) {
+    if (vorne) { LN(g, P(x0, y1, k), P(x1, y1, k), shade(L, -.38)); LN(g, P(x0, y1, k + 1), P(x1, y1, k + 1), shade(L, .16)); }
+    if (rechts) { LN(g, P(x1, y1, k), P(x1, y0, k), shade(R, -.38)); LN(g, P(x1, y1, k + 1), P(x1, y0, k + 1), shade(R, .12)); }
+  }
+  // Maserung: kurze dunkle Striche und Astlöcher, zufällig je Stück
+  const n = Math.round(h / 9);
+  for (let i = 0; i < n; i++) {
+    const k = z + 2 + Math.floor(o.rand() * (h / 4 - 1)) * 4, u = .08 + o.rand() * .84;
+    if (vorne && w > .2) { const [a, b] = P(x0 + u * w, y1, k); px(g, a, b, shade(L, -.25)); px(g, a + 1, b, shade(L, -.25)); if (o.rand() < .3) px(g, a, b - 1, shade(L, -.45)); }
+    else if (rechts && d > .2) { const [a, b] = P(x1, y0 + u * d, k); px(g, a, b, shade(R, -.25)); px(g, a + 1, b, shade(R, -.25)); }
+  }
+}
+
+// Vorköpfe: An Ecken und Wandanschlüssen kreuzen sich die Stämme und stehen ein Stück über,
+// abwechselnd die der x-Wand (nach +x) und der y-Wand (nach +y). Stirnholz mit Jahresringen.
+function vorkoepfe(g, P, H, nachX, nachY) {
+  const STIRN = '#e2b46a', RING = '#b5843f', KERN = '#8a5a2c';
+  for (let i = 1; (i + 1) * 4 <= H + 1; i++) {
+    const z = i * 4;
+    if (i % 2 === 0 && nachX) {
+      baue(g, P, [{ box: [.7, .32, z, .15, .36, 4], farbe: F.holz[2] }], 0, 1, 1);
+      const [cx, cy] = P(.85, .5, z + 2);
+      ellipse(g, cx, cy, 2.3, 1.9, STIRN); px(g, cx, cy, KERN); px(g, cx - 1, cy - 1, RING); px(g, cx + 1, cy + 1, RING);
+    }
+    if (i % 2 === 1 && nachY) {
+      baue(g, P, [{ box: [.32, .7, z, .36, .15, 4], farbe: F.holz[2] }], 0, 1, 1);
+      const [cx, cy] = P(.5, .85, z + 2);
+      ellipse(g, cx, cy, 2.3, 1.9, STIRN); px(g, cx, cy, KERN); px(g, cx + 1, cy - 1, RING); px(g, cx - 1, cy + 1, RING);
+    }
+  }
+}
+
+// Feldsteinsockel außen ums Haus: deckt den Streifen Dielenboden, der sonst neben der Wand hervorschaut.
+// rand = { n, s, w, o }: an welchen Seiten das Stück die Außenkante des Hauses ist.
+function sockel(g, P, d, rand, o) {
+  const FS = 5, t = [], naht = [];
+  const xa = d.w || rand.w ? 0 : .3, xb = d.o || rand.o ? 1 : .7, ya = d.n || rand.n ? 0 : .3, yb = d.s || rand.s ? 1 : .7;
+  if (rand.n) t.push({ box: [xa, 0, 0, xb - xa, .3, FS] });
+  if (rand.w) t.push({ box: [0, ya, 0, .3, yb - ya, FS] });
+  if (rand.s) t.push({ box: [xa, .7, 0, xb - xa, .3, FS], seiten: { w: xa === 0, o: xb === 1 } });
+  if (rand.o) t.push({ box: [.7, ya, 0, .3, yb - ya, FS], seiten: { n: ya === 0, s: yb === 1 } });
+  baue(g, P, t.map(s => ({ ...s, farbe: F.stein[2], oben: F.stein[3] })), 0, 1, 1);
+  for (const s of t) if (s.seiten) nahtlos(g, P, s.box, F.stein[2], s.seiten);
+  // Fugen zwischen den Feldsteinen
+  for (const s of t) {
+    const [x, y, , w, dd] = s.box;
+    if (y === .7 && dd === .3) for (let u = x + .12 + o.rand() * .1; u < x + w - .05; u += .22 + o.rand() * .1) LN(g, P(u, 1, 1), P(u, 1, FS - 1), F.stein[1]);
+    if (x === .7 && w === .3) for (let u = y + .12 + o.rand() * .1; u < y + dd - .05; u += .22 + o.rand() * .1) LN(g, P(1, u, 1), P(1, u, FS - 1), shade(F.stein[1], -.1));
+  }
+}
+
+function blockwand(g, P, o) {
+  const d = o.daten || {}, niedrig = o.zustand.startsWith('niedrig'), lit = o.zustand.endsWith('licht');
+  const H = niedrig ? 9 : WANDH, rand = d.rand || {};
+  const xr = d.w || d.o, yr = d.n || d.s;
+  const xBox = xr || !yr, yBox = yr;
+  const xa = d.w ? 0 : .3, xb = d.o ? 1 : .7, ya = d.n ? 0 : .3, yb = d.s ? 1 : .7;
+  const W = F.holz[2], OBEN = F.holzHell[2];
+  // hinterer Sockel zuerst, dann die Wandstücke in Tiefenfolge, der vordere Sockel zuletzt
+  if (rand.n || rand.w) sockel(g, P, d, { n: rand.n, w: rand.w }, o);
+  const stuecke = [];
+  if (xBox) stuecke.push({ box: [xa, .3, 0, xb - xa, .4, H], seiten: { w: d.w, o: d.o }, rechts: !d.o && !(yBox && d.s) });
+  if (yBox) stuecke.push({ box: [.3, ya, 0, .4, yb - ya, H], seiten: { n: d.n, s: d.s }, vorne: !d.s });
+  stuecke.sort((p, q) => (p.box[0] + p.box[3] / 2 + p.box[1] + p.box[4] / 2) - (q.box[0] + q.box[3] / 2 + q.box[1] + q.box[4] / 2));
+  for (const s of stuecke) {
+    baue(g, P, [{ box: s.box, farbe: W, oben: OBEN }], 0, 1, 1);
+    nahtlos(g, P, s.box, W, s.seiten);
+    rundholz(g, P, s.box, o, { vorne: s.vorne ?? true, rechts: s.rechts ?? true });
+  }
+  vorkoepfe(g, P, H, xBox && !d.o && (yBox || !d.w), yBox && !d.s && (xBox || !d.n));
+  if (rand.s || rand.o) sockel(g, P, d, { s: rand.s, o: rand.o }, o);
+  else {
+    // innen: dunkle Schwelle statt Feldstein
+    if (xBox) LN(g, P(xa, .7, 1), P(xb, .7, 1), F.holz[0]);
+    if (yBox) LN(g, P(.7, yb, 1), P(.7, ya, 1), F.holz[0]);
+  }
+  if (d.fenster && !niedrig) {
+    const glas = lit ? '#ffcf6a' : F.solar[2], hell = lit ? '#fff1b0' : F.solar[4];
+    const z0 = 22, z1 = 46;
+    if (xr) {
+      poly(g, [P(.1, .7, z0 - 2), P(.9, .7, z0 - 2), P(.9, .7, z1 + 2), P(.1, .7, z1 + 2)], F.holz[0]);
+      poly(g, [P(.17, .7, z0), P(.83, .7, z0), P(.83, .7, z1), P(.17, .7, z1)], glas);
+      poly(g, [P(.21, .7, z1 - 9), P(.38, .7, z1 - 9), P(.38, .7, z1 - 2), P(.21, .7, z1 - 2)], hell);
+      LN(g, P(.5, .7, z0), P(.5, .7, z1), F.holz[0]);
+      LN(g, P(.17, .7, (z0 + z1) / 2), P(.83, .7, (z0 + z1) / 2), F.holz[0]);
+      // Fensterbank und Blumenkasten
+      LN(g, P(.08, .74, z0 - 2), P(.92, .74, z0 - 2), F.holzHell[3]);
+      poly(g, [P(.1, .78, z0 - 7), P(.9, .78, z0 - 7), P(.9, .78, z0 - 2), P(.1, .78, z0 - 2)], F.holz[1]);
+      for (let i = 0; i < 6; i++) { const [x, y] = P(.16 + i * .13, .78, z0 - 1); px(g, x, y - 1, ['#ff5a7a', '#ffd23f', '#9a6bff'][i % 3]); px(g, x, y, F.laub[2]); px(g, x + 1, y, F.laub[3]); }
+      if (lit) { poly(g, [P(.17, .7, z1 - 3), P(.3, .7, z1 - 3), P(.3, .7, z0 + 3), P(.17, .7, z0 + 3)], '#e86a4a'); } // Vorhang
+    }
+    if (yr) {
+      poly(g, [P(.7, .9, z0 - 2), P(.7, .1, z0 - 2), P(.7, .1, z1 + 2), P(.7, .9, z1 + 2)], F.holz[0]);
+      poly(g, [P(.7, .83, z0), P(.7, .17, z0), P(.7, .17, z1), P(.7, .83, z1)], glas);
+      poly(g, [P(.7, .79, z1 - 9), P(.7, .62, z1 - 9), P(.7, .62, z1 - 2), P(.7, .79, z1 - 2)], hell);
+      LN(g, P(.7, .5, z0), P(.7, .5, z1), F.holz[0]);
+      LN(g, P(.7, .83, (z0 + z1) / 2), P(.7, .17, (z0 + z1) / 2), F.holz[0]);
+      LN(g, P(.74, .92, z0 - 2), P(.74, .08, z0 - 2), F.holzHell[2]);
+      if (lit) { poly(g, [P(.7, .83, z1 - 3), P(.7, .72, z1 - 3), P(.7, .72, z0 + 3), P(.7, .83, z0 + 3)], '#e86a4a'); }
+    }
+  }
+}
+
+// ---------- Lastenrad (Long John): Fahrer hinten, Ladekiste tief zwischen Lenker und kleinem Vorderrad ----------
+// Wird vom Lastenrad und von der Lastenrad-Station benutzt. Radkoordinaten: u längs (0 = hinten, 2 = vorne),
+// v quer (-.5 .. .5), z in Pixeln. Lage in der Grundfläche: x = x0 + u·s, y = y0 + v·s; r dreht wie baue().
+export function lastenrad(g, P, { r = 0, a = 2, b = 1, x0 = 0, y0 = .5, s = 1, farbe = '#2fb3b0', kiste = F.holzHell[2], inhalt = 'holz', rand = Math.random } = {}) {
+  const D = dreh(r, a, b);
+  const Q = (u, v, z) => { const [x, y] = D.f(x0 + u * s, y0 + v * s); return P(x, y, z * s); };
+  const B = (u, v, z, du, dv, dz) => [x0 + u * s, y0 + v * s, z * s, du * s, dv * s, dz * s];
+  const tiefe = (u, v) => { const [x, y] = D.f(x0 + u * s, y0 + v * s); return x + y; };
+  const RAH = farbe, RAH_D = shade(farbe, -.35), RAH_H = shade(farbe, .3);
+  const rohr = (p, q, c = RAH, dick = true) => { LN(g, p, q, c); if (dick) LN(g, [p[0], p[1] + 1], [q[0], q[1] + 1], shade(c, -.25)); };
+  // Rad im Rahmen-Ebene v = 0: Reifen, Felge, geschlossene Radabdeckung (2042: Aero-Scheibe), Nabe
+  const rad = (uc, zc, ru, rz, motor) => {
+    const ring = (k, c) => poly(g, Array.from({ length: 28 }, (_, i) => { const w = i / 28 * Math.PI * 2; return Q(uc + Math.cos(w) * ru * k, 0, zc + Math.sin(w) * rz * k); }), c);
+    ring(1, '#2a2833'); ring(.84, '#d8e0e8'); ring(.74, '#8796aa');
+    for (let i = 0; i < 7; i++) { const w = Math.PI * (.6 + i * .06); const [x, y] = Q(uc + Math.cos(w) * ru * .5, 0, zc + Math.sin(w) * rz * .5); px(g, x, y, '#c4d0dc'); }
+    const [hx, hy] = Q(uc, 0, zc);
+    if (motor) { ellipse(g, hx, hy, 2 * s, 1.8 * s, '#4a5262'); px(g, hx, hy, RAH_H); } else { px(g, hx, hy, '#c9d2dc'); px(g, hx + 1, hy, '#6a7c92'); }
+  };
+  const RH = { u: .42, z: 7.5, ru: .3, rz: 7.5 }, VR = { u: 1.7, z: 5.5, ru: .22, rz: 5.5 };
+  const teile = [];
+  // Hinterrad mit Nabenmotor, Schutzblech
+  teile.push({ t: tiefe(RH.u, 0), f: () => {
+    rad(RH.u, RH.z, RH.ru, RH.rz, true);
+    for (let i = 0; i <= 10; i++) { const w = Math.PI * (.12 + i * .07); const [x, y] = Q(RH.u + Math.cos(w) * .35, 0, RH.z + Math.sin(w) * 9); px(g, x, y, '#2a2a36'); px(g, x, y + 1, '#55556a'); }
+  } });
+  // Rahmen: Hinterbau, Sitzrohr, Oberrohr, Unterrohr, lange tiefe Ladeschiene bis zum Vorderrad
+  teile.push({ t: tiefe(.8, 0) + .01, f: () => {
+    const AX = Q(RH.u, 0, RH.z), TL = Q(.8, 0, 6), SK = Q(.68, 0, 21), LK = Q(1.0, 0, 24), LU = Q(1.02, 0, 15), VK = Q(1.63, 0, 12);
+    rohr(AX, TL, RAH_D, false); rohr(AX, SK, RAH_D, false);
+    rohr(TL, SK, RAH, false); rohr(SK, LK); rohr(LU, TL);
+    rohr(TL, Q(1.0, 0, 6));
+    rohr(LK, LU, RAH_H, false);                                 // Steuerrohr
+    // Akku im Rahmendreieck, Kette, Ständer
+    poly(g, [Q(.74, 0, 9), Q(.9, 0, 15), Q(.86, 0, 17), Q(.7, 0, 11)], '#2a2d38'); { const [x, y] = Q(.8, 0, 13); px(g, x, y, '#6cf08a'); }
+    LN(g, Q(RH.u, 0, RH.z + 1), Q(.8, 0, 7), '#77778a');
+    LN(g, TL, Q(.72, -.12, 0), '#3a3a4a'); LN(g, TL, Q(.88, .12, 0), '#3a3a4a');
+    // Sattelstütze, Sattel, Gepäckträger mit Kiste
+    rohr(SK, Q(.64, 0, 25), '#3a3a4a', false);
+    LN(g, Q(.56, 0, 25), Q(.72, 0, 26), '#5a3a2a'); { const [x, y] = Q(.6, 0, 25); px(g, x, y - 1, '#8a5a3e'); }
+    LN(g, Q(.2, 0, 16), Q(.62, 0, 17), '#3a3a4a'); LN(g, Q(.2, 0, 16), AX, '#3a3a4a');
+  } });
+  // Vorderrad mit Gabel
+  teile.push({ t: tiefe(VR.u, 0), f: () => { rad(VR.u, VR.z, VR.ru, VR.rz, false); rohr(Q(1.63, 0, 12), Q(VR.u, 0, VR.z), RAH); } });
+  // Lenker (quer) mit Display
+  teile.push({ t: tiefe(.98, 0) + .02, f: () => {
+    rohr(Q(1.0, 0, 24), Q(.96, 0, 28), '#3a3a4a', false);
+    LN(g, Q(.93, -.22, 28), Q(.93, .22, 28), '#6a6a7e');
+    for (const v of [-.22, .22]) { const [x, y] = Q(.91, v, 28); px(g, x, y, '#1d1b26'); px(g, x - 1, y, '#1d1b26'); }
+    const [dx, dy] = Q(.97, 0, 29); px(g, dx, dy - 1, '#12202a'); px(g, dx + 1, dy - 1, '#7ff7e6');
+  } });
+  // Ladekiste: Boden, vier Wände mit Rand, Inhalt, Licht vorne
+  teile.push({ t: tiefe(1.22, 0), f: () => {
+    // Ladeschiene, vorderes Steuerrohr und Lenkstange liegen unter der Kiste: zuerst malen
+    const TL = Q(.8, 0, 6), VK = Q(1.63, 0, 12);
+    rohr(TL, Q(1.62, 0, 6)); rohr(Q(1.62, 0, 6), VK, RAH, false); LN(g, Q(1.02, 0, 15), VK, '#55556a');
+    const W = kiste, ob = shade(kiste, .3);
+    const kasten = [
+      { box: B(1.02, -.21, 7, .44, .42, 1), farbe: shade(W, -.3) },
+      { box: B(1.02, -.21, 7, .03, .42, 9), farbe: W, oben: ob }, { box: B(1.43, -.21, 7, .03, .42, 9), farbe: W, oben: ob },
+      { box: B(1.02, -.21, 7, .44, .03, 9), farbe: W, oben: ob }, { box: B(1.02, .18, 7, .44, .03, 9), farbe: W, oben: ob },
+    ];
+    if (inhalt === 'holz') kasten.push({ box: B(1.08, -.15, 8, .26, .1, 5), farbe: F.rinde[2], oben: F.holzHell[3] }, { box: B(1.08, -.03, 8, .26, .1, 5), farbe: F.rinde[1], oben: F.holzHell[3] }, { box: B(1.1, -.1, 13, .24, .1, 4), farbe: F.rinde[2], oben: F.holzHell[3] }, { zyl: [x0 + 1.36 * s, y0 + .09 * s, 8 * s, .05 * s, 8 * s], farbe: '#e8a828', oben: '#f4f0e0' });
+    if (inhalt === 'plane') kasten.push({ box: B(1.03, -.2, 15, .42, .4, 2), farbe: '#3f8f5a', oben: '#56a670' });
+    baue(g, P, kasten, r, a, b);
+    // Leisten auf der sichtbaren Längsseite und Logo
+    const seite = (r & 3) === 0 || (r & 3) === 3 ? .21 : -.21;
+    LN(g, Q(1.03, seite, 12), Q(1.45, seite, 12), shade(W, -.25));
+    const [lx, ly] = Q(1.24, seite, 10); px(g, lx, ly, shade(farbe, .1)); px(g, lx + 1, ly, shade(farbe, .1)); px(g, lx, ly - 1, RAH_H);
+    // Scheinwerfer vorne an der Kiste
+    const [sx, sy] = Q(1.46, 0, 13); px(g, sx, sy, '#fff8d0'); px(g, sx + 1, sy, '#ffe9a0');
+  } });
+  teile.sort((p, q) => p.t - q.t);
+  for (const t of teile) t.f();
+}
+
+// ---------- Rotoren in echter Iso-Perspektive ----------
+// Senkrechtes Helix-Windrad: drei verdrehte Flügel um eine senkrechte Achse. Jeder Flügel ist ein Band aus
+// kleinen Vierecken, alle nach Tiefe sortiert (hinten dunkel, vorne hell, Licht von links), die Achse dazwischen.
+// (cx, cy) = Fußpunkt der Achse im Bild, z0..z1 = Höhe des Rotors, R = Radius in Pixeln, phase = Drehung.
+export function helixRotor(g, cx, cy, z0, z1, R, phase, { twist = 2.3, sehne = .42, achse = '#c9d2dc', farben = ['#7d8499', '#a9b1c3', '#d2d8e3', '#eef1f6', '#ffffff'] } = {}) {
+  const N = Math.max(12, Math.round((z1 - z0) / 1.5)), stuecke = [];
+  const pkt = (w, z) => [cx + Math.cos(w) * R, cy - z + Math.sin(w) * R * .5];
+  for (let k = 0; k < 3; k++) for (let i = 0; i < N; i++) {
+    const t0 = i / N, t1 = (i + 1) / N, za = z0 + (z1 - z0) * t0, zb = z0 + (z1 - z0) * t1;
+    const wa = phase + k * 2.094 + t0 * twist, wb = phase + k * 2.094 + t1 * twist;
+    const vorn = Math.sin(wa + sehne / 2);
+    // Helligkeit: nach außen gewandte Fläche, Licht von links oben; hinten sieht man die dunkle Innenseite
+    let h = 2 + vorn * 1.1 - Math.cos(wa + sehne / 2) * 1.2;
+    if (vorn < -.15) h -= 1.3;
+    stuecke.push({ tiefe: vorn, pts: [pkt(wa, za), pkt(wa + sehne, za), pkt(wb + sehne, zb), pkt(wb, zb)], farbe: farben[Math.max(0, Math.min(4, Math.round(h)))] });
+  }
+  // Streben oben und unten
+  for (let k = 0; k < 3; k++) for (const [z, t] of [[z0, 0], [z1, 1]]) {
+    const w = phase + k * 2.094 + t * twist + sehne / 2;
+    stuecke.push({ tiefe: Math.sin(w) * .5, linie: [[cx, cy - z], pkt(w, z)], farbe: '#8c93a8' });
+  }
+  stuecke.push({ tiefe: 0, achse: true });
+  stuecke.sort((a, b) => a.tiefe - b.tiefe);
+  for (const st of stuecke) {
+    if (st.achse) { rect(g, cx - 1, cy - z1 - 2, 3, z1 - z0 + 4, achse); rect(g, cx + 1, cy - z1 - 2, 1, z1 - z0 + 4, shade(achse, -.3)); px(g, cx - 1, cy - z1 - 2, shade(achse, .3)); }
+    else if (st.linie) LN(g, st.linie[0], st.linie[1], st.farbe);
+    else poly(g, st.pts, st.farbe);
+  }
+}
+
+// Schalenkreuz-Anemometer: drei Arme mit Halbkugel-Schalen, in Iso-Ellipse um die Nabe (cx, cy)
+function schalenkreuz(g, cx, cy, R, phase) {
+  const arme = [0, 1, 2].map(k => { const w = phase + k * 2.094; return { w, x: cx + Math.cos(w) * R, y: cy + Math.sin(w) * R * .5, t: Math.sin(w) }; });
+  arme.sort((a, b) => a.t - b.t);
+  const nabe = () => { rect(g, cx - 1, cy - 1, 3, 2, '#d8e0e8'); px(g, cx - 1, cy - 1, '#ffffff'); };
+  let nabeGemalt = false;
+  for (const a of arme) {
+    if (!nabeGemalt && a.t > 0) { nabe(); nabeGemalt = true; }
+    LN(g, [cx, cy], [a.x, a.y], '#9da3b8');
+    // Schale: offen in Drehrichtung, vorne heller
+    const offen = Math.cos(a.w + 1.57) > 0;
+    ellipse(g, a.x, a.y, 2, 1.7, a.t > 0 ? '#e04a3a' : '#a8342a');
+    px(g, Math.round(a.x) + (offen ? 1 : -1), Math.round(a.y), offen ? '#5a1a18' : '#ff8a70');
+    px(g, Math.round(a.x) - 1, Math.round(a.y) - 1, '#ffb0a0');
+  }
+  if (!nabeGemalt) nabe();
+}
+
+// ---------- Der Katalog ----------
 
 // Messwerte einer Wetterstation, passend zum Wetter des Tages (Text fürs Info-Fenster)
 export function messwerte(W, wetter, t, uhr) {
@@ -580,14 +828,30 @@ export const ITEMS = {
 
   schilf: {
     name: 'Schilf', kategorie: 'Natur', beschreibung: 'Hier wohnen Libellen, Frösche und ein sehr lauter Teichrohrsänger.',
-    groesse: [1, 1], hoch: 20, rand: 6, blockiert: false, varianten: 2,
+    groesse: [1, 1], hoch: 24, rand: 8, blockiert: false, varianten: 2,
+    // Die Halme wiegen sich: Die Bilder laufen mit der Windphase (bei Flaute langsam, bei Wind schnell),
+    // bei Böen schwingen sie weiter aus. Die Schräglage im Sturm kommt zusätzlich aus wetter-render.js.
+    zustaende: ['ruhig', 'wind'], bilder: { ruhig: 6, wind: 6 }, wind: true,
+    wetterZustand: (W) => W.boe > .42 ? 'wind' : 'ruhig',
     zeichne: (g, P, o) => {
       const [x, y] = P(.5, .5, 0);
-      for (let i = 0; i < 9; i++) {
-        const dx = Math.round((o.rand() - .5) * 16), h = 8 + Math.floor(o.rand() * 10);
-        const yy = y + Math.round((o.rand() - .5) * 4);
-        line(g, x + dx, yy, x + dx + (i % 3 - 1), yy - h, F.grasKuehl[2 + (i % 2)]);
-        if (i % 3 === 0) rect(g, x + dx + (i % 3 - 1), yy - h - 3, 1, 4, F.rinde[2]);
+      const amp = o.zustand === 'wind' ? 3.6 : 1.6, w = o.frame / 6 * Math.PI * 2;
+      const halme = [];
+      for (let i = 0; i < 11; i++) {
+        const dx = Math.round((o.rand() - .5) * 18), h = 9 + Math.floor(o.rand() * 12);
+        halme.push({ dx, h, yy: y + Math.round((o.rand() - .5) * 5), ph: o.rand() * 6.28, kolben: o.rand() < .3, blatt: o.rand() < .45, lehn: (o.rand() - .5) * 2 });
+      }
+      halme.sort((a, b) => a.yy - b.yy);  // hintere Halme zuerst
+      for (const [i, s] of halme.entries()) {
+        const aus = amp * (s.h / 20) * Math.sin(w + s.ph) + s.lehn;   // Auslenkung der Spitze
+        const bx = x + s.dx, mx = bx + Math.round(aus * .35), tx = bx + Math.round(aus);
+        const c = F.grasKuehl[2 + (i % 2)], c2 = F.grasKuehl[1 + (i % 2)];
+        line(g, bx, s.yy, mx, s.yy - Math.round(s.h * .5), c2);
+        line(g, mx, s.yy - Math.round(s.h * .5), tx, s.yy - s.h, c);
+        // ein schräges Blatt, das mitschwingt
+        if (s.blatt) { const by = s.yy - Math.round(s.h * .35), d = i % 2 ? 1 : -1; line(g, bx + Math.round(aus * .2), by, bx + d * 4 + Math.round(aus * .6), by - 5, F.grasKuehl[3]); }
+        // Rohrkolben
+        if (s.kolben) { rect(g, tx, s.yy - s.h - 4, 2, 4, F.rinde[2]); px(g, tx, s.yy - s.h - 4, F.rinde[3]); px(g, tx + Math.sign(aus || 1), s.yy - s.h - 6, c); }
       }
     },
   },
@@ -635,63 +899,39 @@ export const ITEMS = {
   // ---------- Hausbau: Wände, Türen, Dach ----------
   wand: {
     name: 'Blockhauswand', kategorie: 'Gebäude', beschreibung: 'Rundholz aus dem eigenen Forst, mit Hanf und Lehm gedämmt. Hält im Winter 21 Grad ohne einen Tropfen Öl.',
-    groesse: [1, 1], hoch: 64, rand: 4, blockiert: true, zustaende: ['hoch', 'hoch-licht', 'niedrig', 'niedrig-licht'],
-    zeichne: (g, P, o) => {
-      const d = o.daten || {}, niedrig = o.zustand.startsWith('niedrig'), lit = o.zustand.endsWith('licht');
-      const H = niedrig ? 9 : WANDH;
-      const W = F.holz[2];
-      const t = [];
-      const xr = d.w || d.o, yr = d.n || d.s;
-      if (xr || !yr) t.push({ box: [d.w ? 0 : .3, .3, 0, (d.o ? 1 : .7) - (d.w ? 0 : .3), .4, H], farbe: W, muster: 'stamm', oben: F.holzHell[2] });
-      if (yr) t.push({ box: [.3, d.n ? 0 : .3, 0, .4, (d.s ? 1 : .7) - (d.n ? 0 : .3), H], farbe: W, muster: 'stamm', oben: F.holzHell[2] });
-      baue(g, P, t, 0, 1, 1);
-      // Sockel aus Feldstein
-      if (xr) { poly(g, [P(d.w ? 0 : .3, .7, 0), P(d.o ? 1 : .7, .7, 0), P(d.o ? 1 : .7, .7, 4), P(d.w ? 0 : .3, .7, 4)], F.stein[2]); line(g, ...P(d.w ? 0 : .3, .7, 4).map(Math.round), ...P(d.o ? 1 : .7, .7, 4).map(Math.round), F.stein[1]); }
-      if (yr) { poly(g, [P(.7, d.s ? 1 : .7, 0), P(.7, d.n ? 0 : .3, 0), P(.7, d.n ? 0 : .3, 4), P(.7, d.s ? 1 : .7, 4)], F.stein[1]); }
-      if (d.fenster && !niedrig) {
-        const glas = lit ? '#ffcf6a' : F.solar[2], hell = lit ? '#fff1b0' : F.solar[4];
-        const z0 = 22, z1 = 46;
-        if (xr) {
-          poly(g, [P(.1, .7, z0 - 2), P(.9, .7, z0 - 2), P(.9, .7, z1 + 2), P(.1, .7, z1 + 2)], F.holz[0]);
-          poly(g, [P(.17, .7, z0), P(.83, .7, z0), P(.83, .7, z1), P(.17, .7, z1)], glas);
-          poly(g, [P(.21, .7, z1 - 9), P(.38, .7, z1 - 9), P(.38, .7, z1 - 2), P(.21, .7, z1 - 2)], hell);
-          line(g, ...P(.5, .7, z0).map(Math.round), ...P(.5, .7, z1).map(Math.round), F.holz[0]);
-          line(g, ...P(.17, .7, (z0 + z1) / 2).map(Math.round), ...P(.83, .7, (z0 + z1) / 2).map(Math.round), F.holz[0]);
-          // Blumenkasten
-          poly(g, [P(.1, .78, z0 - 7), P(.9, .78, z0 - 7), P(.9, .78, z0 - 2), P(.1, .78, z0 - 2)], F.holz[1]);
-          for (let i = 0; i < 6; i++) { const [x, y] = P(.16 + i * .13, .78, z0 - 1); px(g, x, y - 1, ['#ff5a7a', '#ffd23f', '#9a6bff'][i % 3]); px(g, x, y, F.laub[2]); px(g, x + 1, y, F.laub[3]); }
-          if (lit) { poly(g, [P(.17, .7, z1 - 3), P(.3, .7, z1 - 3), P(.3, .7, z0 + 3), P(.17, .7, z0 + 3)], '#e86a4a'); } // Vorhang
-        }
-        if (yr) {
-          poly(g, [P(.7, .9, z0 - 2), P(.7, .1, z0 - 2), P(.7, .1, z1 + 2), P(.7, .9, z1 + 2)], F.holz[0]);
-          poly(g, [P(.7, .83, z0), P(.7, .17, z0), P(.7, .17, z1), P(.7, .83, z1)], glas);
-          poly(g, [P(.7, .79, z1 - 9), P(.7, .62, z1 - 9), P(.7, .62, z1 - 2), P(.7, .79, z1 - 2)], hell);
-          line(g, ...P(.7, .5, z0).map(Math.round), ...P(.7, .5, z1).map(Math.round), F.holz[0]);
-          line(g, ...P(.7, .83, (z0 + z1) / 2).map(Math.round), ...P(.7, .17, (z0 + z1) / 2).map(Math.round), F.holz[0]);
-        }
-      }
-    },
+    groesse: [1, 1], hoch: 64, rand: 6, blockiert: true, zustaende: ['hoch', 'hoch-licht', 'niedrig', 'niedrig-licht'],
+    zeichne: blockwand,
   },
   tuer: {
     name: 'Tür', kategorie: 'Gebäude', beschreibung: 'Petrolblau gestrichen, nie abgeschlossen. Wer hier draußen wohnt, hat nichts zu verstecken – außer dem guten Honig.',
     groesse: [1, 1], hoch: 64, rand: 6, blockiert: false, zustaende: ['hoch', 'hoch-licht', 'niedrig', 'niedrig-licht'],
     zeichne: (g, P, o) => {
-      const d = o.daten || {}, niedrig = o.zustand.startsWith('niedrig');
+      const d = o.daten || {}, niedrig = o.zustand.startsWith('niedrig'), rand = d.rand || {};
       const H = niedrig ? 9 : WANDH, TH2 = WANDH - 5; // Türöffnung: höher als jeder Mensch
+      const W = F.holz[2], x = d.achse === 'x';
+      // Steinstufe vor der Haustür (außen), Schwelle innen
+      if (rand.s && x) { baue(g, P, [{ box: [-.02, .7, 0, 1.04, .34, 4], farbe: F.stein[2], oben: F.stein[3] }], 0, 1, 1); nahtlos(g, P, [0, .7, 0, 1, .3, 4], F.stein[2], { w: 1, o: 1 }); }
+      if (rand.o && !x) { baue(g, P, [{ box: [.7, -.02, 0, .34, 1.04, 4], farbe: F.stein[2], oben: F.stein[3] }], 0, 1, 1); nahtlos(g, P, [.7, 0, 0, .3, 1, 4], F.stein[2], { n: 1, s: 1 }); }
       const t = [];
-      if (d.achse === 'x') {
-        t.push({ box: [0, .3, 0, .1, .4, H], farbe: F.holz[1] }, { box: [.9, .3, 0, .1, .4, H], farbe: F.holz[1] });
-        if (!niedrig) t.push({ box: [0, .3, TH2, 1, .4, H - TH2], farbe: F.holz[2], muster: 'stamm' });
+      const sturz = x ? [0, .3, TH2, 1, .4, H - TH2] : [.3, 0, TH2, .4, 1, H - TH2];
+      if (x) {
+        t.push({ box: [0, .3, 0, .12, .4, H], farbe: F.holz[1] }, { box: [.88, .3, 0, .12, .4, H], farbe: F.holz[1] });
         // offener Türflügel mit Fensterchen und Griff
         t.push({ box: [.86, .7, 0, .07, .62, niedrig ? 9 : TH2 - 2], farbe: F.tuerkis[2] });
         if (!niedrig) t.push({ box: [.93, .9, TH2 - 16, .02, .26, 9], farbe: '#bfe8ff' }, { box: [.93, 1.2, 24, .03, .06, 2], farbe: F.gold[3] });
       } else {
-        t.push({ box: [.3, 0, 0, .4, .1, H], farbe: F.holz[1] }, { box: [.3, .9, 0, .4, .1, H], farbe: F.holz[1] });
-        if (!niedrig) t.push({ box: [.3, 0, TH2, .4, 1, H - TH2], farbe: F.holz[2], muster: 'stamm' });
+        t.push({ box: [.3, 0, 0, .4, .12, H], farbe: F.holz[1] }, { box: [.3, .88, 0, .4, .12, H], farbe: F.holz[1] });
         t.push({ box: [.7, .86, 0, .62, .07, niedrig ? 9 : TH2 - 2], farbe: F.tuerkis[2] });
       }
       t.push({ box: [.1, .1, 0, .8, .8, 1], farbe: F.holzHell[1] });
       baue(g, P, t, 0, 1, 1);
+      if (!niedrig) {
+        baue(g, P, [{ box: sturz, farbe: W, oben: F.holzHell[2] }], 0, 1, 1);
+        rundholz(g, P, sturz, o, x ? { rechts: false } : { vorne: false });
+        nahtlos(g, P, sturz, W, x ? { w: 1, o: 1 } : { n: 1, s: 1 });
+      }
+      // Pfosten auch unten nahtlos an die Nachbarwand
+      nahtlos(g, P, x ? [0, .3, 0, 1, .4, Math.min(H, TH2)] : [.3, 0, 0, .4, 1, Math.min(H, TH2)], F.holz[1], x ? { w: 1, o: 1 } : { n: 1, s: 1 });
     },
   },
   huettendach: {
@@ -873,45 +1113,63 @@ export const ITEMS = {
   // ---------- Technik 2042 ----------
   wetterstation: {
     name: 'Wetterstation', kategorie: 'Technik 2042', beschreibung: 'Misst Wind, Regen, Bodenfeuchte und Pollen und meldet alles ans Wurzelnetz. Jedes Haus hat eine – zusammen sind sie das genaueste Wettermodell, das es je gab.',
-    groesse: [1, 1], hoch: 70, rand: 10, blockiert: true, bilder: { standard: 4 }, schatten: [8, 4], wind: true,
+    groesse: [1, 1], hoch: 76, rand: 12, blockiert: true, bilder: { standard: 4 }, schatten: [8, 4], wind: true,
     licht: () => [{ gx: .5, gy: .5, z: 26, r: 10, farbe: '127,247,230', staerke: .5 }],
     // Was die Station gerade misst (passt zum Wetter des Tages)
     infoJetzt: (W, wetter, t, uhr) => messwerte(W, wetter, t, uhr),
     zeichne: (g, P, o) => {
       const [x, y] = P(.5, .5, 0);
-      rect(g, x - 3, y - 2, 7, 3, F.stein[1]);
-      rect(g, x, y - 60, 2, 58, F.stein[3]); rect(g, x + 1, y - 60, 1, 58, F.stein[1]);
-      // Messkasten mit Lamellen und Anzeige
-      rect(g, x - 5, y - 34, 12, 12, '#f2f0f5'); for (let i = 0; i < 4; i++) rect(g, x - 5, y - 33 + i * 3, 12, 1, F.weiss[1]);
-      rect(g, x - 3, y - 27, 8, 4, '#12202a'); px(g, x - 2, y - 26, '#7ff7e6'); px(g, x, y - 25, '#7ff7e6'); px(g, x + 2, y - 26, '#ffd14a'); px(g, x + 3, y - 25, '#7ff7e6');
-      // kleines Solarmodul
-      poly(g, [[x - 12, y - 44], [x - 2, y - 48], [x - 2, y - 42], [x - 12, y - 38]], F.solar[2]); line(g, x - 7, y - 46, x - 7, y - 40, F.solar[0]);
-      // Regenmesser
-      rect(g, x + 4, y - 46, 5, 7, F.tuerkis[2]); rect(g, x + 4, y - 47, 5, 1, F.tuerkis[4]); line(g, x + 2, y - 42, x + 4, y - 42, F.stein[2]);
-      // Schalenanemometer (dreht sich)
-      const a = o.frame * Math.PI / 6;
-      for (let i = 0; i < 3; i++) { const ang = a + i * 2.094, ex = Math.round(x + 1 + Math.cos(ang) * 8), ey = Math.round(y - 62 + Math.sin(ang) * 3); line(g, x + 1, y - 62, ex, ey, F.stein[2]); rect(g, ex - 1, ey - 1, 3, 3, F.dach[2]); }
-      // Windfahne
-      line(g, x + 1, y - 62, x + 1, y - 68, F.stein[2]); poly(g, [[x + 1, y - 69], [x + 8, y - 67], [x + 1, y - 65]], F.gold[3]);
+      baue(g, P, [
+        { box: [.18, .18, 0, .64, .64, 3], farbe: '#9a9488', oben: '#b8b2a4' },                  // Betonsockel
+        { box: [.6, .24, 3, .2, .16, 12], farbe: '#e8ecf0', oben: '#ffffff' },                    // Datenlogger-Schrank
+        { zyl: [.45, .45, 3, .035, 62], farbe: '#b8c0cc' },                                     // Mast
+        { box: [.38, .5, 30, .04, .04, 2], farbe: F.stein[2] },                                  // Ausleger zur Messhütte
+        // Messhütte (Wetterhütte mit Lamellen) zwei Meter über dem Gras
+        { box: [.16, .52, 28, .3, .3, 13], farbe: '#f3f0f7', oben: '#ffffff' },
+        { dach: [.13, .49, 41, .36, .36, 4], achse: 'x', farbe: '#e8e4ee', giebel: '#d8d4e0' },
+        // Regenmesser auf eigenem Arm
+        { box: [.5, .5, 40, .22, .03, 2], farbe: F.stein[2] },
+        { zyl: [.76, .54, 38, .075, 9], farbe: F.tuerkis[3], oben: '#12202a' },
+      ], 0, 1, 1);
+      // Lamellen der Messhütte, Tür-Riegel
+      for (let z = 30; z < 40; z += 2) { LN(g, P(.16, .82, z), P(.46, .82, z), '#c9c5d4'); LN(g, P(.46, .82, z), P(.46, .52, z), '#b0acbe'); }
+      { const [a, b] = P(.31, .82, 34); px(g, a, b, '#8f8aa0'); }
+      // Anzeige am Schrank
+      { const [a, b] = P(.8, .32, 11); rect(g, a, b - 3, 3, 3, '#12202a'); px(g, a + 1, b - 2, '#7ff7e6'); px(g, a + 1, b - 3, o.frame % 2 ? '#7ff7e6' : '#3a8a80'); }
+      // Solarmodul am Mast, nach Süden geneigt
+      LN(g, P(.47, .45, 52), P(.62, .38, 52), F.stein[2]);
+      poly(g, [P(.56, .52, 49), P(.9, .52, 49), P(.9, .24, 56), P(.56, .24, 56)], '#aeb8c6');
+      poly(g, [P(.58, .5, 49.5), P(.88, .5, 49.5), P(.88, .26, 55.5), P(.58, .26, 55.5)], F.solar[1]);
+      LN(g, P(.73, .5, 49.5), P(.73, .26, 55.5), F.solar[0]); LN(g, P(.59, .38, 52.5), P(.87, .38, 52.5), F.solar[0]);
+      { const [a, b] = P(.62, .3, 55); px(g, a, b, F.solar[4]); px(g, a + 1, b, F.solar[3]); }
+      // Querarm oben: Windfahne an einem Ende, Schalenkreuz auf der Mastspitze
+      const [mx, my] = P(.45, .45, 65);
+      LN(g, P(.45, .45, 65), P(.2, .45, 65), '#9da3b8');
+      { const [a, b] = P(.2, .45, 65); LN(g, [a, b], [a, b - 5], '#9da3b8'); LN(g, [a - 5, b - 7], [a + 4, b - 3], '#6f7290'); poly(g, [[a + 3, b - 5], [a + 7, b - 3], [a + 3, b - 1]], F.gold[3]); poly(g, [[a - 7, b - 9], [a - 4, b - 7], [a - 6, b - 5]], F.gold[2]); }
+      LN(g, [mx, my], [mx, my - 4], '#c9d2dc');
+      schalenkreuz(g, mx, my - 5, 7, o.frame * Math.PI * 2 / 3 / 4);
+      // Pollenfalle (kleiner Trichter) und Funkantenne
+      { const [a, b] = P(.45, .45, 58); rect(g, a + 2, b - 1, 3, 2, '#f0c020'); px(g, a + 3, b - 2, '#fff2a6'); }
+      void x; void y;
     },
   },
   windrad: {
     name: 'Flüsterwindrad', kategorie: 'Technik 2042', beschreibung: 'Ein senkrechtes Windrad, so leise wie ein Blatt. Fledermäuse können es orten, Vögel umfliegen es. Lädt nachts den Erdspeicher.',
-    groesse: [1, 1], hoch: 100, rand: 14, blockiert: true, bilder: { standard: 6 }, schatten: [9, 4], wind: true,
+    groesse: [1, 1], hoch: 104, rand: 16, blockiert: true, bilder: { standard: 6 }, schatten: [9, 4], wind: true,
     zeichne: (g, P, o) => {
+      baue(g, P, [
+        { box: [.22, .22, 0, .56, .56, 4], farbe: '#9a9488', oben: '#b8b2a4' },                  // Fundament
+        { box: [.56, .26, 4, .18, .14, 10], farbe: '#e8ecf0', oben: '#ffffff' },                 // Wechselrichter
+        { zyl: [.5, .5, 4, .07, 52], farbe: '#d8dee6' },                                        // Mast, unten breiter
+        { zyl: [.5, .5, 56, .05, 6], farbe: '#b8c0cc' },
+        { zyl: [.5, .5, 60, .1, 4], farbe: '#6f7290', oben: '#9da3b8' },                         // Generatorgehäuse
+      ], 0, 1, 1);
       const [x, y] = P(.5, .5, 0);
-      rect(g, x - 4, y - 3, 9, 4, F.stein[1]);
-      rect(g, x - 1, y - 62, 3, 60, F.weiss[2]); rect(g, x + 1, y - 62, 1, 60, F.weiss[0]);
-      // Helix-Rotor
-      for (let i = 0; i < 34; i++) {
-        const ang = o.frame * 1.047 + i * 0.22;
-        for (const ph of [0, 2.094, 4.188]) {
-          const c = Math.cos(ang + ph), sn = Math.sin(ang + ph);
-          const xx = Math.round(x + c * 9);
-          px(g, xx, y - 62 - i, sn > 0 ? '#f2f0f5' : F.weiss[1]); if (sn > 0) px(g, xx + 1, y - 62 - i, F.weiss[2]);
-        }
-      }
-      rect(g, x - 1, y - 98, 3, 36, F.stein[2]); rect(g, x - 2, y - 99, 5, 2, F.tuerkis[3]);
+      { const [a, b] = P(.74, .33, 10); px(g, a, b - 1, '#6cf08a'); px(g, a, b - 3, '#3a3a4a'); }
+      // Rotor: 120° Symmetrie, 6 Bilder pro Drittel-Umdrehung
+      helixRotor(g, x, y, 65, 98, 10, o.frame / 6 * 2.094, { sehne: .75, twist: 2.1 });
+      // Kappe mit Fledermaus-Radar
+      ellipse(g, x, y - 99, 3, 1.5, '#6f7290'); px(g, x, y - 101, '#e04a3a'); px(g, x - 1, y - 100, '#9da3b8');
     },
   },
   regentank: {
@@ -936,10 +1194,16 @@ export const ITEMS = {
   vordach: {
     name: 'Vordach', kategorie: 'Gebäude', versatz: -1.6,
     beschreibung: 'Ein Schindeldach auf zwei Pfosten über der Haustür, mit Regenrinne zum Tank. Darunter die Bank, auf der Jorin bei Regen sitzt und so tut, als würde er nicht auf den Regen warten.',
-    groesse: [4, 1], hoch: 56, rand: 6, blockiert: false,
+    groesse: [4, 1], hoch: 56, rand: 6, blockiert: false, zustaende: ['hoch', 'hoch-licht', 'niedrig', 'niedrig-licht'],
+    // Gehört zur Hütte (daten.haus): Schaut man hinein, bleiben nur die Pfostenstümpfe, sonst verdeckt es die Küche
     zeichne: (g, P, o) => {
+      if (String(o.zustand).startsWith('niedrig')) {
+        baue(g, P, [{ box: [.06, .84, 0, .1, .1, 9], farbe: F.holz[2] }, { box: [3.84, .84, 0, .1, .1, 9], farbe: F.holz[2] }], 0, 4, 1);
+        return;
+      }
       baue(g, P, [
-        { box: [.06, .84, 0, .1, .1, 44], farbe: F.holz[2], muster: 'stamm' }, { box: [3.84, .84, 0, .1, .1, 44], farbe: F.holz[2], muster: 'stamm' },
+        { box: [.06, .84, 0, .1, .1, 44], farbe: F.holz[2] }, { box: [3.84, .84, 0, .1, .1, 44], farbe: F.holz[2] },
+        { box: [.02, .8, 0, .18, .18, 3], farbe: F.stein[2] }, { box: [3.8, .8, 0, .18, .18, 3], farbe: F.stein[2] },
         { box: [.02, .8, 42, 3.96, .14, 3], farbe: F.holz[1] },
         { flaeche: [[-.08, -.02, 52], [4.08, -.02, 52], [4.08, 1.08, 44], [-.08, 1.08, 44]], farbe: F.holz[2], ebene: 9 },
         { flaeche: [[-.08, 1.08, 44], [4.08, 1.08, 44], [4.08, 1.08, 42], [-.08, 1.08, 42]], farbe: F.holz[0], ebene: 9.5 },
@@ -982,20 +1246,10 @@ export const ITEMS = {
     },
   },
   lastenrad: {
-    name: 'Lastenrad', kategorie: 'Technik 2042', beschreibung: 'Jorins einziges Fahrzeug. Mit Rückenwind und Akku schafft es die 3 km nach Lindmoor in neun Minuten – mit 80 Kilo Honig, Holz oder Mira vorne drin.',
-    groesse: [2, 1], hoch: 26, rand: 8, blockiert: true, schatten: [18, 6],
-    zeichne: (g, P, o) => {
-      const [x, y] = P(1, .5, 0);
-      const rad = (cx, cy) => { ellipse(g, cx, cy, 5, 5, '#22202c'); ellipse(g, cx, cy, 3.4, 3.4, F.stein[3]); ellipse(g, cx, cy, 2.4, 2.4, '#00000000'); px(g, cx, cy, F.stein[1]); };
-      rad(x - 13, y - 4); rad(x + 13, y - 2);
-      line(g, x - 13, y - 5, x + 2, y - 5, F.tuerkis[2]); line(g, x + 2, y - 5, x + 12, y - 3, F.tuerkis[2]); line(g, x + 5, y - 5, x + 8, y - 16, F.tuerkis[1]);
-      rect(g, x + 5, y - 18, 6, 2, '#22202c'); line(g, x + 11, y - 3, x + 14, y - 18, F.tuerkis[1]); rect(g, x + 12, y - 20, 5, 2, '#22202c');
-      // Kiste vorne
-      poly(g, [[x - 16, y - 16], [x + 1, y - 16], [x + 1, y - 6], [x - 16, y - 6]], F.holzHell[2]);
-      for (let i = 0; i < 3; i++) line(g, x - 16, y - 13 + i * 3, x + 1, y - 13 + i * 3, F.holzHell[1]);
-      rect(g, x - 16, y - 17, 18, 1, F.holzHell[4]);
-      rect(g, x - 1, y - 8, 5, 4, '#2a2a3a'); px(g, x + 1, y - 7, '#6cf08a');
-    },
+    name: 'Lastenrad', kategorie: 'Technik 2042', beschreibung: 'Jorins einziges Fahrzeug, ein Long John: vorne tief die Ladekiste, hinten der Nabenmotor, der Akku im Rahmen. Mit Rückenwind schafft es die 3 km nach Lindmoor in neun Minuten – mit 80 Kilo Honig, Holz oder Mira vorne drin.',
+    groesse: [2, 1], hoch: 34, rand: 8, blockiert: true, schatten: [18, 6], drehbar: true,
+    licht: () => [{ gx: 1.5, gy: .5, z: 15, r: 8, farbe: '255,240,200', staerke: .35 }],
+    zeichne: (g, P, o) => lastenrad(g, P, { r: o.r, a: 2, b: 1 }),
   },
   pilzsensor: {
     name: 'Myzel-Sensor', kategorie: 'Technik 2042', beschreibung: 'Ein Ohr des Wurzelnetzes. Der Stab steckt im Pilzgeflecht und übersetzt dessen Signale. Leuchtet türkis, wenn der Wald „spricht“.',
@@ -1048,21 +1302,57 @@ export const ITEMS = {
     },
   },
   haengematte: {
-    name: 'Hängematte am Teich', vorschau: 'leer', kategorie: 'Möbel', beschreibung: 'Zwischen zwei Pfosten gespannt, mit Blick aufs Wasser. Gewebt aus alten Kletterseilen. Hier liegt Jorin nach dem Mittag und hört den Fröschen zu. Offiziell „Waldbeobachtung“.',
-    groesse: [2, 1], hoch: 40, rand: 8, blockiert: false, zustaende: ['leer', 'belegt'], schatten: [18, 5],
+    name: 'Hängematte am Teich', vorschau: 'belegt', kategorie: 'Möbel', beschreibung: 'Zwischen zwei Pfosten gespannt, mit Blick aufs Wasser. Gewebt aus alten Kletterseilen. Hier liegt Jorin nach dem Mittag und hört den Fröschen zu. Offiziell „Waldbeobachtung“.',
+    groesse: [2, 1], hoch: 44, rand: 10, blockiert: false, zustaende: ['leer', 'belegt'], schatten: [18, 5],
+    // Das Tuch ist eine durchhängende Mulde: längs hängt es zur Mitte durch, quer ist es eine Rinne.
+    // Von oben sieht man in die hintere Hälfte hinein (Innenseite, gestreift) und auf die Außenseite der vorderen.
+    // Liegt jemand darin (zustand 'belegt'), malt die Hängematte die Decke über dem Körper, die Figur nur den Kopf.
     zeichne: (g, P, o) => {
       const b = o.zustand === 'belegt';
-      baue(g, P, [{ box: [.02, .44, 0, .12, .12, 30], farbe: F.holz[2], muster: 'stamm' }, { box: [1.86, .44, 0, .12, .12, 30], farbe: F.holz[2], muster: 'stamm' }], 0, 2, 1);
-      // Tuch als durchhängende Bahn
-      const z = (u) => 27 - Math.sin(u * Math.PI) * (b ? 15 : 11);
-      for (let i = 0; i < 24; i++) {
-        const u0 = i / 24, u1 = (i + 1) / 24, x0 = .14 + u0 * 1.72, x1 = .14 + u1 * 1.72;
-        const w = .1 + Math.sin(u0 * Math.PI) * .28;
-        poly(g, [P(x0, .5 - w, z(u0) + 3), P(x1, .5 - w, z(u1) + 3), P(x1, .5 + w, z(u1)), P(x0, .5 + w, z(u0))], i % 4 < 2 ? '#e8734a' : '#f2e6c8');
-        poly(g, [P(x0, .5 + w, z(u0)), P(x1, .5 + w, z(u1)), P(x1, .5 + w, z(u1) - 2), P(x0, .5 + w, z(u0) - 2)], i % 4 < 2 ? '#b8522e' : '#cfc0a0');
+      const X0 = .1, X1 = 1.5, ZE = 27, SAG = b ? 12 : 9, QUER = b ? 4.5 : 3.2;
+      const sn = (u) => Math.sin(Math.PI * Math.max(0, Math.min(1, u)));
+      const zl = (u) => ZE - SAG * sn(u);                       // Höhe der Saumkanten
+      const breit = (u) => .38 * Math.pow(sn(u), .5);           // halbe Breite quer (Kacheln)
+      const punkt = (u, v) => P(X0 + u * (X1 - X0), .5 + v * breit(u), zl(u) - QUER * Math.pow(sn(u), .8) * (1 - v * v));
+      const STREIF = ['#e8734a', '#f2e6c8', '#2fa39a', '#f2e6c8', '#e8734a', '#f2e6c8', '#2fa39a', '#f2e6c8'];
+      const NU = 30, NV = 8;
+      const pfosten = (x) => {
+        baue(g, P, [{ box: [x - .05, .45, 0, .1, .1, 35], farbe: F.holz[2] }, { box: [x - .065, .435, 35, .13, .13, 2], farbe: F.holz[1] }, { box: [x - .08, .42, 0, .16, .16, 2], farbe: F.erde ? F.erde[1] : F.holz[0] }], 0, 2, 1);
+      };
+      const seile = (xp, u) => { const [gx, gy] = punkt(u, 0); for (const dv of [-.05, 0, .05]) LN(g, P(xp, .5 + dv, 32), [gx, gy], dv ? '#bfa57a' : '#e2cc9c'); };
+      const quad = (u0, u1, v0, v1, farbe) => poly(g, [punkt(u0, v0), punkt(u1, v0), punkt(u1, v1), punkt(u0, v1)], farbe);
+      // hinterer Pfosten mit Abspannung, Seile zum hinteren Ende
+      pfosten(-.1); seile(-.1, 0);
+      // hintere Hälfte: Innenseite, längs gestreift, zur Mitte hin etwas im Schatten
+      for (let j = 0; j < NV / 2; j++) for (let i = 0; i < NU; i++) {
+        const v0 = -1 + j * 2 / NV, v1 = v0 + 2 / NV;
+        quad(i / NU, (i + 1) / NU, v0, v1, shade(STREIF[j], j === NV / 2 - 1 ? -.12 : .04));
       }
-      if (b) { const [x, y] = P(1.1, .5, 17); ellipse(g, x, y - 3, 12, 4, '#3f8f3e'); ellipse(g, x - 2, y - 4, 8, 2.5, '#56a650'); } // Wolldecke über dem Bauch
-      line(g, ...P(.08, .5, 30).map(Math.round), ...P(.14, .5, 30).map(Math.round), F.holzHell[1]);
+      // Körper unter der Wolldecke
+      if (b) {
+        // Füße hinten (kleines x), der Kopf liegt vorne bei u ≈ 0,85: den malt die Figur (Jorin liegt auf 32,51)
+        for (let i = 0; i <= 26; i++) {
+          const u = .1 + i / 26 * .64, k = Math.sin(Math.PI * (u - .1) / .64);
+          const [x, y] = punkt(u, 0), hb = 2.5 + 3.5 * Math.sqrt(k);
+          ellipse(g, x, y - 1 - hb * .7, 4, hb * .75, '#3f8f3e');
+          ellipse(g, x - 1, y - 1 - hb * 1.05, 2.4, hb * .4, '#56a650');
+        }
+        // Karomuster auf der Decke und Socken am Fußende
+        for (const u of [.28, .44, .6]) { const [x, y] = punkt(u, 0); LN(g, [x, y - 8], [x + 1, y - 3], '#2f6e2c'); }
+        const [fx, fy] = punkt(.1, 0); rect(g, fx - 2, fy - 6, 3, 2, '#c8383c'); px(g, fx - 3, fy - 5, '#c8383c'); px(g, fx - 1, fy - 6, '#e86a6a');
+      }
+      // vordere Hälfte: Außenseite des Tuchs (dunkler)
+      for (let j = NV / 2; j < NV; j++) for (let i = 0; i < NU; i++) {
+        const v0 = -1 + j * 2 / NV, v1 = v0 + 2 / NV;
+        quad(i / NU, (i + 1) / NU, v0, v1, shade(STREIF[j], -.22 - (j - NV / 2) * .04));
+      }
+      // Säume: hinten dunkel, vorne mit Lichtkante
+      for (let i = 0; i < NU; i++) {
+        LN(g, punkt(i / NU, -1), punkt((i + 1) / NU, -1), '#8a3a24');
+        LN(g, punkt(i / NU, 1), punkt((i + 1) / NU, 1), '#fff1d0');
+      }
+      // vorderer Pfosten zuletzt (steht vor dem Tuchende)
+      seile(1.9, 1); pfosten(1.9);
     },
   },
   drohnennest: {

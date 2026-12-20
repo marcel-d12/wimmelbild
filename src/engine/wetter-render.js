@@ -239,6 +239,95 @@ export function blaetter(g, t, W, v) {
   g.globalAlpha = 1;
 }
 
+// ---------- Laubfall: einzelne Blätter lösen sich aus den Kronen der Laubbäume ----------
+// Es ist August: normal fällt nur hin und wieder ein Blatt, bei Wind deutlich mehr. Jedes Blatt hängt nur an
+// t und am Baum (kein Zustand, der sich aufsummiert), so passt es zum Zeit-Loop und zum Vor- und Zurückspulen.
+// Bäume werden einmal pro Item-Liste in Kacheln von 512 Welt-Pixeln einsortiert, pro Bild werden nur die
+// Kacheln im Ausschnitt angesehen. Gezeichnet wird als Schicht über den Items (vor dem Licht).
+// Krone je Baumart: Mitte über dem Fuß (Pixel), halbe Breite, halbe Höhe, Plätze (gleichzeitig mögliche Blätter), Farben
+const LAUB_BAUM = {
+  laubbaum: { cy: 82, rx: 26, ry: 18, n: 2 }, eiche: { cy: 119, rx: 38, ry: 26, n: 3 },
+  birke: { cy: 100, rx: 14, ry: 18, n: 2, farben: ['#5d9a31', '#86c23c', '#b5e05a', '#e0c840'] },
+  obstbaum: { cy: 51, rx: 20, ry: 14, n: 1 }, dorflinde: { cy: 116, rx: 60, ry: 36, n: 8 },
+  stadtbaum: { cy: 75, rx: 20, ry: 16, n: 1 },
+  bluetenbaum: { cy: 59, rx: 18, ry: 13, n: 1, farben: ['#e57ab0', '#f7a9cf', '#ffe0ef', '#70b23c'] },
+};
+const LAUB_FARBEN = ['#468a30', '#70b23c', '#aad65c', '#c8b840', '#d89a34'];   // ein paar gelbe: erste Sommermüde
+const HERBST_FARBEN = ['#a6432a', '#de7634', '#f4a83e', '#ffd86a'];
+const MAX_LAUB = 80, LAUB_ZELLE = 512;
+const laubIndex = new WeakMap();
+function laubBaeume(items) {
+  let ix = laubIndex.get(items);
+  if (ix && ix.n === items.length) return ix;
+  const zellen = new Map();
+  for (const it of items) {
+    const k = LAUB_BAUM[it.typ];
+    if (!k) continue;
+    const s = it.typ === 'laubbaum' ? 1 + (it.variante || 0) * .07 : 1;
+    const [x, y] = toScreen(it.pos[0] + (it.a || 1) / 2, it.pos[1] + (it.b || 1) / 2);
+    const b = { it, x, y, cy: k.cy * s, rx: k.rx * s, ry: k.ry * s, n: k.n, seed: it.pos[0] * 13.7 + it.pos[1] * 7.3,
+      farben: k.farben || (it.typ === 'laubbaum' && it.variante === 2 ? HERBST_FARBEN : LAUB_FARBEN) };
+    const key = Math.floor(x / LAUB_ZELLE) * 4096 + Math.floor(y / LAUB_ZELLE);
+    if (!zellen.has(key)) zellen.set(key, []);
+    zellen.get(key).push(b);
+  }
+  ix = { n: items.length, zellen };
+  laubIndex.set(items, ix);
+  return ix;
+}
+export function laubFall(g, t, W, items, v) {
+  if (!W || !items) return;
+  const z = g.getTransform().a;
+  if (z < .45) return;                                  // weit weg: Blätter wären kleiner als ein Bildpunkt
+  const { zellen } = laubBaeume(items);
+  const boe = W.boe || 0;
+  // Anteil der Plätze, an denen gerade ein Blatt fällt: windstill etwa jedes zehnte, im Sturm mehr als die Hälfte
+  // (weit herausgezoomt etwas weniger: dort sind es nur noch Pünktchen, und die Obergrenze soll nicht greifen)
+  const anteil = Math.min(.6, .1 + Math.max(0, boe - .15) * .8 + W.regen * .08) * Math.min(1, z / 2);
+  const drift = .08 + boe * .9;                         // seitlich pro Pixel Fall (Westwind: nach rechts)
+  let gezeichnet = 0;
+  const cx0 = Math.floor((v.x0 - 80) / LAUB_ZELLE), cx1 = Math.floor((v.x1 + 80) / LAUB_ZELLE);
+  const cy0 = Math.floor((v.y0 - 40) / LAUB_ZELLE), cy1 = Math.floor((v.y1 + 160) / LAUB_ZELLE);
+  for (let cx = cx0; cx <= cx1; cx++) for (let cy = cy0; cy <= cy1; cy++) {
+    const zelle = zellen.get(cx * 4096 + cy);
+    if (!zelle) continue;
+    for (const b of zelle) {
+      if (b.x + b.rx + 60 < v.x0 || b.x - b.rx - 20 > v.x1 || b.y < v.y0 || b.y - b.cy - b.ry > v.y1) continue;
+      for (let j = 0; j < b.n; j++) {
+        // Ein Platz: alle `per` Sekunden ein neuer Versuch, ob dabei ein Blatt fällt, entscheidet der Zufall
+        const per = 5.5 + h2(b.seed, j) * 3.5, u = t / per + h2(j + 3, b.seed), c = Math.floor(u), s = (u - c) * 1.35;   // s > 1: liegt am Boden
+        if (h2(b.seed + c * .37, j + 11) > anteil) continue;
+        const a = h2(c, b.seed + j), q = h2(b.seed - c, j + 5);
+        const x0 = b.x + (a * 2 - 1) * b.rx * .8, y0 = b.y - b.cy + (q - .3) * b.ry;
+        const yb = b.y - 3 + h2(c + j, b.seed * .5) * 9;          // landet am Fuß des Baums, etwas davor oder dahinter
+        const fall = Math.max(4, yb - y0);
+        const k = Math.min(1, s);
+        // Blätter fallen nicht gerade: sie pendeln und treiben mit dem Wind
+        const ph = a * 6.3, pendel = Math.sin(k * (7 + q * 5) + ph) * (2 + q * 2) * (1 - k * .5);
+        let x = x0 + fall * k * drift * (.6 + q * .6) + pendel;
+        let y = y0 + fall * (k * .82 + k * k * .18);
+        if (!(x > v.x0 && x < v.x1 && y > v.y0 && y < v.y1)) continue;
+        // Neigung der Krone im Wind mitnehmen (oben weht sie weiter als unten)
+        if (boe > .3) x += neigung(b.it, t, W) * (b.y - y);
+        const alpha = s > 1 ? (1.35 - s) / .35 : Math.min(1, k * 8);
+        g.globalAlpha = alpha;
+        g.fillStyle = b.farben[(c + j * 3 + (b.seed | 0)) % b.farben.length];
+        const X = Math.round(x), Y = Math.round(y);
+        if (s > 1) g.fillRect(X, Y, 2, 1);                       // liegt flach am Boden
+        else {
+          const f = (Math.floor(t * (5 + q * 5) + a * 4)) & 3;    // trudelt: Lage wechselt
+          if (f === 0) g.fillRect(X, Y, 2, 1);
+          else if (f === 1) { g.fillRect(X, Y, 1, 1); g.fillRect(X + 1, Y + 1, 1, 1); }
+          else if (f === 2) g.fillRect(X, Y, 1, 2);
+          else { g.fillRect(X + 1, Y, 1, 1); g.fillRect(X, Y + 1, 1, 1); if (q > .6) g.fillRect(X + 2, Y, 1, 1); }
+        }
+        if (++gezeichnet >= MAX_LAUB) { g.globalAlpha = 1; return; }
+      }
+    }
+  }
+  g.globalAlpha = 1;
+}
+
 // ---------- Regenschirm über einer Figur ----------
 export function schirm(g, x, y, farbe, dir, t) {
   // (x, y) = Kopfoberkante der Figur. Kuppel aus Segmenten, abwechselnd hell und dunkel

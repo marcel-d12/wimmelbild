@@ -118,6 +118,7 @@ function tick(now) {
     const k = 1 - Math.pow(0.002, dt);
     R.cam.x += (x - R.cam.x) * k; R.cam.y += (y - R.cam.y) * k;
   }
+  begrenzeKamera();
   const wegeVon = S.o.wege && S.auswahl?.kind === 'fig' ? S.auswahl.ref : null;
   R.frame(S.t, { ...S.o, t: S.t, T: S.T, auswahl: S.auswahl, hover: S.hover, maus: S.maus, wegeVon, folge: S.folge, dachWeg: S.o.dach, zusatzBlasen });
   if (ton.an) vertone();
@@ -127,16 +128,33 @@ function tick(now) {
   requestAnimationFrame(tick);
 }
 
+// Texte und Regler nur anfassen, wenn sich etwas ändert: jedes Setzen zwingt den Browser sonst
+// in jedem Bild zu Stil- und Layout-Arbeit
+const hudAlt = {};
+function setzeWenn(id, feld, wert) {
+  const k = id + '.' + feld;
+  if (hudAlt[k] === wert) return;
+  hudAlt[k] = wert;
+  if (feld === 'left') $(id).style.left = wert; else $(id)[feld] = wert;
+}
+// Kamera auf der Karte halten: Die Bildmitte bleibt über dem Boden (kein Wegschieben ins Leere),
+// und der Zoom nicht unter dem kleinsten Wert (auch nach Größenänderung des Fensters)
+function begrenzeKamera() {
+  if (R.cam.zoom < minZoom()) R.cam.zoom = minZoom();
+  const [gx, gy] = toGrid(R.cam.x, R.cam.y);
+  const kx = Math.max(0, Math.min(welt.W, gx)), ky = Math.max(0, Math.min(welt.H, gy));
+  if (kx !== gx || ky !== gy) [R.cam.x, R.cam.y] = toScreen(kx, ky);
+}
 function hud() {
   const l = R.tageslicht(S.t);
   const h = Math.floor(l.uhr), m = Math.floor((l.uhr - h) * 60);
-  $('uhrzeit').textContent = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+  setzeWenn('uhrzeit', 'textContent', `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`);
   const wt = welt.ctx.wetter;
-  $('loopzeit').textContent = `Tag ${welt.durchlauf + 1}${wt ? ' · ' + wt.kurz : ''} · T+${fmt(S.t)}`;
-  $('loopzeit').title = wt ? wt.name + ': ' + wt.beschreibung : '';
+  setzeWenn('loopzeit', 'textContent', `Tag ${welt.durchlauf + 1}${wt ? ' · ' + wt.kurz : ''} · T+${fmt(S.t)}`);
+  setzeWenn('loopzeit', 'title', wt ? wt.name + ': ' + wt.beschreibung : '');
   if (!$('admin').hidden) {
-    $('kopfzeiger').style.left = (S.t / L * 100) + '%';
-    if (document.activeElement !== $('regler')) $('regler').value = S.t;
+    setzeWenn('kopfzeiger', 'left', (Math.round(S.t / L * 4000) / 40) + '%');
+    if (document.activeElement !== $('regler')) setzeWenn('regler', 'value', String(Math.round(S.t * 10) / 10));
   }
 }
 
@@ -194,8 +212,13 @@ cv.addEventListener('wheel', (e) => {
   e.preventDefault();
   setzeZoom(R.cam.zoom + (e.deltaY < 0 ? 1 : -1) * (R.cam.zoom >= 2 ? 1 : 0.5), e.clientX, e.clientY);
 }, { passive: false });
+// Kleinster Zoom: Man sieht immer nur einen Ausschnitt (ein paar Häuser), nie die ganze Karte.
+// Das hält das Bild ruhig und schnell. Auf dem Handy (schmal) darf man weiter heraus.
+// Eine Szene kann eigene Werte mitbringen (minZoom, minZoomHandy). Mit #weit in der Adresse (für Werkzeuge
+// und Übersichtsfotos, z. B. tools/foto.mjs) geht es wie früher bis Zoom 1 heraus.
+const minZoom = () => HASH.includes('weit') ? 1 : window.innerWidth < 700 ? (WELT.minZoomHandy ?? 1) : (WELT.minZoom ?? 2);
 function setzeZoom(z, cx, cy) {
-  z = Math.max(1, Math.min(8, z));
+  z = Math.max(minZoom(), Math.min(8, z));
   if (z === R.cam.zoom) return;
   const [wx, wy] = R.screenToWorld(cx, cy);
   R.cam.zoom = z;
@@ -322,7 +345,9 @@ function aktualisiereInfo(neu) {
     const jetztText = it.def.infoJetzt ? it.def.infoJetzt(welt.wetterBei(S.t), welt.ctx.wetter, S.t, $('uhrzeit').textContent) : '';
     // Geräte mit eigener Tafel (Abfahrtsanzeige, ABBE-Säule, Hain): sehen aus wie das echte Gerät, siehe anzeigen.js
     const tafel = it.def.anzeige ? anzeigeHTML(it.def.anzeige(welt.wetterBei(S.t), welt.ctx.wetter, S.t, $('uhrzeit').textContent)) : '';
-    const sig = it.uid + '|' + zst + '|' + jetztText + '|' + tafel;
+    // Die Laufschrift-Verzögerung (animation-delay) ändert sich mit jeder Abfrage, gehört aber nicht zum Inhalt:
+    // ohne sie im Vergleich wird das Fenster nur neu gebaut, wenn sich wirklich etwas ändert
+    const sig = it.uid + '|' + zst + '|' + jetztText + '|' + tafel.replace(/animation-delay:[^;"]*/g, '');
     if (!neu && sig === infoSig) return;
     infoSig = sig;
     box.dataset.id = '';

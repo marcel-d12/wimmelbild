@@ -22,26 +22,47 @@ function geschert(s, L) {
   let c = m.get(L);
   if (!c) {
     c = document.createElement('canvas'); c.width = s.img.width + L; c.height = s.img.height;
-    const cg = c.getContext('2d'), ay = Math.max(1, s.ay);
-    let y0 = 0, d0 = Math.round(L * (ay - 0) / ay);
+    // ay und Zeilen wie im ungeschnittenen Bild rechnen (cy = oben abgeschnittene Zeilen, siehe welt.js)
+    const cy = s.cy || 0, cg = c.getContext('2d'), ay = Math.max(1, s.ay + cy);
+    let y0 = 0, d0 = Math.max(0, Math.round(L * (ay - cy) / ay));
     // Zeilen mit gleicher Verschiebung als ein Streifen kopieren
     for (let y = 1; y <= s.img.height; y++) {
-      const d = y < s.img.height ? Math.max(0, Math.round(L * (ay - y) / ay)) : -1;
+      const d = y < s.img.height ? Math.max(0, Math.round(L * (ay - y - cy) / ay)) : -1;
       if (d !== d0) { cg.drawImage(s.img, 0, y0, s.img.width, y - y0, d0, y0, s.img.width, y - y0); y0 = y; d0 = d; }
     }
     m.set(L, c);
   }
   return c;
 }
+// Weicher Schatten (Ellipse) eines Items mit wechselndem Zustand, vorgemalt je Größe und Zoom
+const SCHATTEN_BILDER = new Map();
+function schattenBild(rx, ry, z) {
+  const k = rx + ',' + ry + ',' + z;
+  let b = SCHATTEN_BILDER.get(k);
+  if (!b) {
+    const c = document.createElement('canvas');
+    const mx = Math.ceil(rx * z) + 2, my = Math.ceil(ry * z) + 2;
+    c.width = mx * 2; c.height = my * 2;
+    const cg = c.getContext('2d');
+    cg.fillStyle = 'rgba(8,10,34,0.2)';
+    cg.beginPath(); cg.ellipse(mx, my, rx * z, ry * z, 0, 0, Math.PI * 2); cg.fill();
+    SCHATTEN_BILDER.set(k, b = { c, mx, my });
+  }
+  return b;
+}
 const LIEGT = new Set(['liegen', 'doomscrollen', 'bettschlaf', 'haengen']);
 const SCHATTEN = { lastrobo: 13, reh: 7, fuchs: 6, hase: 3, hoernchen: 3, wildschwein: 8, roboter: 10, biber: 5, reiher: 4, eule: 4, drohne: 5, mensch: 7, krume: 9, huhn: 3, katze: 4, storch: 5 };
 
 const FPS_ITEM = 6;
+// Licht-Ebene in halber Auflösung: Die Lichtkegel sind weiche Verläufe, das fällt nicht auf,
+// spart aber drei Viertel der Pixel (nachts der teuerste Teil eines Bilds)
+const LICHT_SKALA = 0.5;
 
 export class Renderer {
   constructor(cv, welt) {
     this.cv = cv;
-    this.g = cv.getContext('2d');
+    // alpha: false: das Bild ist immer deckend (Himmel-Verlauf), der Browser muss es nicht mischen
+    this.g = cv.getContext('2d', { alpha: false });
     this.welt = welt;
     this.cam = { x: 0, y: 200, zoom: 3 };
     this.pickList = [];
@@ -53,7 +74,7 @@ export class Renderer {
     const r = this.cv.getBoundingClientRect();
     this.dpr = dpr;
     this.cv.width = Math.round(r.width * dpr); this.cv.height = Math.round(r.height * dpr);
-    this.light.width = this.cv.width; this.light.height = this.cv.height;
+    this.light.width = Math.ceil(this.cv.width * LICHT_SKALA); this.light.height = Math.ceil(this.cv.height * LICHT_SKALA);
     this.cssW = r.width; this.cssH = r.height;
   }
   // effektiver Pixel-Zoom (Gerätepixel pro Weltpixel), immer ganzzahlig
@@ -97,16 +118,19 @@ export class Renderer {
     const nacht = licht.dunkel, grau = Math.min(1, (licht.trueb || 0) * 2.2);
     bg.addColorStop(0, mixRGB(mixArr([120, 196, 214], [150, 160, 172], grau), [16, 20, 52], nacht));
     bg.addColorStop(1, mixRGB(mixArr([236, 226, 180], [196, 200, 204], grau), [36, 30, 70], nacht));
-    g.fillStyle = bg; g.fillRect(0, 0, W, H);
+    // Liegt das ganze Bild über dem Boden (alle vier Ecken auf der Karte), verdeckt der Boden den Himmel ganz:
+    // dann spart man sich das Füllen des ganzen Bilds
+    const aufKarte = (px, py) => { const [gx, gy] = toGrid((px - ox) / z, (py - oy) / z); return gx >= .5 && gy >= .5 && gx <= welt.W - .5 && gy <= welt.H - .5; };
+    if (!(aufKarte(0, 0) && aufKarte(W, 0) && aufKarte(0, H) && aufKarte(W, H))) { g.fillStyle = bg; g.fillRect(0, 0, W, H); }
 
     g.setTransform(z, 0, 0, z, ox, oy);
     const view = { x0: -ox / z - 40, y0: -oy / z - 40, x1: (W - ox) / z + 40, y1: (H - oy) / z + 140 };
     // Boden
     const B = welt.boden;
+    // nur den sichtbaren Ausschnitt des (großen) Bodenbilds kopieren
+    const sx0 = Math.max(0, Math.floor(-ox / z - B.x) - 2), sy0 = Math.max(0, Math.floor(-oy / z - B.y) - 2);
+    const sx1 = Math.min(B.c.width, Math.ceil((W - ox) / z - B.x) + 2), sy1 = Math.min(B.c.height, Math.ceil((H - oy) / z - B.y) + 2);
     {
-      // nur den sichtbaren Ausschnitt des (großen) Bodenbilds kopieren
-      const sx0 = Math.max(0, Math.floor(-ox / z - B.x) - 2), sy0 = Math.max(0, Math.floor(-oy / z - B.y) - 2);
-      const sx1 = Math.min(B.c.width, Math.ceil((W - ox) / z - B.x) + 2), sy1 = Math.min(B.c.height, Math.ceil((H - oy) / z - B.y) + 2);
       // nasser Boden mit Pfützen: wird im Hintergrund gebaut (baueNass) und in Stufen mit dem trockenen Boden
       // gemischt (nassMix). So kostet die Nässe pro Bild nichts extra, nur beim Wechsel der Stufe.
       const N = baueNass(B);
@@ -117,7 +141,7 @@ export class Renderer {
 
     }
     const v = WR.ausschnitt(W, H, ox, oy, z);
-    this.wasser(t);
+    this.wasser(t, sy0, sy1, sx0, sx1);
     if (Wt) { WR.regenRinge(g, t, Wt, B, v); WR.regenTiere(g, t, Wt, welt.def.effekte || {}, v); }
     if (o.gitter) this.gitter();
 
@@ -125,36 +149,38 @@ export class Renderer {
     const T = o.T ?? t;
     const offen = new Set();
     const figPos = (id) => { const c = id && welt.comp.figuren.get(id); if (!c) return null; const st = stateAt(c, welt.figurZeit(c, t, T)); return [st.x, st.y]; };
-    for (const h of welt.haeuser) {
-      const drin = (p) => p && welt.inHaus(p[0], p[1]) === h;
-      if (o.dachWeg || drin(o.maus) || drin(figPos(o.folge)) || drin(o.auswahl?.kind === 'fig' ? figPos(o.auswahl.ref.id) : null)) offen.add(h);
-    }
+    // Häuser der Maus, der verfolgten und der gewählten Figur: einmal pro Bild (nicht einmal pro Haus)
+    const hausBei = (p) => p ? welt.inHaus(p[0], p[1]) : null;
+    const offenWeil = o.dachWeg ? null : [hausBei(o.maus), hausBei(figPos(o.folge)), hausBei(o.auswahl?.kind === 'fig' ? figPos(o.auswahl.ref.id) : null)];
+    for (const h of welt.haeuser) if (!offenWeil || offenWeil.includes(h)) offen.add(h);
     this.offen = offen;
-    const hausVon = (it) => it.daten?.haus ? welt.haeuser.find(h => h.id === it.daten.haus) : null;
+    const IP = this.itemPlaetze();
+    // Licht im Haus: einmal pro Haus und Bild nachsehen
+    const hausLicht = new Map();
+    const licht_an = (h) => { let l = hausLicht.get(h); if (l === undefined) hausLicht.set(h, l = welt.zustand(welt.byId.get(h.id), t) === 'licht'); return l; };
 
     // Zeichenliste
     const list = [];
     const dynSchatten = [];
-    for (const it of welt.items) {
-      const [sx, sy] = toScreen(it.pos[0], it.pos[1]);
-      if (sx < view.x0 - 160 || sx > view.x1 + 160 || sy < view.y0 - 60 || sy > view.y1 + 230) continue;
-      let zst = welt.zustand(it, t);
-      let key = it.key;
-      const h = hausVon(it);
+    const vx0 = view.x0 - 160, vx1 = view.x1 + 160, vy0 = view.y0 - 60, vy1 = view.y1 + 230;
+    const items = welt.items;
+    for (let i = 0; i < items.length; i++) {
+      const sx = IP.sx[i], sy = IP.sy[i];
+      if (sx < vx0 || sx > vx1 || sy < vy0 || sy > vy1) continue;
+      const it = items[i];
+      let key = it.key, zst;
+      const h = IP.haus[i];
       if (h) {
         const auf = offen.has(h);
-        if (it.def.istDach) { if (auf) continue; key = h.pos[0] + h.groesse[0] + h.pos[1] + h.groesse[1]; }
-        else {
-          const lit = welt.zustand(welt.byId.get(h.id), t) === 'licht';
-          zst = (auf && it.daten.vorn ? 'niedrig' : 'hoch') + (lit ? '-licht' : '');
-        }
-      }
+        if (it.def.istDach) { if (auf) continue; key = h.pos[0] + h.groesse[0] + h.pos[1] + h.groesse[1]; zst = welt.zustand(it, t); }
+        else zst = (auf && it.daten.vorn ? 'niedrig' : 'hoch') + (licht_an(h) ? '-licht' : '');
+      } else zst = welt.zustand(it, t);
       const nb = it.def.bilder?.[zst] ?? it.def.bilder?.standard ?? 1;
       // Windräder und Anemometer drehen mit dem Wind (Phase aus dem Wetter; bei Sonne wie bisher 6 Bilder/s)
       const frame = nb > 1 ? Math.floor((it.def.wind && Wt ? Wt.phase / .87 : t) * FPS_ITEM) % nb : 0;
       const s = itemSprite(it, zst, frame);
       if (it.def.schatten && it.def.zustaende && (!it.def.schattenBei || it.def.schattenBei.includes(zst))) dynSchatten.push([it, it.def.schatten]);
-      list.push({ key, kind: 'item', ref: it, s, x: sx - s.ax, y: sy - s.ay, zst, gx: it.pos[0] + it.a / 2, gy: it.pos[1] + it.b / 2, neig: WR.neigung(it, t, Wt) });
+      list.push({ key, kind: 'item', ref: it, s, x: sx - s.ax, y: sy - s.ay, zst, gx: IP.gx[i], gy: IP.gy[i], neig: WR.neigung(it, t, Wt), inH: IP.inH[i] });
     }
     const figs = [];
     for (const [id, c] of welt.comp.figuren) {
@@ -176,7 +202,7 @@ export class Renderer {
       // Pfützenhüpfen: Sprungbogen über 0,44 s, sieben Pixel hoch (weich, Pixel für Pixel)
       if (st.anim === 'huepfen') { const u = st.at % 1.1; if (u > .18 && u < .62) sy -= Math.round(Math.sin((u - .18) / .44 * Math.PI) * 7); }
       const liegt = art === ARTEN.mensch && LIEGT.has(st.anim);
-      const e = { key: st.x + st.y + (art.schwebt ? .3 : 0) + (liegt ? 1.2 : 0) + .001, kind: 'fig', ref: c, s, x: Math.round(sx) - s.ax, y: Math.round(sy) - s.ay, st, sx: Math.round(sx), sy: Math.round(sy), gx: st.x, gy: st.y, bx: gx0, by: gy0, art, liegt };
+      const e = { key: st.x + st.y + (art.schwebt ? .3 : 0) + (liegt ? 1.2 : 0) + .001, kind: 'fig', ref: c, s, x: Math.round(sx) - s.ax, y: Math.round(sy) - s.ay, st, sx: Math.round(sx), sy: Math.round(sy), gx: st.x, gy: st.y, bx: gx0, by: gy0, art, liegt, inH: welt.inHaus(st.x, st.y) };
       list.push(e); figs.push(e);
     }
     // Was vor einem geschlossenen Haus steht, muss nach dem Dach gemalt werden
@@ -184,11 +210,11 @@ export class Renderer {
       if (offen.has(h)) continue;
       const x1 = h.pos[0] + h.groesse[0], y1 = h.pos[1] + h.groesse[1], K = x1 + y1;
       for (const e of list) {
-        if (e.kind === 'fig' && (e.st.hoehe || 0) > 40 && welt.inHaus(e.gx, e.gy) === h) { e.key = K + .5; continue; }
+        if (e.kind === 'fig' && (e.st.hoehe || 0) > 40 && e.inH === h) { e.key = K + .5; continue; }
         if (e.key >= K || (e.kind === 'item' && e.ref.def.istDach)) continue;
         // Teile und Inhalt eines anderen Hauses bleiben bei ihrem eigenen Dach (sonst malt man sie darüber)
         if (e.kind === 'item' && e.ref.daten?.haus && e.ref.daten.haus !== h.id) continue;
-        const anderes = welt.inHaus(e.gx, e.gy);
+        const anderes = e.inH;   // Haus an der Stelle (vorab gesucht, siehe itemPlaetze bzw. Figuren oben)
         if (anderes && anderes !== h) continue;
         const sued = e.gy >= y1 && e.gx >= h.pos[0] - 1.5, ost = e.gx >= x1 && e.gy >= h.pos[1] - 1.5;
         if (sued || ost) e.key = K + .01 + e.key * .001;
@@ -197,10 +223,16 @@ export class Renderer {
     list.sort((a, b) => a.key - b.key || (a.kind === 'item' ? -1 : 1));
 
     // Schatten von Items mit wechselndem Zustand (z.B. der Baum, der heute gefällt wird)
-    g.fillStyle = 'rgba(8,10,34,0.2)';
-    for (const [it, sch] of dynSchatten) {
-      const [x, y] = toScreen(it.pos[0] + it.a / 2, it.pos[1] + it.b / 2);
-      g.beginPath(); g.ellipse(x + sch[0] * .45, y + sch[1] * .3, sch[0], sch[1], 0, 0, Math.PI * 2); g.fill();
+    // Die geglättete Ellipse kostete im Software-Canvas pro Stück spürbar Zeit (bei 50 Stück viele ms pro Bild),
+    // deshalb einmal je Größe und Zoom vorgemalt und als Bild gestempelt (in Bildschirm-Pixeln, auf ganze Pixel gerundet)
+    if (dynSchatten.length) {
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      for (const [it, sch] of dynSchatten) {
+        const [x, y] = toScreen(it.pos[0] + it.a / 2, it.pos[1] + it.b / 2);
+        const b = schattenBild(sch[0], sch[1], z);
+        g.drawImage(b.c, Math.round(ox + (x + sch[0] * .45) * z - b.mx), Math.round(oy + (y + sch[1] * .3) * z - b.my));
+      }
+      g.setTransform(z, 0, 0, z, ox, oy);
     }
 
     // Schatten der Figuren zuerst (liegen auf dem Boden)
@@ -215,7 +247,15 @@ export class Renderer {
     const fe = o.folge ? figs.find(e => e.ref.id === o.folge) : null;
     const sel = o.auswahl, hov = o.hover;
     this.pickList = list;
+    // Sichtbarer Bereich in Welt-Pixeln: Bilder ganz außerhalb werden gar nicht erst gezeichnet
+    const bx0 = -ox / z - 2, by0 = -oy / z - 2, bx1 = (W - ox) / z + 2, by1 = (H - oy) / z + 2;
     for (const e of list) {
+      const s = e.s;
+      const imBild = !(e.x > bx1 || e.y > by1 || e.y + s.h < by0 || e.x + s.w + (e.neig ? s.ay + (s.cy || 0) : 0) < bx0);
+      if (!imBild) {
+        if (e.kind === 'fig') { this.figur(e, t, true); this.figur(e, t, false); }
+        continue;
+      }
       const isSel = sel && sel.kind === e.kind && sel.ref === e.ref;
       const isHov = !isSel && hov && hov.kind === e.kind && hov.ref === e.ref;
       if (isSel || isHov) {
@@ -226,12 +266,16 @@ export class Renderer {
       }
       if (e.kind === 'fig') this.figur(e, t, true);
       let durch = false;
-      if (fe && e.kind === 'item' && e.ref.def.baum && e.key > fe.key && fe.sx > e.x + 4 && fe.sx < e.x + e.s.w - 4 && fe.sy > e.y + 10 && fe.sy - 40 < e.y + e.s.h - 14) durch = true;
+      if (fe && e.kind === 'item' && e.ref.def.baum && e.key > fe.key) {
+        // Rechteck des ungeschnittenen Bilds (wie früher), siehe zugeschnitten() in welt.js
+        const rx = e.x - (s.cx || 0), ry = e.y - (s.cy || 0), rw = s.w0 ?? s.w, rh = s.h0 ?? s.h;
+        if (fe.sx > rx + 4 && fe.sx < rx + rw - 4 && fe.sy > ry + 10 && fe.sy - 40 < ry + rh - 14) durch = true;
+      }
       if (durch) g.globalAlpha = .28;
       if (e.neig) {
         // Wind: Pflanze um ihren Fußpunkt scheren (oben weht sie weiter als unten). Die Scherung ist in ganzen
         // Pixeln vorberechnet und gemerkt (geschert()), schief gezeichnete Bilder wären viel zu langsam.
-        const L = Math.round(e.neig * e.s.ay);
+        const L = Math.round(e.neig * (e.s.ay + (e.s.cy || 0)));
         g.drawImage(L > 0 ? geschert(e.s, L) : e.s.img, e.x, e.y);
       } else g.drawImage(e.s.img, e.x, e.y);
       if (durch) g.globalAlpha = 1;
@@ -245,6 +289,7 @@ export class Renderer {
       WR.nebelSchwaden(g, t, Wt, welt.def.effekte || {}, v);
       WR.regen(g, t, Wt, v, welt, offenBei, licht.dunkel);
       WR.blaetter(g, t, Wt, v);
+      WR.laubFall(g, t, Wt, welt.items, v);   // einzelne Blätter fallen aus den Laubbäumen (wetter-render.js)
     }
     if (o.wege && o.wegeVon) this.wege(o.wegeVon, t);
 
@@ -262,6 +307,24 @@ export class Renderer {
     if (o.koordinaten && o.maus) this.kachelMarker(o.maus, ox, oy, z);
     this.figs = figs;
     return { licht };
+  }
+
+  // Feste Daten je Item (Bildschirm-Lage, Haus), einmal gerechnet statt in jedem Bild
+  itemPlaetze() {
+    const welt = this.welt, items = welt.items;
+    const P = this._plaetze;
+    if (P && P.items === items && P.n === items.length && P.haeuser === welt.haeuser) return P;
+    const n = items.length;
+    const Q = { items, n, haeuser: welt.haeuser, sx: new Float64Array(n), sy: new Float64Array(n), gx: new Float64Array(n), gy: new Float64Array(n), haus: new Array(n), inH: new Array(n) };
+    for (let i = 0; i < n; i++) {
+      const it = items[i];
+      [Q.sx[i], Q.sy[i]] = toScreen(it.pos[0], it.pos[1]);
+      Q.gx[i] = it.pos[0] + it.a / 2; Q.gy[i] = it.pos[1] + it.b / 2;
+      // wie früher welt.haeuser.find(h => h.id === it.daten.haus): bei doppelter id gilt das erste Haus
+      Q.haus[i] = it.daten?.haus ? (welt.haeuser.find(h => h.id === it.daten.haus) || null) : null;
+      Q.inH[i] = welt.inHaus(Q.gx[i], Q.gy[i]);
+    }
+    return (this._plaetze = Q);
   }
 
   figur(e, t, davor) {
@@ -379,15 +442,21 @@ export class Renderer {
     }
   }
 
-  wasser(t) {
+  // Glitzern auf dem Wasser. Die Wasserpixel liegen zeilenweise sortiert vor (siehe baueBoden), also
+  // reicht es, den sichtbaren Zeilenbereich per Binärsuche zu finden (früher: alle 78 000 Pixel pro Bild).
+  wasser(t, sy0 = -Infinity, sy1 = Infinity, sx0 = -Infinity, sx1 = Infinity) {
     const g = this.g, B = this.welt.boden;
     const wp = B.wasser;
     g.fillStyle = 'rgba(200,245,255,0.75)';
     const n = wp.length / 2;
-    for (let i = 0; i < n; i += 23) {
+    const ab = (y) => { let lo = 0, hi = n; while (lo < hi) { const m = (lo + hi) >> 1; if (wp[m * 2 + 1] < y) lo = m + 1; else hi = m; } return lo; };
+    const i0 = sy0 > 0 ? Math.ceil(ab(sy0) / 23) * 23 : 0, i1 = sy1 < Infinity ? ab(sy1 + 1) : n;
+    for (let i = i0; i < i1; i += 23) {
+      const wx = wp[i * 2];
+      if (wx < sx0 - 6 || wx > sx1) continue;
       const ph = (i * 0.37 + t * 0.8) % 6;
       if (ph > 1.6) continue;
-      g.fillRect(B.x + wp[i * 2] + Math.floor(ph * 2), B.y + wp[i * 2 + 1], 3 - (ph > 1 ? 1 : 0), 1);
+      g.fillRect(B.x + wx + Math.floor(ph * 2), B.y + wp[i * 2 + 1], 3 - (ph > 1 ? 1 : 0), 1);
     }
   }
 
@@ -549,10 +618,13 @@ export class Renderer {
       return;
     }
     const L = this.light, lg = L.getContext('2d');
+    // Die Licht-Ebene ist kleiner (LICHT_SKALA); gezeichnet wird in Bildschirm-Pixeln wie bisher
+    lg.setTransform(1, 0, 0, 1, 0, 0);
     lg.globalCompositeOperation = 'source-over';
     lg.clearRect(0, 0, L.width, L.height);
     lg.fillStyle = `rgba(${farbe.join(',')},${alpha})`;
     lg.fillRect(0, 0, L.width, L.height);
+    lg.setTransform(LICHT_SKALA, 0, 0, LICHT_SKALA, 0, 0);
     const lights = [];
     for (const e of list) {
       if (e.kind !== 'item' || !e.ref.def.licht) continue;
@@ -597,6 +669,9 @@ export class Renderer {
     }
     for (const e of figs) if (e.ref.fig.art === 'krume') lights.push({ x: ox + e.sx * z, y: oy + (e.sy - 38) * z, r: 18 * z, farbe: '127,247,230', s: .5 });
     for (const e of figs) if (e.ref.fig.art === 'drohne') lights.push({ x: ox + e.sx * z, y: oy + (e.sy - 6) * z, r: 18 * z, farbe: '127,247,230', s: .45 });
+    // Lichter ganz außerhalb des Bilds tragen nichts bei
+    const CW = this.cv.width, CH = this.cv.height;
+    for (let i = lights.length - 1; i >= 0; i--) { const l = lights[i]; if (l.x + l.r < 0 || l.y + l.r < 0 || l.x - l.r > CW || l.y - l.r > CH) lights.splice(i, 1); }
     lg.globalCompositeOperation = 'destination-out';
     for (const l of lights) {
       const gr = lg.createRadialGradient(l.x, l.y, 0, l.x, l.y, l.r);
@@ -604,13 +679,15 @@ export class Renderer {
       lg.fillStyle = gr; lg.fillRect(l.x - l.r, l.y - l.r, l.r * 2, l.r * 2);
     }
     const g = this.g;
-    g.drawImage(L, 0, 0);
+    // ohne Glättung: 2×2-Blöcke in einem weichen Verlauf sieht man nicht, Glätten kostet aber viel
+    g.drawImage(L, 0, 0, L.width, L.height, 0, 0, L.width / LICHT_SKALA, L.height / LICHT_SKALA);
     g.globalCompositeOperation = 'lighter';
     const k = Math.min(1, alpha * 1.4);
     for (const l of lights) {
       const gr = g.createRadialGradient(l.x, l.y, 0, l.x, l.y, l.r * .8);
       gr.addColorStop(0, `rgba(${l.farbe},${.32 * l.s * k})`); gr.addColorStop(1, `rgba(${l.farbe},0)`);
-      g.fillStyle = gr; g.fillRect(l.x - l.r, l.y - l.r, l.r * 2, l.r * 2);
+      // nur das Quadrat um den Verlauf (Radius 0,8 r) füllen: außerhalb ist er durchsichtig
+      g.fillStyle = gr; g.fillRect(l.x - l.r * .8, l.y - l.r * .8, l.r * 1.6, l.r * 1.6);
     }
     g.globalCompositeOperation = 'source-over';
   }

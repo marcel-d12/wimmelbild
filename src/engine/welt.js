@@ -42,13 +42,45 @@ export function baueWelt(def) {
   const ARTCODE = { wasser: 1, weg: 2, pflaster: 3, acker: 4, dielen: 5, wald: 6, lichtung: 7, gras: 8, gleis: 2, bahnsteig: 3, fahrbahn: 3, zebra: 3, gehweg: 3, beton: 3, fliesen: 5 };
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) welt.bodenArt[y * W + x] = ARTCODE[def.boden(x, y)] || 8;
   welt.artBei = (gx, gy) => (gx < 0 || gy < 0 || gx >= W || gy >= H) ? 0 : welt.bodenArt[Math.floor(gy) * W + Math.floor(gx)];
-  welt.inHaus = (gx, gy) => welt.haeuser.find(h => gx >= h.pos[0] && gy >= h.pos[1] && gx < h.pos[0] + h.groesse[0] && gy < h.pos[1] + h.groesse[1]) || null;
+  const inHausSuche = (gx, gy) => welt.haeuser.find(h => gx >= h.pos[0] && gy >= h.pos[1] && gx < h.pos[0] + h.groesse[0] && gy < h.pos[1] + h.groesse[1]) || null;
+  // Schneller Nachschlag über eine Kachelkarte (der Renderer fragt das pro Bild tausendfach).
+  // Nur wenn alle Häuser auf ganzen Kacheln liegen, sonst wie früher suchen.
+  const ganz = welt.haeuser.every(h => [...h.pos, ...h.groesse].every(Number.isInteger));
+  if (ganz && welt.haeuser.length < 65535) {
+    const karte = new Uint16Array(W * H);
+    for (let i = welt.haeuser.length - 1; i >= 0; i--) {
+      const h = welt.haeuser[i];
+      for (let y = Math.max(0, h.pos[1]); y < Math.min(H, h.pos[1] + h.groesse[1]); y++)
+        for (let x = Math.max(0, h.pos[0]); x < Math.min(W, h.pos[0] + h.groesse[0]); x++) karte[y * W + x] = i + 1;
+    }
+    const haeuser = welt.haeuser;
+    welt.inHaus = (gx, gy) => {
+      if (!(gx >= 0 && gy >= 0 && gx < W && gy < H)) return inHausSuche(gx, gy);
+      const k = karte[Math.floor(gy) * W + Math.floor(gx)];
+      return k ? haeuser[k - 1] : null;
+    };
+  } else welt.inHaus = inHausSuche;
   return welt;
 }
 
 // ---------- Item-Bilder ----------
 const itemCache = new Map();
 export function itemSprite(inst, zustand, frame = 0) {
+  // Schneller Weg: jedes Item merkt sich seine Bilder je Zustand und Bildnummer selbst
+  // (der lange Schlüssel mit JSON.stringify kostete pro Bild und Item spürbar Zeit)
+  let mc = inst._bilder;
+  if (!mc || mc.daten !== inst.daten || mc.r !== inst.r || mc.variante !== inst.variante || mc.def !== inst.def) {
+    mc = inst._bilder = new Map();
+    mc.daten = inst.daten; mc.r = inst.r; mc.variante = inst.variante; mc.def = inst.def;
+  }
+  const kurz = zustand + '|' + frame;
+  let s = mc.get(kurz);
+  if (s) return s;
+  s = itemSpriteVoll(inst, zustand, frame);
+  mc.set(kurz, s);
+  return s;
+}
+function itemSpriteVoll(inst, zustand, frame) {
   const it = inst.def;
   const r = inst.r || 0;
   const key = `${inst.typ}|${inst.variante}|${inst.seed}|${zustand}|${frame}|${r}|${inst.daten ? JSON.stringify(inst.daten) : ''}`;
@@ -64,9 +96,27 @@ export function itemSprite(inst, zustand, frame = 0) {
   const P = (gx, gy, z = 0) => [nx + (gx - gy) * TW / 2, ny + (gx + gy) * TH / 2 - z];
   it.zeichne(cv.g, P, { variante: inst.variante, zustand, frame, r, daten: inst.daten, rand: rng(hash(inst.typ) + inst.variante * 977 + inst.seed * 131 + 7) });
   outline(cv, 0.6);
-  s = sprite(cv, nx, ny);
+  s = zugeschnitten(cv, nx, ny);
   itemCache.set(key, s);
   return s;
+}
+
+// Item-Bilder haben viel leeren Rand (Platz für Höhe und Rand). Den schneiden wir ab: Das Bild sieht gleich aus,
+// aber beim Zeichnen werden viel weniger (durchsichtige) Pixel bewegt. cx/cy = abgeschnitten links/oben,
+// w0/h0 = Größe vorher (der Renderer braucht beides für Wind-Neigung und Durchsichtig-Werden wie bisher).
+function zugeschnitten(cv, ax, ay) {
+  const d = cv.g.getImageData(0, 0, cv.w, cv.h).data;
+  let x0 = cv.w, y0 = cv.h, x1 = -1, y1 = -1;
+  for (let y = 0; y < cv.h; y++) {
+    const z = y * cv.w;
+    for (let x = 0; x < cv.w; x++) if (d[(z + x) * 4 + 3]) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; y1 = y; }
+  }
+  if (x1 < 0 || (x0 === 0 && y0 === 0 && x1 === cv.w - 1 && y1 === cv.h - 1)) return Object.assign(sprite(cv, ax, ay), { cx: 0, cy: 0, w0: cv.w, h0: cv.h });
+  const k = canvas(x1 - x0 + 1, y1 - y0 + 1);
+  k.g.globalCompositeOperation = 'copy';
+  k.g.drawImage(cv.c, x0, y0, k.w, k.h, 0, 0, k.w, k.h);
+  k.g.globalCompositeOperation = 'source-over';
+  return Object.assign(sprite(k, ax - x0, ay - y0), { cx: x0, cy: y0, w0: cv.w, h0: cv.h });
 }
 
 // Weiße Silhouette für die Auswahl-Markierung

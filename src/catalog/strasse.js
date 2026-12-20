@@ -125,6 +125,80 @@ function preismast(g, P, o) {
   zeile(98, '#ffb347'); zeile(88, '#ffb347'); zeile(78, '#7aff9a');
 }
 
+// Daten für die Tafel des Preismasts (src/anzeigen.js, art 'preis'): oben die eingefrorenen Preise von 2035,
+// darunter Tobis kleines Zusatzdisplay mit drei Seiten (Laden, Pakete, Hain). Alles hängt nur an Uhrzeit und Wetter.
+// Werte springen in Zehn-Minuten-Schritten, damit die Tafel nicht dauernd neu gebaut wird; die Uhr läuft trotzdem.
+const PAKET_KURVE = [[0, 7], [1, 8], [4.5, 26], [8, 25], [10, 15], [12, 11], [14.4, 10], [14.5, 8], [18, 6], [21, 5], [24, 7]];
+const LADEPLAN = [   // [ab Uhr, Ladepunkt 1, Ladepunkt 2]: wer gerade hängt
+  [0, 'lieferrobo', 'pendel'], [5, 'pendel', null], [7, 'lastenrad', 'pendel'], [10, 'lieferrobo', null],
+  [12, 'pendel', 'lastenrad'], [17, null, 'lastenrad'], [20, 'lieferrobo', 'pendel'],
+];
+const LADER = {   // Name, langsam kW, schnell kW, Akku in kWh
+  pendel: ['Pendel', 11, 50, 90], lieferrobo: ['Lieferroboter', 3.7, 3.7, 12], lastenrad: ['Lastenrad', .6, .6, 2.4],
+};
+const HAIN_NOTIZEN = [
+  'Nachts lade ich langsam. Dann bleibt mehr im Speicher für den Morgen.',
+  'Die Lieferroboter füllen die Fächer zwischen eins und halb fünf. Sie klingeln nicht, versprochen.',
+  'Super 2,19 stimmt seit 2035 nicht mehr. Ich lasse es stehen. Menschen mögen Dinge, die sich nicht ändern.',
+  'Wer was bestellt hat, weiß nur die Station. Gitte, das gilt auch für dich.',
+  'Unter dem Dach ist es trocken, auch ohne Benzin. Bitte trotzdem nicht auf den Zapfsäulen sitzen.',
+  'Eisautomat: Waldmeister ist aus. Nachschub kommt mit dem nächsten Pendel.',
+  'Ich lade nie zwei gleichzeitig schnell. Ines hat das so eingestellt. Ich finde es auch vernünftig.',
+  'Die Ziffern blinken nachts, seit Tobi sie umprogrammieren wollte. Ich habe beschlossen, das Kunst zu nennen.',
+];
+function preismastAnzeige(W, wetter, t, uhr) {
+  uhr = uhr || wetter?.uhr(t) || '12:00';
+  const [hh, mm] = uhr.split(':').map(Number);
+  const m10 = Math.floor(mm / 10) * 10, h = hh + m10 / 60;            // auf zehn Minuten gerundet
+  const nacht = hh >= 22 || hh < 5;
+  const w = W || { wolken: 0, regen: 0, nebel: 0 };
+  // Sonne auf dem Dach: 12 Module, 24 kW Spitze, Sonnenaufgang 5:50, Untergang 20:40 (Mitte August)
+  const sonne = Math.max(0, Math.sin(Math.PI * (h - 5.85) / 14.8)) ** 1.3;
+  const kw = 24 * sonne * (1 - .72 * w.wolken) * (1 - .5 * w.regen) * (1 - .45 * w.nebel);
+  // Quartierspeicher: tagsüber voll gesonnt, nachts entladen
+  const speicher = Math.round(h < 6 ? 62 - h * 5 : h < 16 ? 32 + (h - 6) * 6.5 * (1 - .4 * w.wolken) : h < 21 ? 97 - (h - 16) * 3 : 82 - (h - 21) * 4);
+  // Wer lädt: nie zwei schnell (der erste bekommt den Vorrang)
+  const plan = LADEPLAN.filter(p => p[0] <= h).pop();
+  let schnellVergeben = nacht;   // nachts lädt alles langsam
+  const punkte = [plan[1], plan[2]].map((typ, i) => {
+    if (!typ) return { nr: i + 1, frei: true };
+    const [name, lang, schnell, akku] = LADER[typ];
+    const darfSchnell = !schnellVergeben && schnell > lang;
+    if (darfSchnell) schnellVergeben = true;
+    const p = darfSchnell ? schnell : lang;
+    const seit = h - plan[0] + i * .3;
+    const voll = Math.min(100, Math.round(18 + i * 7 + seit * p / akku * 100 * .25));
+    if (voll >= 100) return { nr: i + 1, wer: name, kw: '0,2', modus: 'voll', voll };
+    return { nr: i + 1, wer: name, kw: p.toFixed(1).replace('.', ','), modus: darfSchnell ? 'schnell' : 'langsam', voll };
+  });
+  // Paketfächer: Füllstand über den Tag, welche Fächer belegt sind, steht fest (verstreut, nicht der Reihe nach)
+  let belegt = 0;
+  for (let i = 1; i < PAKET_KURVE.length; i++) {
+    const [h0, n0] = PAKET_KURVE[i - 1], [h1, n1] = PAKET_KURVE[i];
+    if (h < h1) { belegt = Math.round(n0 + (n1 - n0) * (h - h0) / (h1 - h0)); break; }
+  }
+  const rang = Array.from({ length: 30 }, (_, i) => i).sort((a, b) => ((a * 37 + 11) % 30) - ((b * 37 + 11) % 30));
+  const faecher = Array(30).fill(false);
+  for (let k = 0; k < belegt; k++) faecher[rang[k]] = true;
+  faecher[3] = h < 14.4;     // Fach 4: Finns Kabel (holt er um 14:20)
+  const finnText = h < 14.3 ? 'Fach 4 · Finn · Kabel und Mate · abholbereit' : h < 14.5 ? 'Fach 4 · Finn ist gerade da' : 'Fach 4 · Finn · abgeholt 14:20 (eins war für Pit Sander)';
+  return {
+    art: 'preis', uhr, nacht,
+    preise: [
+      { sorte: 'Super E10', wert: '219', neun: true, alt: true, sprich: 'Super E10, 2 Euro 19 und 9 Zehntel' },
+      { sorte: 'Diesel', wert: '207', neun: true, alt: true, sprich: 'Diesel, 2 Euro 07 und 9 Zehntel' },
+      { sorte: 'Strom', wert: 'frei', sprich: 'Strom frei' },
+    ],
+    stand: 'Letzte Preisänderung 14.03.2035, 6:02',
+    laden: {
+      punkte, kw: kw.toFixed(1).replace('.', ','), sonne: Math.min(1, kw / 24), speicher: Math.max(5, Math.min(99, speicher)),
+      preis: '0,00 €/kWh', hinweis: kw > 1 ? 'Bezahlt vom Dach. Was übrig ist, geht in den Quartierspeicher.' : 'Die Sonne schläft. Geladen wird aus dem Quartierspeicher, langsam.',
+    },
+    pakete: { faecher, belegt: faecher.filter(Boolean).length, gekuehlt: 30, naechste: h >= 1 && h < 4.5 ? 'Lieferroboter füllen gerade' : 'Nächste Lieferung ab 1:00', finn: finnText },
+    hain: HAIN_NOTIZEN[(Math.floor(h / 3) + (nacht ? 0 : 1)) % HAIN_NOTIZEN.length],
+  };
+}
+
 // ---------------------------------------------------------------- Friedhof
 function grabstein(g, P, o) {
   const v = o.variante;
@@ -242,6 +316,8 @@ export const STRASSEN_ITEMS = {
     name: 'Preismast', kategorie: 'Straße',
     beschreibung: '„Super 2,19 · Diesel 2,07 · Strom frei“. Die ersten beiden Zeilen sind von 2035 und stimmen nicht mehr, weil es nichts mehr zu kaufen gibt. Die dritte stimmt seit 2036. Tobi hat versucht, die Ziffern umzuprogrammieren, und es nur geschafft, dass sie nachts blinken.',
     groesse: [1, 1], hoch: 122, rand: 10, blockiert: true, schatten: [8, 4], zeichne: preismast,
+    // Anklicken öffnet die Tafel: alte Preise in Segmentziffern, darunter Laden, Pakete und Hain (src/anzeigen.js)
+    anzeige: preismastAnzeige,
   },
   paketstation: {
     name: 'Paketstation', kategorie: 'Straße',

@@ -6,7 +6,7 @@
 import { P as F } from './farben.js';
 import { px, rect, poly, line, blob, ellipse, shade, mix } from '../engine/pixel.js';
 import { baue } from '../engine/formen.js';
-import { laubbaum, holzscheibe } from './items.js';
+import { laubbaum, holzscheibe, lastenrad } from './items.js';
 
 const WANDH = 56; // wie bei der Hütte: Menschen sind etwa 46 hoch, Türen 51
 const L = (g, a, b, c) => line(g, Math.round(a[0]), Math.round(a[1]), Math.round(b[0]), Math.round(b[1]), c);
@@ -529,12 +529,20 @@ export const DORF_ITEMS = {
     groesse: [1, 1], hoch: 112, rand: 24, blockiert: true, bilder: { standard: 8 }, schatten: [10, 4], wind: true,
     zeichne: (g, P, o) => {
       const [x, y] = P(.5, .5, 0);
-      rect(g, x - 4, y - 3, 9, 4, F.stein[1]); rect(g, x - 3, y - 4, 7, 1, F.stein[2]);
-      for (let i = 0; i < 80; i++) { const w = i < 30 ? 3 : 2; rect(g, x - 1, y - 3 - i, w, 1, F.weiss[3]); px(g, x - 1 + w - 1, y - 3 - i, F.weiss[1]); }
+      baue(g, P, [{ box: [.2, .2, 0, .6, .6, 4], farbe: '#9a9488', oben: '#b8b2a4' }, { box: [.58, .26, 4, .16, .12, 9], farbe: '#e8ecf0', oben: '#ffffff' }], 0, 1, 1);
+      // Rohrmast, nach oben schlanker: links Licht, rechts Schatten
+      const MAST = ['#8f8aa0', '#b8b4c6', '#ddd9e6', '#f3f0f7', '#ffffff'];
+      for (let i = 0; i < 80; i++) {
+        const w = 4 - Math.floor(i / 30), x0 = x - Math.floor(w / 2);
+        for (let k = 0; k < w; k++) px(g, x0 + k, y - 4 - i, MAST[k === 0 ? 3 : k === w - 1 ? 1 : (k === 1 ? 4 : 2)]);
+      }
+      for (const z of [26, 54]) { px(g, x - 2, y - z, '#8f8aa0'); px(g, x + 1, y - z, '#8f8aa0'); }   // Flanschringe
       const hy = y - 84;
-      // Gondel und Windfahne
-      rect(g, x - 4, hy - 2, 10, 5, F.weiss[2]); rect(g, x - 4, hy - 2, 10, 1, F.weiss[4]); line(g, x + 6, hy, x + 12, hy - 2, F.stein[2]); poly(g, [[x + 11, hy - 6], [x + 15, hy - 5], [x + 15, hy + 1], [x + 11, hy + 1]], F.weiss[3]);
-      px(g, x + 1, hy - 3, '#c43f3a');
+      // Gondel: liegender Zylinder mit Rundung, Windfahne hinten
+      for (let k = 0; k < 6; k++) rect(g, x - 5, hy - 3 + k, 12, 1, MAST[[4, 3, 3, 2, 1, 0][k]]);
+      ellipse(g, x + 7, hy - .5, 1.5, 3, MAST[1]);
+      line(g, x + 7, hy, x + 12, hy - 2, F.stein[2]); poly(g, [[x + 11, hy - 7], [x + 16, hy - 5], [x + 16, hy + 1], [x + 11, hy]], F.weiss[3]); line(g, x + 11, hy - 7, x + 11, hy, F.weiss[1]);
+      px(g, x + 1, hy - 4, '#c43f3a'); px(g, x + 2, hy - 4, '#ff6a5a');
       // Rotor: drei Flügel, 8 Bilder pro Umdrehung (15° Schritte über 120°)
       const a0 = o.frame / 8 * Math.PI * 2 / 3;
       for (let k = 0; k < 3; k++) {
@@ -546,7 +554,8 @@ export const DORF_ITEMS = {
           if (w > 1) px(g, bx + 1, by, F.weiss[2]);
         }
       }
-      ellipse(g, x - 5, hy, 2.2, 2.2, F.weiss[2]); px(g, x - 6, hy - 1, '#ffffff');
+      // Nabe (Spinner) mit Glanzlicht
+      ellipse(g, x - 6, hy, 2.6, 2.8, F.weiss[2]); ellipse(g, x - 6.5, hy - .5, 1.4, 1.6, F.weiss[3]); px(g, x - 7, hy - 1, '#ffffff'); px(g, x - 5, hy + 2, F.weiss[0]);
     },
   },
   lastenradstation: {
@@ -564,16 +573,10 @@ export const DORF_ITEMS = {
       ], 0, 3, 1);
       for (let c = 1; c < 6; c++) L(g, P(.05 + c * .48, .02, 40.5), P(.05 + c * .48, .98, 34.8), '#2a4a8a');
       L(g, P(.05, .5, 37.7), P(2.95, .5, 37.7), '#0f1a3a');
-      // zwei Lastenräder
-      for (const gx of [.65, 1.65]) {
-        const [x, y] = P(gx, .6, 0);
-        const rad = (cx, cy) => { ellipse(g, cx, cy, 4, 4, '#22202c'); ellipse(g, cx, cy, 2.6, 2.6, F.stein[3]); px(g, cx, cy, F.stein[1]); };
-        rad(x - 9, y - 3); rad(x + 9, y + 1);
-        line(g, x - 9, y - 4, x + 9, y - 1, gx < 1 ? '#e2762e' : '#2fb3b0'); line(g, x + 3, y - 3, x + 5, y - 13, gx < 1 ? '#e2762e' : '#2fb3b0');
-        rect(g, x + 3, y - 15, 5, 2, '#22202c');
-        poly(g, [[x - 13, y - 13], [x, y - 11], [x, y - 4], [x - 13, y - 6]], F.holzHell[2]); L(g, [x - 13, y - 13], [x, y - 11], F.holzHell[4]);
-        px(g, x - 3, y - 18, '#6cf08a');
-      }
+      // zwei Lastenräder (kompakte Long Johns, wie Jorins Rad), davor die vorderen Pfosten
+      lastenrad(g, P, { a: 3, b: 1, x0: .12, y0: .52, s: .64, farbe: '#e2762e', inhalt: 'plane' });
+      lastenrad(g, P, { a: 3, b: 1, x0: 1.42, y0: .52, s: .64, farbe: '#2fb3b0', inhalt: 'leer' });
+      baue(g, P, [{ box: [.1, .8, 0, .1, .1, 34], farbe: F.stein[2] }, { box: [2.8, .8, 0, .1, .1, 34], farbe: F.stein[2] }], 0, 3, 1);
       for (const gx of [.46, 1.46, 2.46]) { const [x, y] = P(gx, .2, 13); px(g, x, y, '#6cf08a'); }
     },
   },

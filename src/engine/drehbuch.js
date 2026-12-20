@@ -383,9 +383,20 @@ export function stateAt(c, t) {
   };
 }
 
+// Ereignisse je Item, einmal pro kompiliertem Drehbuch gebaut (vorher lief jede Abfrage über alle
+// Welt-Ereignisse, für jedes Item in jedem Bild)
+const PRO_ITEM = new WeakMap();
 export function itemStateAt(compiled, itemId, t, initial) {
+  const ev = compiled.weltEvents;
+  let m = PRO_ITEM.get(compiled);
+  if (!m || m.n !== ev.length) {
+    m = new Map(); m.n = ev.length;
+    for (const e of ev) { let a = m.get(e.item); if (!a) m.set(e.item, a = []); a.push(e); }
+    PRO_ITEM.set(compiled, m);
+  }
+  const a = m.get(itemId);
   let v = initial;
-  for (const e of compiled.weltEvents) { if (e.t > t) break; if (e.item === itemId) v = e.zustand; }
+  if (a) for (const e of a) { if (e.t > t) break; v = e.zustand; }
   return v;
 }
 

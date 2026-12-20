@@ -137,8 +137,8 @@ export default {
       { t: '7:20', denk: 'Regen auf dem Vordach. Das beste Schlagzeug der Welt.', blase: 4 },
       { t: '7:46', tu: 'strecken', dauer: 3, hoehe: 0, sag: 'Gute Nacht, Regen.' },
     ] : [
-      { t: '6:07', geh: [31, 51], taetigkeit: 'Zur Hängematte am Teich' },
-      { t: '6:14', hoehe: 12, blick: 'S', tu: 'haengen', taetigkeit: 'Liegt in der Hängematte und tut nichts', welt: { item: 'haengematte', zustand: 'belegt' }, denk: wind ? 'Hängematte mit Seegang. Ahoi.' : 'Frösche. Wind. Sonst nichts. So muss das.', blase: 4.5 },
+      { t: '6:07', geh: [32, 51], taetigkeit: 'Zur Hängematte am Teich' },   // 32,51: so liegt der Kopf am vorderen Ende der Hängematte (31..32, 51)
+      { t: '6:14', hoehe: 16, blick: 'S', tu: 'haengen', taetigkeit: 'Liegt in der Hängematte und tut nichts', welt: { item: 'haengematte', zustand: 'belegt' }, denk: wind ? 'Hängematte mit Seegang. Ahoi.' : 'Frösche. Wind. Sonst nichts. So muss das.', blase: 4.5 },
       { t: '6:27', sag: 'Ein Roboter mit Schnupfen. Was ihr euch alles ausdenkt.', blase: 4.5 },
       ...(wind ? [
         // Windtag ist Waschtag, aber kein Feuer: Die Funken würden bis Lindmoor fliegen
