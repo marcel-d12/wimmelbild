@@ -176,6 +176,7 @@ setze('muelltonnen', [32, 92], { r: 0 });
 setze('hocker', [29, 102], { name: 'Tildes Hocker' });
 setze('cafetisch', [33, 102]); setze('stuhl', [32, 102], { r: 1 }); setze('stuhl', [34, 102], { r: 3 });
 setze('cafetisch', [37, 103], { name: 'Schachtisch vor dem Café', beschreibung: 'Hier spielen Gitte und Yusuf jeden Nachmittag um drei. Gitte gewinnt, Yusuf repariert hinterher die Figuren, die sie vor Freude umwirft.' });
+setze('stuhl', [36, 103], { r: 3 }); setze('stuhl', [38, 103], { r: 1 });
 
 // --- Lindenhaus: Schulhof
 setze('schaukel', [9, 115]); setze('schaukel', [13, 115]);
@@ -237,9 +238,9 @@ setze('kompost', [22, 144]); setze('regentank', [12, 144], { name: 'Gartenzister
 // --- Bernd, Sander, Hofladen
 vorgarten(49, 55, 124, 51, 0);
 setze('dorfbank', [52, 133], { name: 'Bernds Gartenbank', beschreibung: 'Von hier sieht Bernd über die Ostwiese bis zur Wetterstation. Wenn er hier sitzt, schreibt er.' });
-setze('gemuesebeet', [49, 134], { variante: 2 }); setze('obstbaum', [55, 135]); setze('muelltonnen', [56, 125], { r: 1 });
+setze('gemuesebeet', [49, 134], { variante: 2 }); setze('obstbaum', [59, 141]); setze('muelltonnen', [56, 125], { r: 1 });
 setze('hecke', [57, 125]); setze('hecke', [57, 126]); setze('hecke', [57, 129]); setze('hecke', [57, 130]); setze('hecke', [57, 131]);
-setze('lastenradstation', [49, 140], { id: 'lastenradstation' });
+setze('lastenradstation', [48, 142], { id: 'lastenradstation' });
 vorgarten(59, 67, 124, 62, 1);
 setze('muelltonnen', [65, 133], { r: 0 }); setze('schuppen', [68, 133], { variante: 1, name: 'Gärtnerschuppen' });
 setze('hochbeet', [65, 136]); setze('hochbeet', [65, 138]);
@@ -250,7 +251,7 @@ setze('kran', [69, 135], { id: 'kran' });
 setze('container', [74, 139], { id: 'container' });
 setze('quartierspeicher', [65, 141]);
 setze('ladesaeule', [64, 139], { name: 'Ladesäule am Holzhof', beschreibung: 'Hier laden Kiepe und Kraxe, die Tragroboter der Genossenschaft, zwischen den Fuhren.' });
-setze('nasszelle', [79, 140], { id: 'bad-holzhof', r: 3, zustand: 'frei', name: 'Nasszelle am Holzhof' });
+setze('nasszelle', [79, 140], { id: 'bad-holzhof', r: 1, zustand: 'frei', name: 'Nasszelle am Holzhof' });
 
 // --- Bach, Felder, Wiese
 setze('pegelmesser', [52, 146]); setze('storchenmast', [70, 158], { id: 'storchenmast' });

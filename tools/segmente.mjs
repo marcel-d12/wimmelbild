@@ -1,7 +1,7 @@
 // Zeigt die Zeitleiste einer Figur: node tools/segmente.mjs yusuf [tag 1..4] [von] [bis]
 // Hilft beim Einfügen neuer Schritte (wann kommt die Figur wo an, wo ist Luft).
-// Szene Jenaer Markt: SZENE=jena node tools/segmente.mjs ilse 1
-const WELT = (await import(process.env.SZENE === 'jena' ? '../src/welt-jena/index.js' : '../src/world/index.js')).default;
+// Szene Jenaer Markt: SZENE=jena node tools/segmente.mjs ilse 1 · neues Lindmoor: SZENE=neu
+const WELT = (await import(process.env.SZENE === 'jena' ? '../src/welt-jena/index.js' : process.env.SZENE === 'neu' ? '../src/welt-lindmoor/index.js' : '../src/world/index.js')).default;
 import { baueGitter, kontext } from '../src/engine/gitter.js';
 import { compile, fmt, zeit } from '../src/engine/drehbuch.js';
 const [id, tag = 1, von = '0:00', bis = '10:00'] = process.argv.slice(2);

@@ -5,10 +5,10 @@
 // --draussen lässt Zeiten weg, in denen die Figur im Haus (versteckt) ist. --still lässt auch Zeiten weg, in denen sie spricht.
 const arg = process.argv.slice(2);
 const opt = (n, d) => { const i = arg.indexOf(n); if (i < 0) return d; const v = arg[i + 1]; arg.splice(i, 2); return v; };
-const jena = arg.includes('--jena'); const draussen = arg.includes('--draussen'); const still = arg.includes('--still');
+const jena = arg.includes('--jena'), neu = arg.includes('--neu'); const draussen = arg.includes('--draussen'); const still = arg.includes('--still');
 const tag = +opt('--tag', 1), min = +opt('--min', 20);
 const ids = arg.filter(a => !a.startsWith('--'));
-const WELT = (await import(jena ? '../src/welt-jena/index.js' : '../src/world/index.js')).default;
+const WELT = (await import(jena ? '../src/welt-jena/index.js' : neu ? '../src/welt-lindmoor/index.js' : '../src/world/index.js')).default;
 import { baueGitter, kontext } from '../src/engine/gitter.js';
 import { compile, link, fmt, stateAt } from '../src/engine/drehbuch.js';
 const { grid } = baueGitter(WELT);

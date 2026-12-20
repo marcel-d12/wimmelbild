@@ -187,7 +187,7 @@ export const HAEUSER = [
     beschreibung: 'Hier wohnen Ines Okafor, die Energiewartin des Dorfs und Treuhänderin von Hain, und ihre Tochter Lene. Am Gartentor hängt ein Schild: „Strom: 6,2 kWp. Hühner: zu viele. Klingeln: Lene macht auf.“',
     dach: { deckung: 'ziegel', farbe: '#c86a3a', giebel: '#a8c8f0', solar: [.5, 7.3], schornstein: [1.2, 1.2] },
     lichtInnen: [[1.5, 2, 30], [5, 2, 40], [4.5, 5, 30]],
-    plan: ['WWWWWTWW', 'W..W...F', 'F..d...W', 'W..W...W', 'WWWWWdWW', 'W......F', 'WWWFWWWW'],
+    plan: ['WWWWWTWW', 'W..W...F', 'F..W...W', 'W..d...W', 'WWWWWdWW', 'W......F', 'WWWFWWWW'],
     raeume: { ines: [1, 1, 2, 3], wohnen: [4, 1, 6, 3], lene: [1, 5, 6, 5] },
   },
 
@@ -215,6 +215,15 @@ export const HAEUSER = [
     name: 'Gewächshaus der Gärtnerei Sander',
     beschreibung: 'Tomaten, Paprika, Gurken, Basilikum und eine Bananenstaude, die Imke „das Experiment“ nennt. Die Bewässerung steuert Hain, das Pflücken macht Imke, im achten Monat schwanger, im Sitzen.',
     plan: ['WWWWWWWWW', 'W.......W', 'W.......W', 'T.......W', 'W.......W', 'WWWWWWWWW'],
+  },
+  {
+    id: 'haug', pos: [51, 135], groesse: [7, 7], farbe: '#e8e0f0', akzent: '#21909a',
+    name: 'Haus Haug-Demir',
+    beschreibung: 'Selma Haug, die Dorfärztin, und Yusuf Demir, der Reparateur, wohnen hier seit 2039. Das Haus war vorher das Austragshaus von Gut Brack, und Gerold hat es ihnen zu einem Preis vermietet, über den im Dorf geredet wurde. Im Garten wächst nichts, was man essen kann, dafür eine Bank mit Blick auf Bernds Beete.',
+    dach: { deckung: 'schiefer', giebel: '#e8e0f0', solar: [.6, 6.3], schornstein: [1.2, 5.6] },
+    lichtInnen: [[2, 1.5, 30], [5, 1.5, 20], [3, 4.5, 40]],
+    plan: ['WWWWWWW', 'W...W.F', 'F...W.W', 'WWWdWdW', 'T.....F', 'F.....W', 'WWWFWWW'],
+    raeume: { schlafen: [1, 1, 3, 2], bad: [5, 1, 5, 2], wohnen: [1, 4, 5, 5] },
   },
   {
     id: 'hofladen', pos: [59, 135], groesse: [6, 4], farbe: '#e8c070', akzent: '#3f8f3e',

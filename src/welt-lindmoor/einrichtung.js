@@ -203,7 +203,8 @@ M('voss', 'bett', 4, 5, { id: 'bett-ruben', r: 1, zustand: 'belegt', name: 'Rube
 M('okafor', 'bett', 1, 1, { id: 'bett-ines', zustand: 'belegt', name: 'Ines’ Bett', beschreibung: 'Daneben ein Tablet mit den Werten von Hain. Ines schaut nachts nur einmal drauf. Sagt sie. Seit Juli schaut sie dreimal.' });
 M('okafor', 'nachttisch', 2, 1);
 M('okafor', 'kueche', 6, 1, { r: 1, name: 'Küche', beschreibung: 'Kocht mit Strom vom eigenen Dach. Auf dem Kühlschrank: der Gartendienst-Plan, ein Bild von Krume mit Schnupfen und eine Einladung zum Lindenfest, auf der Ines „Mira + J.?“ notiert hat.' });
-M('okafor', 'tisch', 4, 3, { name: 'Küchentisch', beschreibung: 'Hier macht Lene Hausaufgaben und schreibt Artikel für den Lindmoor-Funk. Heute: „Wer hat das Holz?“' });
+M('okafor', 'stuhl', 4, 2, { r: 2 });
+M('okafor', 'tisch', 4, 1, { name: 'Küchentisch', beschreibung: 'Hier macht Lene Hausaufgaben und schreibt Artikel für den Lindmoor-Funk. Heute: „Wer hat das Holz?“' });
 M('okafor', 'nasszelle', 1, 5, { id: 'bad-okafor', r: 3, zustand: 'frei' });
 M('okafor', 'bett', 3, 5, { id: 'bett-lene', r: 1, zustand: 'belegt', name: 'Lenes Bett', beschreibung: 'Voller Kuscheltiere. Eins davon ist ein gestrickter Bäckerroboter.' });
 M('okafor', 'buecherregal', 6, 5, { r: 1, variante: 1, name: 'Lenes Regal', beschreibung: 'Steine, Federn, ein Storchenei (leer, offiziell gefunden) und 31 Bücher über Tiere.' });
@@ -218,17 +219,27 @@ M('bernd', 'regal', 4, 4, { name: 'Jontes Regal', beschreibung: 'Werkzeug, Fahrr
 M('bernd', 'bett', 4, 5, { id: 'bett-jonte', r: 1, zustand: 'belegt', name: 'Jontes Bett', beschreibung: 'Darüber ein Poster vom Lastenrad-Rennen Moorbach 2041 (Platz 3).' });
 
 // ------------------------------------------------ Haus Sander
-M('sander', 'tisch', 1, 1); M('sander', 'stuhl', 1, 2, { r: 2 });
+M('sander', 'tisch', 1, 1); M('sander', 'stuhl', 1, 2, { r: 2 }); M('sander', 'stuhl', 2, 1, { r: 1 });
 M('sander', 'kuehlschrank', 4, 1);
 M('sander', 'kueche', 5, 1, { r: 0, name: 'Küche der Sanders', beschreibung: 'Am Kühlschrank ein Ultraschallbild und ein Zettel in Imkes Schrift: „Kliniktasche: gepackt. Pit: noch nicht.“' });
 M('sander', 'nasszelle', 7, 2, { id: 'bad-sander', r: 1, zustand: 'frei' });
-M('sander', 'bett', 1, 4, { id: 'bett-sander', zustand: 'belegt', name: 'Bett der Sanders' });
+M('sander', 'bett', 1, 5, { id: 'bett-imke', zustand: 'belegt', name: 'Imkes Bettseite', beschreibung: 'Drei Kissen, eins für den Bauch. Imke schläft seit dem siebten Monat auf der linken Seite, so hat es Selma gesagt.' });
+M('sander', 'bett', 2, 5, { id: 'bett-pit', zustand: 'belegt', name: 'Pits Bettseite', beschreibung: 'Unter dem Kopfkissen ein zweites Handy. Darauf eine einzige Nummer, ohne Namen.' });
 M('sander', 'schrank', 3, 4);
 M('sander', 'wiege', 3, 6, { id: 'wiege' });
 M('sander', 'schreibtisch', 7, 5, { id: 'pult-pit', r: 1, variante: 1, zustand: 'aus', name: 'Pits Arbeitsplatz', beschreibung: 'Links ABBE, die Stadt-KI von Jena, für die er Gewichtungen prüft. Rechts der Zugang zu Hain, mit Administratorrechten. Darunter, in einer Schublade, ein Mietvertrag mit der Genossenschaft und einem handschriftlichen Zusatz: „Miete bis 2045 halbiert. G. B.“' });
 M('sander', 'buerostuhl', 6, 5, { r: 3 });
 M('sander', 'pakete', 5, 4, { variante: 1, name: 'Babysachen', beschreibung: 'Ein Kinderwagen, noch im Karton. Pit wollte ihn letzte Woche aufbauen.' });
 M('sander', 'buecherregal', 5, 6, { variante: 1 });
+
+// ------------------------------------------------ Haus Haug-Demir
+M('haug', 'bett', 1, 1, { id: 'bett-selma', zustand: 'belegt', name: 'Selmas Bettseite', beschreibung: 'Auf dem Nachttisch ein Pieper. Echte Pieper gibt es nur noch für Ärzte auf dem Land, sagt Selma, weil Funklöcher nicht abstimmen.' });
+M('haug', 'bett', 2, 1, { id: 'bett-yusuf', zustand: 'belegt', name: 'Yusufs Bettseite', beschreibung: 'Ein Schraubenzieher unter dem Kissen. Er weiß nicht, wie er da hinkommt. Selma weiß es.' });
+M('haug', 'schrank', 3, 1);
+M('haug', 'nasszelle', 5, 1, { id: 'bad-haug', r: 0, zustand: 'frei' });
+M('haug', 'kueche', 1, 5, { r: 0, name: 'Küche', beschreibung: 'Yusuf hat jedes Gerät hier mindestens einmal aufgeschraubt. Der Toaster hat einen zweiten Timer, der Kühlschrank ein Display, das Witze erzählt.' });
+M('haug', 'tisch', 4, 5, { name: 'Esstisch', beschreibung: 'Darauf ein Schachbrett mit einer Partie, die seit drei Wochen läuft. Selma gegen ihre Mutter, per Foto. Gitte zieht jeden Morgen um sieben.' });
+M('haug', 'stuhl', 4, 4, { r: 0 }); M('haug', 'stuhl', 5, 5, { r: 1 });
 
 // ------------------------------------------------ Hofladen und Gewächshaus Sander
 M('hofladen', 'regal', 1, 1, { name: 'Chutneys', beschreibung: 'Tomate-Apfel, Kürbis-Ingwer, Rhabarber-„Experiment“. Das Experiment ist ausverkauft.' });
