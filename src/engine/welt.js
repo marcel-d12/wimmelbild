@@ -39,7 +39,7 @@ export function baueWelt(def) {
   welt.figurZeit = (c, t, T) => c.loop !== welt.loop ? T : t;
   // Bodenart je Kachel (für Regentropfen: Spritzer, Ringe auf Wasser)
   welt.bodenArt = new Uint8Array(W * H);
-  const ARTCODE = { wasser: 1, weg: 2, pflaster: 3, acker: 4, dielen: 5, wald: 6, lichtung: 7, gras: 8, gleis: 2, bahnsteig: 3 };
+  const ARTCODE = { wasser: 1, weg: 2, pflaster: 3, acker: 4, dielen: 5, wald: 6, lichtung: 7, gras: 8, gleis: 2, bahnsteig: 3, fahrbahn: 3, zebra: 3, gehweg: 3, beton: 3, fliesen: 5 };
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) welt.bodenArt[y * W + x] = ARTCODE[def.boden(x, y)] || 8;
   welt.artBei = (gx, gy) => (gx < 0 || gy < 0 || gx >= W || gy >= H) ? 0 : welt.bodenArt[Math.floor(gy) * W + Math.floor(gx)];
   welt.inHaus = (gx, gy) => welt.haeuser.find(h => gx >= h.pos[0] && gy >= h.pos[1] && gx < h.pos[0] + h.groesse[0] && gy < h.pos[1] + h.groesse[1]) || null;
@@ -109,6 +109,28 @@ function baueBoden(def, items) {
   const sand = rgb('#d8c48a'), sandD = rgb('#a89060');
   const Pf = ['#5a5448', '#8a8274', '#a49c8a', '#bcb39e', '#d4cbb4'].map(rgb);
   const wasserPixel = [];
+  // Straßen: Asphalt, Gehwegplatten mit Bordstein, Zebrastreifen, Betonplatten (Hof, Tankstelle)
+  const As = ['#2e3038', '#3a3c45', '#454751', '#51535d', '#5e606a'].map(rgb), Gw = ['#6c6a66', '#8c8a84', '#a3a19a', '#b6b4ac', '#cac8bf'].map(rgb);
+  const Be = ['#7e7c76', '#9c9a93', '#b0aea6', '#c2c0b8', '#d2d0c8'].map(rgb), Fl = ['#8aa8b0', '#b8d0d4', '#d8e6e6', '#eef4f2'].map(rgb);
+  const MARKE = rgb('#e6e2d2'), BORD = rgb('#d0cec6'), BORD_D = rgb('#5a5852');
+  const istFb = (x, y) => { const t = terr(x, y); return t === 'fahrbahn' || t === 'zebra'; };
+  // Je Fahrbahn-Kachel: Richtung der Straße, Breite und Mitte des Querschnitts (für die Mittellinie)
+  const fbInfo = new Map();
+  const fb = (x, y) => {
+    const k = x + ',' + y;
+    let i = fbInfo.get(k);
+    if (i) return i;
+    let l = 0, r = 0, u = 0, d2 = 0;
+    while (l < 12 && istFb(x - l - 1, y)) l++;
+    while (r < 12 && istFb(x + r + 1, y)) r++;
+    while (u < 12 && istFb(x, y - u - 1)) u++;
+    while (d2 < 12 && istFb(x, y + d2 + 1)) d2++;
+    const rx = l + r + 1, ry = u + d2 + 1;
+    i = rx >= ry ? { achse: 'x', breite: ry, mitte: y - u + ry / 2 } : { achse: 'y', breite: rx, mitte: x - l + rx / 2 };
+    i.kreuzung = rx >= 8 && ry >= 8;
+    fbInfo.set(k, i);
+    return i;
+  };
   // Bodenart je Pixel, für den nassen Boden bei Regen (siehe baueNass)
   const art = new Uint8Array(cv.w * cv.h);
   for (let py = 0; py < cv.h; py++) for (let pxl = 0; pxl < cv.w; pxl++) {
@@ -120,7 +142,8 @@ function baueBoden(def, items) {
     const tj = terr(Math.floor(gx + j), Math.floor(gy - j)) || t0;
     let c;
     const nb = n1(gx * 1.3, gy * 1.3), fine = n3(sx * .35, sy * .7);
-    if (t0 === 'wasser' || tj === 'wasser') {
+    const hart = t0 === 'fahrbahn' || t0 === 'zebra' || t0 === 'gehweg' || t0 === 'beton' || t0 === 'fliesen';   // Straßen haben scharfe Kanten
+    if (t0 === 'wasser' || (tj === 'wasser' && !hart)) {
       // Abstand zum Ufer
       let ufer = false;
       for (const [dx, dy] of [[.18, 0], [-.18, 0], [0, .18], [0, -.18]]) if (terr(Math.floor(gx + dx), Math.floor(gy + dy)) !== 'wasser') ufer = true;
@@ -132,6 +155,38 @@ function baueBoden(def, items) {
         c = Wa[Math.max(0, Math.min(3, Math.round(v)))];
         wasserPixel.push(pxl, py);
       }
+    } else if (t0 === 'fahrbahn' || t0 === 'zebra') {
+      // Asphalt mit Flicken und Rissen; Mittellinie (gestrichelt) auf Straßen ab 4 Kacheln Breite
+      const kx = Math.floor(gx), ky = Math.floor(gy), i = fb(kx, ky);
+      const v = 2 + (nb - .5) * 1.4 + (fine - .5) * 1.2 + (bayer(pxl, py) - .5) * .8;
+      c = As[Math.max(0, Math.min(4, Math.round(v)))];
+      if (n2(gx * .7 + 40, gy * .7) > .82) c = As[Math.max(0, Math.min(4, Math.round(v + .8)))];
+      if (fine < .03) c = As[0];
+      const q = i.achse === 'x' ? gy : gx, l = i.achse === 'x' ? gx : gy;
+      if (t0 === 'zebra') { if (((l * 2) % 1) < .5 && Math.abs(q - i.mitte) < i.breite / 2 - .25) c = MARKE; }
+      else if (!i.kreuzung && i.breite >= 4 && Math.abs(q - i.mitte) < .05 && (l % 2) < 1.1) c = MARKE;
+    } else if (t0 === 'gehweg') {
+      // Rechteckpflaster aus Beton, an der Fahrbahn ein Bordstein
+      const ry = gy * 4, row = Math.floor(ry), rx = gx * 2 + (row % 2) * .5, col = Math.floor(rx);
+      const fy = ry - row, fx = rx - col;
+      const h = ((Math.imul(col + 51, 73856093) ^ Math.imul(row + 3, 19349663)) >>> 0) % 3;
+      const v = 2 + h * .5 + (fine - .5) * .7 + (nb - .5) * .6 + (bayer(pxl, py) - .5) * .5;
+      c = (fy < .12 || fx < .07) ? Gw[0] : Gw[Math.max(1, Math.min(4, Math.round(v)))];
+      const kx = Math.floor(gx), ky = Math.floor(gy), ux = gx - kx, uy = gy - ky;
+      const bord = (a, b) => a > .86 ? (a > .97 ? BORD_D : BORD) : null;
+      if (istFb(kx + 1, ky)) c = bord(ux) || c;
+      if (istFb(kx - 1, ky)) c = bord(1 - ux) || c;
+      if (istFb(kx, ky + 1)) c = bord(uy) || c;
+      if (istFb(kx, ky - 1)) c = bord(1 - uy) || c;
+    } else if (t0 === 'beton') {
+      // große Betonplatten mit Fugen und Ölflecken von früher
+      const fx = (gx * .5) % 1, fy = (gy * .5) % 1;
+      const v = 2.2 + (nb - .5) * 1.2 + (fine - .5) * .8 + (bayer(pxl, py) - .5) * .5;
+      c = (fx < .025 || fy < .025) ? Be[0] : Be[Math.max(1, Math.min(4, Math.round(v)))];
+      if (n2(gx * 1.1 + 7, gy * 1.1) > .86) c = Be[Math.max(0, Math.round(v) - 2)];
+    } else if (t0 === 'fliesen') {
+      const fx = (gx * 2) % 1, fy = (gy * 2) % 1;
+      c = (fx < .06 || fy < .06) ? Fl[0] : Fl[(Math.floor(gx * 2) + Math.floor(gy * 2)) % 2 ? 2 : 3];
     } else if (tj === 'weg') {
       const v = 2 + (nb - .5) * 1.6 + (fine - .5) * 1.4 + (bayer(pxl, py) - .5) * .9;
       c = E[Math.max(1, Math.min(4, Math.round(v)))];
@@ -188,7 +243,7 @@ function baueBoden(def, items) {
     }
     const i = (py * cv.w + pxl) * 4;
     d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2]; d[i + 3] = 255;
-    art[py * cv.w + pxl] = t0 === 'wasser' || tj === 'wasser' ? 1 : tj === 'weg' || t0 === 'gleis' ? 2 : t0 === 'bahnsteig' ? 3 : (tj === 'pflaster' || (t0 === 'pflaster' && tj !== 'weg')) ? 3 : tj === 'acker' ? 4 : t0 === 'dielen' ? 5 : tj === 'wald' ? 6 : 8;
+    art[py * cv.w + pxl] = t0 === 'wasser' || (tj === 'wasser' && !hart) ? 1 : (t0 === 'fahrbahn' || t0 === 'zebra' || t0 === 'gehweg' || t0 === 'beton') ? 3 : t0 === 'fliesen' ? 5 : tj === 'weg' || t0 === 'gleis' ? 2 : t0 === 'bahnsteig' ? 3 : (tj === 'pflaster' || (t0 === 'pflaster' && tj !== 'weg')) ? 3 : tj === 'acker' ? 4 : t0 === 'dielen' ? 5 : tj === 'wald' ? 6 : 8;
   }
   g.putImageData(img, 0, 0);
   // Schlagschatten aller festen Items: Licht kommt von links oben. Überlappende

@@ -9,9 +9,11 @@ import { SUCHAUFTRAEGE as SUCH_LINDMOOR } from './world/suchen.js';
 import { sampleHolen, frageBereich, frageGesperrt, setzeOrt } from './frage.js';
 import { anzeigeHTML } from './anzeigen.js';
 
-// Szenen: Lindmoor (Forst, Dorf, Halt Lindmoor Süd) und der Jenaer Markt. Gewählt über die Adresse (#jena).
-const SZENEN = { lindmoor: './world/index.js', jena: './welt-jena/index.js' };
-const SZENE = location.hash.slice(1).split(',').includes('jena') ? 'jena' : 'lindmoor';
+// Szenen: Lindmoor (Forst, Dorf, Halt Lindmoor Süd), der Jenaer Markt und das neu gebaute Lindmoor (im Aufbau).
+// Gewählt über die Adresse (#jena, #neu).
+const SZENEN = { lindmoor: './world/index.js', jena: './welt-jena/index.js', neu: './welt-lindmoor/index.js' };
+// Eine Vorschau kann ihre Standardszene im HTML festlegen: <meta name="wimmel:szene" content="neu">
+const SZENE = ['jena', 'neu'].find(s => location.hash.slice(1).split(',').includes(s)) || document.querySelector('meta[name="wimmel:szene"]')?.content || 'lindmoor';
 const WELT = (await import(SZENEN[SZENE])).default;
 // Suchaufträge und Ortswissen bringt jede Szene selbst mit (ids sind über die Szenen eindeutig)
 const SUCHAUFTRAEGE = WELT.suchauftraege || SUCH_LINDMOOR;
@@ -34,11 +36,11 @@ if (WELT.kopf) {
 {
   const b = $('btn-szene');
   if (b) {
-    b.textContent = SZENE === 'jena' ? 'Nach Lindmoor' : 'Nach Jena';
-    b.title = SZENE === 'jena' ? 'Zurück in den Lindmoorer Forst und ins Dorf' : 'Mit der Bahn zum Jenaer Markt';
+    b.textContent = SZENE === 'jena' ? 'Nach Lindmoor' : SZENE === 'neu' ? 'Altes Lindmoor' : 'Nach Jena';
+    b.title = SZENE === 'jena' ? 'Zurück in den Lindmoorer Forst und ins Dorf' : SZENE === 'neu' ? 'Zurück zum fertigen Lindmoor mit allen Figuren' : 'Mit der Bahn zum Jenaer Markt';
     b.onclick = () => {
       const teile = location.hash.slice(1).split(',').filter(x => /^(d\d+|t[\d.]+|p)$/.test(x));
-      location.hash = (SZENE === 'jena' ? teile : ['jena', ...teile]).join(',');
+      location.hash = (SZENE === 'lindmoor' ? ['jena', ...teile] : teile).join(',');
       location.reload();
     };
   }

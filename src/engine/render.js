@@ -186,6 +186,10 @@ export class Renderer {
       for (const e of list) {
         if (e.kind === 'fig' && (e.st.hoehe || 0) > 40 && welt.inHaus(e.gx, e.gy) === h) { e.key = K + .5; continue; }
         if (e.key >= K || (e.kind === 'item' && e.ref.def.istDach)) continue;
+        // Teile und Inhalt eines anderen Hauses bleiben bei ihrem eigenen Dach (sonst malt man sie darüber)
+        if (e.kind === 'item' && e.ref.daten?.haus && e.ref.daten.haus !== h.id) continue;
+        const anderes = welt.inHaus(e.gx, e.gy);
+        if (anderes && anderes !== h) continue;
         const sued = e.gy >= y1 && e.gx >= h.pos[0] - 1.5, ost = e.gx >= x1 && e.gy >= h.pos[1] - 1.5;
         if (sued || ost) e.key = K + .01 + e.key * .001;
       }

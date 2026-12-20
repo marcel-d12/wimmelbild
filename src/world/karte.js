@@ -11,7 +11,7 @@
 //   Dorf Lindmoor ab y ≈ 86, Lindenplatz um (44, 108)  ·  Halt Lindmoor Süd (37..51, 137..139), Gleis auf Reihe 140
 
 import { ITEMS } from '../catalog/items.js';
-import { dorfdach } from '../catalog/dorf-items.js';
+import { baueHaus } from './haus.js';
 import { BAHN_PLATZIERT, ZUGANG, istBahnsteig } from './bahn.js';
 import { GLEIS_Y } from './bahn-fahrplan.js';
 import { DORF_HAEUSER, DORF_PLATZIERT, DORF_WEGE, DORF_WECHSEL, DORF_EFFEKTE, dorfBoden, imDorf } from './dorf.js';
@@ -33,30 +33,6 @@ const GRUNDRISS = [
   'W.........W',
   'WWFWWWTWFWW',
 ];
-// Baut aus einem Grundriss Wände, Türen und Dach. Dorfhäuser bringen eigene Farben mit
-// (h.farbe, h.akzent) und ein Dach aus dorfdach() (h.dach), Jorins Hütte ist ein Blockhaus.
-function baueHaus(h, plan) {
-  const out = [];
-  const [hx, hy] = h.pos;
-  const dorf = !!h.dach;
-  const farben = dorf ? { farbe: h.farbe, akzent: h.akzent } : {};
-  const fest = (x, y) => 'WFdT'.includes(plan[y]?.[x] ?? ' ');
-  plan.forEach((zeile, y) => [...zeile].forEach((c, x) => {
-    if (c === '.') return;
-    const n = fest(x, y - 1), s = fest(x, y + 1), w = fest(x - 1, y), o = fest(x + 1, y);
-    const hinten = (y === 0 && x < zeile.length - 1) || (x === 0 && y < plan.length - 1);
-    const daten = { haus: h.id, vorn: !hinten, ...farben };
-    if (c === 'd' || c === 'T') out.push({ item: dorf ? 'dorftuer' : 'tuer', pos: [hx + x, hy + y], daten: { ...daten, achse: (w || o) ? 'x' : 'y', haustuer: c === 'T' }, name: c === 'T' ? 'Haustür' : 'Zimmertür' });
-    else out.push({ item: dorf ? 'dorfwand' : 'wand', pos: [hx + x, hy + y], daten: { ...daten, n, s, w, o, fenster: c === 'F' } });
-  }));
-  let dach = 'huettendach';
-  if (dorf) {
-    dach = 'dach-' + h.id;
-    ITEMS[dach] = dorfdach({ A: h.groesse[0], B: h.groesse[1], name: h.name, beschreibung: h.beschreibung, ...h.dach });
-  }
-  out.push({ id: h.id, item: dach, pos: [hx, hy], daten: { haus: h.id }, zustand: h.licht || 'dunkel', name: h.name, beschreibung: h.beschreibung });
-  return out;
-}
 export const HAEUSER = [HUETTE, ...DORF_HAEUSER];
 const imHaus = (x, y) => HAEUSER.some(h => x >= h.pos[0] && y >= h.pos[1] && x < h.pos[0] + h.groesse[0] && y < h.pos[1] + h.groesse[1]);
 
