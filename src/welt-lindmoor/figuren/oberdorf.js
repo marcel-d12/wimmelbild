@@ -104,7 +104,15 @@ export const gerold = {
       ['2:50', OG.bett, { tu: 'doomscrollen', welt: { item: 'bett-gerold', zustand: 'belegt' } }],
       ['3:00', null, { tu: 'bettschlaf', taetigkeit: 'Schläft' }],
     ], true)[DI]],
-    ...stammtischAbend(MO), ...stammtischAbend(DO), ...stammtischAbend(FR),
+    ...stammtischAbend(MO), ...stammtischAbend(DO),
+    // Freitag: zu Pit, „nicht am Telefon“, dann in die Backstube, wo Tilde ihn stellt (faeden.js)
+    [FR]: [['7:42', '14:56', [
+      ['7:42', steh(im('sander', 5, 5), im('sander', 6, 5), 'stehen', 'Besucht Pit Sander am Schreibtisch'), { los: true, taetigkeit: 'Geht zu Pit Sander. Freitag, wie immer. Nicht am Telefon.', welt: { item: 'pult-gerold', zustand: 'aus' } }],
+      ['12:15', steh(im('backstube', 2, 6), im('backstube', 3, 5), 'stehen', 'Kauft Brot bei Tilde'), { taetigkeit: 'Geht zur Backstube' }],
+      ['14:10', OG.linde, { taetigkeit: 'Setzt sich unter die Linde' }],
+      ['14:20', null, { tu: 'sitzen', denk: 'Helene. Seit elf Jahren sagt mir keiner mehr, wenn ich lüge. Außer Tilde.', blase: 4.5 }],
+      ['15:00', null, { tu: 'schlafen', dauer: 6 }],
+    ]], ...stammtischAbend(FR)[FR]],
   })),
 };
 // Stammtischtage: Gerold geht direkt vom Büro ins Gasthaus und isst dort, Wanda isst allein
@@ -191,15 +199,25 @@ export const wanda = {
       ['22:15', KLO.gutbrack, { taetigkeit: 'Geht schlafen', welt: { item: 'pult-wanda', zustand: 'aus' } }],
       ['22:40', OW.bett, { tu: 'doomscrollen', welt: { item: 'bett-wanda', zustand: 'belegt' } }],
       ['23:00', null, { tu: 'bettschlaf', taetigkeit: 'Schläft', welt: { item: 'gutbrack', zustand: 'dunkel' } }],
-    ], Object.fromEntries([MO, DI, DO, FR].filter(geroldAmStammtisch).map(t => [t, [['18:35', '19:30', [
-      // Papa ist beim Stammtisch: Wanda isst allein
-      ['18:35', OW.tisch, { tu: 'essen', taetigkeit: 'Isst allein, Papa ist beim Stammtisch' }],
-      ['18:55', null, { tu: 'sitzhandy', ki: 'J. fragt: „Allein? Soll ich vorbeikommen?“', blase: 3.5 }],
-      ['19:05', null, { tu: 'sitzlachen', dauer: 2, denk: 'Hier? Auf Gut Brack? Bist du verrückt?', blase: 3 }],
-    ]]]]))));
+    ], {
+      // Freitag: Auf dem Heimweg trifft sie Jonte am Waldrand, und Lene sieht die beiden (faeden.js)
+      [FR]: [['15:30', '19:30', [
+        ['15:35', null, { tu: 'sammeln' }],
+        ['16:30', OW.waldrand, { taetigkeit: 'Auf dem Heimweg über den Waldrand' }],
+        ['19:05', OW.tisch, { tu: 'essen', taetigkeit: 'Isst allein und spät, Papa ist beim Stammtisch', welt: { item: 'gutbrack', zustand: 'licht' } }],
+        ['19:15', null, { tu: 'sitzhandy', ki: 'J.: „Lene sagt nichts. Ich glaub ihr.“', blase: 3.5 }],
+        ['19:22', null, { tu: 'sitzen', denk: 'Eine Neunjährige hütet unser Geheimnis. Und Papa will, dass eine KI mitstimmt.', blase: 4.5 }],
+      ]]],
+      ...Object.fromEntries([MO, DI, DO].filter(geroldAmStammtisch).map(t => [t, wandaStammtisch(t)[t]])),
+    }));
   },
 };
-
+// Papa ist beim Stammtisch: Wanda isst allein
+const wandaStammtisch = (t) => ({ [t]: [['18:35', '19:30', [
+  ['18:35', OW.tisch, { tu: 'essen', taetigkeit: 'Isst allein, Papa ist beim Stammtisch' }],
+  ['18:55', null, { tu: 'sitzhandy', ki: 'J. fragt: „Allein? Soll ich vorbeikommen?“', blase: 3.5 }],
+  ['19:05', null, { tu: 'sitzlachen', dauer: 2, denk: 'Hier? Auf Gut Brack? Bist du verrückt?', blase: 3 }],
+]]] });
 // ------------------------------------------------------------------ Gitte Hollmann
 const OGi = {
   bett: bett(HO(1, 1)),
@@ -351,6 +369,12 @@ export const mira = {
       ['17:30', OM.tisch, { tu: 'handy', taetigkeit: 'Schreibt mit Ines', ki: 'Ines: „Du hast ihn gesehen. Reden wir?“', blase: 3.5 }],
       ['17:40', null, { tu: 'sitzen', denk: 'Nein. Nicht reden. Nicht heute. Nicht diese Woche.', blase: 3.5 }],
     ]]],
+    // Samstag: Sie wartet unter der Linde auf Aurel und sagt es ihm (faeden.js)
+    [SA]: [['14:45', '18:51', [
+      ['16:25', steh([31, 111], [30, 112], 'stehen', 'Wartet unter der Linde'), { taetigkeit: 'Geht zur Linde. Heute sagt sie es ihm.' }],
+      ['19:20', OM.tisch, { tu: 'essen', taetigkeit: 'Isst allein' }],
+      ['19:10', OM.kuehl, { tu: 'kochen', traegt: null, taetigkeit: 'Geht nach Hause. Tobi ist bei Ruben.', welt: { item: 'mira', zustand: 'licht' } }],
+    ]]],
   })),
 };
 
@@ -381,8 +405,14 @@ const tobiAbendVoss = (k) => [
   ['18:40', OT2.gasthaus, { taetigkeit: 'Abendessen bei Papa im Gasthaus', welt: { item: 'pult-tobi', zustand: 'aus' } }],
   ['18:50', null, { tu: 'essen', dauer: 8 }],
   ['19:30', OT2.kante, { taetigkeit: 'Spielt online mit „lindmoor_finn“', welt: { item: 'pult-tobi', zustand: 'an' } }],
-  ['20:15', null, { tu: 'sitzlachen', dauer: 3, sag: 'Finn! Wie hast du das gemacht?!', blase: 3 }],
-  ['20:20', null, { tu: 'sitzhandy' }],
+  ...(k === FR ? [
+    // Freitag: lindmoor_finn schickt eine Simulation der Abstimmung
+    ['20:18', null, { tu: 'sitzhandy', ki: 'Lötzinn: lindmoor_finn schickt eine Datei: „Abstimmung, Simulation“. Ergebnis: elf zu neun.', blase: 5 }],
+    ['20:30', null, { tu: 'sitzhandy', denk: 'Elf zu neun. Und Finn wohnt … über dem Café? Der ist gar nicht aus Jena!', blase: 4.5 }],
+  ] : [
+    ['20:15', null, { tu: 'sitzlachen', dauer: 3, sag: 'Finn! Wie hast du das gemacht?!', blase: 3 }],
+    ['20:20', null, { tu: 'sitzhandy' }],
+  ]),
   ['21:15', KLO.voss, { taetigkeit: 'Zähneputzen', welt: { item: 'pult-tobi', zustand: 'aus' } }],
   ['21:30', OT2.bett, { tu: 'doomscrollen', welt: { item: 'bett-tobi', zustand: 'belegt' } }],
   ['22:05', null, { tu: 'bettschlaf', taetigkeit: 'Schläft' }],
@@ -517,12 +547,22 @@ const kalleStammtisch = (k, fuhre) => [
     ['20:30', OK.container, { los: true, taetigkeit: 'Geht zum Holzhof, „noch was nachsehen“' }],
     ['22:10', null, { tu: 'stehen', denk: 'Licht aus bei Gitte. Licht aus bei Bernd. Gleich.', blase: 3.5 }],
     ['23:20', OK.fuss, { taetigkeit: 'Nachtfuhre: zum Kran, ohne Licht' }],
-    ['23:30', OK.kran, { tempo: .7, taetigkeit: 'Belädt nachts Kiepe und Kraxe' }],
-    ['23:50', null, { sag: 'Kiepe, stillhalten. Das ist Holz, kein Gummi.', blase: 3 }],
-    ['0:40', OK.fuss, { tempo: .7 }],
-    ['0:50', OK.tisch, { los: true, taetigkeit: 'Geht nach Hause' }],
-    ['2:50', null, { tu: 'lesen', taetigkeit: 'Zählt Bargeld am Küchentisch', denk: 'Zweihundert. Bar. Für eine Nacht.', blase: 3.5, welt: { item: 'kalle', zustand: 'licht' } }],
-    ['3:05', OK.bett, { taetigkeit: 'Schläft', welt: [{ item: 'bett-kalle', zustand: 'belegt' }, { item: 'kalle', zustand: 'dunkel' }] }],
+    // Freitag: Wiebke fragt am Kranfuß, ob das die letzte Fuhre ist (faeden.js)
+    ...(k === FR ? [
+      ['1:05', OK.kran, { los: true, tempo: .7, taetigkeit: 'Belädt Kiepe und Kraxe, zum letzten Mal' }],
+      ['1:20', null, { sag: 'Kiepe, stillhalten. Die letzte. Wirklich die letzte.', blase: 3 }],
+      ['1:45', OK.fuss, { tempo: .7 }],
+      ['1:55', OK.tisch, { los: true, taetigkeit: 'Geht nach Hause' }],
+      ['3:45', null, { tu: 'lesen', taetigkeit: 'Zählt Bargeld am Küchentisch', denk: 'Zweihundert. Die letzten. Morgen kauf ich mein Brot selbst.', blase: 4, welt: { item: 'kalle', zustand: 'licht' } }],
+      ['4:00', OK.bett, { taetigkeit: 'Schläft', welt: [{ item: 'bett-kalle', zustand: 'belegt' }, { item: 'kalle', zustand: 'dunkel' }] }],
+    ] : [
+      ['23:30', OK.kran, { tempo: .7, taetigkeit: 'Belädt nachts Kiepe und Kraxe' }],
+      ['23:50', null, { sag: 'Kiepe, stillhalten. Das ist Holz, kein Gummi.', blase: 3 }],
+      ['0:40', OK.fuss, { tempo: .7 }],
+      ['0:50', OK.tisch, { los: true, taetigkeit: 'Geht nach Hause' }],
+      ['2:50', null, { tu: 'lesen', taetigkeit: 'Zählt Bargeld am Küchentisch', denk: 'Zweihundert. Bar. Für eine Nacht.', blase: 3.5, welt: { item: 'kalle', zustand: 'licht' } }],
+      ['3:05', OK.bett, { taetigkeit: 'Schläft', welt: [{ item: 'bett-kalle', zustand: 'belegt' }, { item: 'kalle', zustand: 'dunkel' }] }],
+    ]),
   ] : [
     k === MI || k === MO ? null : ['20:40', OK.werkbank, { los: true, taetigkeit: 'Geht nach Hause' }],
     ['22:00', null, { tu: 'schnitzen', welt: { item: 'kalle', zustand: 'licht' } }],
@@ -596,10 +636,14 @@ export const kalle = {
     // Donnerstag: Skat bei Bernd, auf seiner Gartenbank
     [DO]: [['19:00', '5:29', [
       ['19:00', OK.skat, { los: true, taetigkeit: 'Geht zum Skat bei Bernd' }],
-      ['21:30', OK.bett, { los: true, taetigkeit: 'Geht nach Hause, schlafen', welt: [{ item: 'bett-kalle', zustand: 'belegt' }, { item: 'kalle', zustand: 'dunkel', t: L('22:40') }] }],
+      ['21:50', OK.bett, { los: true, taetigkeit: 'Geht nach Hause, schlafen', welt: [{ item: 'bett-kalle', zustand: 'belegt' }, { item: 'kalle', zustand: 'dunkel', t: L('22:40') }] }],
     ]]],
-    // Samstag: Kran nur bis Mittag, dann zu Hause am Modell
-    [SA]: [['13:30', '17:45', [
+    // Samstag: erst Brot kaufen, offen, bei Krume (faeden.js). Kran nur bis Mittag, dann zu Hause am Modell.
+    [SA]: [['6:45', '7:41', [
+      ['7:35', steh(im('backstube', 2, 6), im('backstube', 3, 5), 'stehen', 'Kauft Brot bei Krume. Offen.'), { taetigkeit: 'Samstag: geht Brot kaufen, zum ersten Mal selbst' }],
+      ['8:35', OK.fuss, { los: true, taetigkeit: 'Zum Holzhof' }],
+      ['9:15', OK.kran, { tempo: .7, taetigkeit: 'Klettert in die Kabine' }],
+    ]], ['13:30', '17:45', [
       ['13:30', OK.werkbank, { taetigkeit: 'Samstag: Feierabend am Mittag', welt: { item: 'kalle', zustand: 'licht' } }],
       ['15:00', null, { tu: 'schnitzen', denk: 'Das Sägewerk, Maßstab eins zu fünfzig. Mit Kran. Ohne Roboter.', blase: 4 }],
     ]]],
@@ -626,10 +670,11 @@ const wiebkeFuhre = (k) => [
     ['22:16', null, { ki: 'Soll ich das notieren, Wiebke?', blase: 2.5 }],
     ['22:18', null, { sag: 'Nein, Funzel. Wir haben nichts gesehen.', blase: 3 }],
   ] : []),
-  ['23:35', OWi.holzhof, { los: k !== DI, taetigkeit: 'Zur Nachtschicht in den Holzhof' }],
+  k === FR ? ['23:15', OWi.holzhof, { taetigkeit: 'Zur Nachtschicht in den Holzhof, heute früher' }]
+    : ['23:35', OWi.holzhof, { los: k !== DI, taetigkeit: 'Zur Nachtschicht in den Holzhof' }],
   ['23:45', null, { tu: 'pruefen', ki: 'Kiepe 94 Prozent, Kraxe 91. Route Süd gespeichert. Hain meldet Sturm.', blase: 4 }],
-  ['0:30', OWi.rand, { taetigkeit: 'Läuft mit der Fuhre nach Osten, zur Grenze der Stillen Zone' }],
-  ['1:00', null, { versteckt: true, taetigkeit: 'Unterwegs mit der Fuhre, Route Süd' }],
+  [k === FR ? '1:30' : '0:30', OWi.rand, { taetigkeit: 'Läuft mit der Fuhre nach Osten, zur Grenze der Stillen Zone' }],
+  [k === FR ? '1:45' : '1:00', null, { versteckt: true, taetigkeit: 'Unterwegs mit der Fuhre, Route Süd' }],
   ['3:05', null, { versteckt: false, taetigkeit: 'Zurück von der Fuhre' }],
   ['3:25', OWi.hof, { taetigkeit: 'Nachtschicht im Holzhof' }],
 ];

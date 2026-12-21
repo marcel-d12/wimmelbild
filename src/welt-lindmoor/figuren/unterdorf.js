@@ -111,6 +111,18 @@ export const ruben = {
       ]],
       ['12:45', '15:01', [['12:45', OR.tresen], ['16:00', OR.tisch, { taetigkeit: 'Pause zu Hause', tu: 'sitzen' }], ['16:10', null, { tu: 'schlafen', taetigkeit: 'Nickt am Küchentisch ein' }]]],
     ],
+    // Donnerstag: Zwei Wanderer fragen nach einem Zimmer (faeden.js), das Abendessen für den Prüfer kommt später
+    [DO]: [['18:50', '19:06', [
+      ['20:05', OR.tisch2, { traegt: 'brot', taetigkeit: 'Bringt dem Prüfer das Abendessen' }],
+      ['20:08', null, { tu: 'geben', dauer: 2, traegt: null, sag: 'Rouladen. Und Sie haben jetzt Nachbarn.', blase: 3 }],
+      ['20:20', OR.tresen],
+    ]]],
+    // Samstag: Nach der Küche geht er in den Biergarten. Dort steht der Prüfer (faeden.js).
+    [SAMSTAG]: [['22:00', '23:41', [
+      ['21:50', steh([33, 139], [34, 139], 'stehen', 'Kommt in den Biergarten'), { taetigkeit: 'Geht nach der Küche in den Biergarten' }],
+      ['0:50', OR.tresen, { tu: 'pruefen', taetigkeit: 'Macht die Kasse, spät' }],
+      ['1:10', OR.bett, { los: true, taetigkeit: 'Geht nach Hause, schlafen', welt: [{ item: 'bett-ruben', zustand: 'belegt', t: L('2:10') }, { item: 'gasthaus', zustand: 'dunkel', t: L('1:00') }] }],
+    ]]],
     // Mittwoch: Tobi sitzt beim Prüfer, Hanne kommt herein und muss sich setzen
     [MI]: [['12:45', '14:41', [['12:45', OR.tresen], ['15:25', OR.schneiden, { tu: 'waschen', taetigkeit: 'Spült mit Rudi' }]]]],
   })),
@@ -197,6 +209,24 @@ export const aurel = {
       ['17:20', OAu.pult, { taetigkeit: 'Zurück ins Zimmer, schreibt', welt: { item: 'pult-aurel', zustand: 'an' } }],
       ['15:40', null, { tu: 'pruefen', ki: 'Ilse: Wartungsliste von Ines. Schlüssel P.: Pit Sander, seit 2040.', blase: 4.5 }],
       ['15:52', null, { tu: 'stehen', denk: 'Der freundliche Rothaarige aus dem Dorfratsprotokoll. Der mit dem Satz über Ehrlichkeit.', blase: 4.5 }],
+    ]]],
+    // Donnerstag: in den Forst, zu Jorin Holt, wegen Moos (faeden.js). Jorin schickt ihn weg.
+    [DO]: [['10:40', '15:45', [
+      ['11:05', null, { tu: 'lesen', ki: 'Ilse: Moos, Forstroboter von Jorin Holt. Bewegungssensor mit Blick auf den Forstweg. Nachtdaten: nicht freigegeben.', blase: 5 }],
+      ['12:38', steh([44, 47], [43, 46], 'stehen', 'Besucht Jorin Holt an seiner Hütte'), { taetigkeit: 'Geht in den Forst, zu Jorin Holt' }],
+      ['13:50', null, { tu: 'stehen', denk: 'Er hat nicht nein gesagt. Er hat gesagt: nicht hier.', blase: 3.5 }],
+    ]]],
+    // Samstag: Unter der Linde sagt Mira ihm die Wahrheit über Tobi, nachts stellt Ruben ihn im Biergarten (faeden.js)
+    [SAMSTAG]: [['16:40', '19:41', [
+      ['19:25', OAu.abend, { taetigkeit: 'Abendessen. Er isst nichts.' }],
+      ['19:55', OAu.pult, { taetigkeit: 'Schreibt am Prüfbericht. Abschnitt „Befangenheit“.' }],
+      ['19:35', null, { tu: 'sitzen', ki: 'Ilse: Der Zwischenbericht ist seit einer Stunde fällig. Abschnitt „Befangenheit“: leer. Senden?', blase: 5 }],
+      ['19:45', null, { tu: 'sitzen', denk: 'Nein. Nicht so.', blase: 2.5 }],
+    ]], ['21:00', '22:31', [
+      ['21:00', null, { tu: 'sitzhandy', ki: 'Ilse: Zwischenbericht nicht gesendet. Erfurt fragt nach.', blase: 3.5, welt: { item: 'pult-aurel', zustand: 'aus', t: L('21:20') } }],
+      ['21:40', steh([35, 139], [34, 138], 'stehen', 'Kann nicht schlafen. Steht im Biergarten.'), { taetigkeit: 'Geht hinaus in den Biergarten' }],
+      ['0:40', KLO.gasthaus, { los: true, taetigkeit: 'Geht schlafen' }],
+      ['1:30', OAu.bett, { welt: { item: 'bett-aurel', zustand: 'belegt' } }],
     ]]],
     // Mittwoch: Tobi setzt sich zu ihm, Hanne sieht die beiden. Danach Zimmer, dann Station.
     [MI]: [['12:30', '15:45', [
@@ -317,10 +347,13 @@ export const bernd = {
       ['21:05', KLO.bernd, { los: true, taetigkeit: 'Geht nach Hause, schneller als sonst' }],
     ]]],
     // Donnerstag: Skat mit Kalle auf der Gartenbank
-    [DO]: [['19:40', '21:40', [
+    [DO]: [['19:40', '21:41', [
       ['19:45', OB.skat, { taetigkeit: 'Wartet auf Kalle. Donnerstag.' }],
-      ['21:25', KLO.bernd],
+      ['21:45', KLO.bernd],
+      ['22:00', OB.bett, { welt: [{ item: 'bett-bernd', zustand: 'belegt' }, { item: 'bernd', zustand: 'dunkel', t: L('22:40') }] }],
     ]]],
+    // Freitag: Schach mit Gitte und Yusuf dauert länger (faeden.js)
+    [FR]: [['16:20', '16:21', [['16:35', KLO.platz]]]],
   })),
 };
 
@@ -362,7 +395,7 @@ export const jonte = {
   tempo: 2.1,
   schirm: 'nacht',
   start: { pos: OJ.bett.pos, hoehe: 9, blick: 'SO', tu: 'bettschlaf', taetigkeit: 'Schläft' },
-  tagesablauf: () => plan(jonte, [
+  tagesablauf: ({ k }) => plan(jonte, woche(k, [
     ['5:45', null, { tu: 'strecken', hoehe: 9, dauer: 2 }],
     ['5:52', KLO.bernd, { welt: { item: 'bett-jonte', zustand: 'leer' } }],
     ['6:05', OJ.kueche, { dauer: 3 }],
@@ -389,7 +422,15 @@ export const jonte = {
     ['21:00', null, { tu: 'sitzlachen', dauer: 2 }],
     ['22:15', KLO.bernd, { taetigkeit: 'Geht schlafen' }],
     ['22:30', OJ.bett, { welt: { item: 'bett-jonte', zustand: 'belegt' } }],
-  ]),
+  ], {
+    // Freitag: früher Feierabend, „zufällig“ am Waldrand. Lene sieht die beiden (faeden.js).
+    [FR]: [['15:30', '19:26', [
+      ['16:35', OJ.waldrand, { taetigkeit: 'Feierabend früher. „Zufällig“ am Waldrand.' }],
+      ['19:00', OJ.kueche, { taetigkeit: 'Nach Hause, zu spät zum Abendbrot', tu: 'stehen' }],
+      ['19:05', null, { tu: 'stehessen', dauer: 6, taetigkeit: 'Abendbrot mit Opa' }],
+      ['19:30', null, { tu: 'reden', dauer: 2, sag: 'Am … Holzhof. Wegen dem Kran.', blase: 3 }],
+    ]]],
+  })),
 };
 
 // ------------------------------------------------------------------ Pit Sander (Homeoffice für ABBE)
@@ -432,7 +473,7 @@ export const pit = {
   tempo: 1.8,
   schirm: 'petrol',
   start: { pos: OP.bett.pos, hoehe: 9, blick: 'S', tu: 'bettschlaf', taetigkeit: 'Schläft' },
-  tagesablauf: () => plan(pit, [
+  tagesablauf: ({ k }) => plan(pit, woche(k, [
     ['6:45', null, { tu: 'liegen', hoehe: 9 }],
     ['7:00', KLO.sander, { welt: { item: 'bett-pit', zustand: 'leer' } }],
     ['7:15', OP.kueche, { dauer: 5 }],
@@ -461,7 +502,17 @@ export const pit = {
     ['20:15', OP.wagen, { taetigkeit: 'Baut den Kinderwagen auf (fast)' }],
     ['21:20', KLO.sander],
     ['21:40', OP.bett, { welt: { item: 'bett-pit', zustand: 'belegt' } }],
-  ]),
+  ], {
+    // Freitag: Gerold kommt vorbei, „nicht am Telefon“ (faeden.js)
+    [FR]: [['11:00', '11:16', [['11:55', KLO.sander], ['12:10', OP.pult]]]],
+    // Samstag: Beim Abendessen sagt er Imke alles. Dann kommen die Wehen, und Selma und Sanne (faeden.js).
+    [SAMSTAG]: [['20:15', '5:29', [
+      ['21:00', null, { tu: 'sitzen', ki: 'Komma: Notruf an Selma Haddad gesendet. Sie ist unterwegs.', blase: 4 }],
+      ['21:20', steh(SA(3, 5), SA(2, 5), 'stehen', 'Hält Imkes Hand'), { taetigkeit: 'Bleibt bei Imke' }],
+      ['21:40', null, { tu: 'stehen', denk: 'Sie hat gesagt: Bleib. Nach allem. Bleib.', blase: 3.5 }],
+      ['4:15', OP.bett, { taetigkeit: 'Schläft endlich, eine Stunde', welt: { item: 'bett-pit', zustand: 'belegt' } }],
+    ]]],
+  })),
 };
 
 // ------------------------------------------------------------------ Imke Sander (Gärtnerin, achter Monat)
@@ -502,7 +553,7 @@ export const imke = {
   tempo: 1.2,
   schirm: 'gelb',
   start: { pos: OIm.bett.pos, hoehe: 9, blick: 'S', tu: 'bettschlaf', taetigkeit: 'Schläft' },
-  tagesablauf: () => plan(imke, [
+  tagesablauf: ({ k }) => plan(imke, woche(k, [
     ['6:30', null, { tu: 'liegen', hoehe: 9, welt: { item: 'sander', zustand: 'licht' } }],
     ['6:40', KLO.sander, { welt: { item: 'bett-imke', zustand: 'leer' } }],
     ['7:28', OIm.tisch, { dauer: 0 }],
@@ -524,7 +575,15 @@ export const imke = {
     ['20:30', OIm.ruhe, { tu: 'liegen', taetigkeit: 'Liest ein Buch über Säuglinge und lacht' }],
     ['21:30', KLO.sander, { taetigkeit: 'Geht schlafen' }],
     ['21:50', OIm.bett, { welt: [{ item: 'bett-imke', zustand: 'belegt' }, { item: 'sander', zustand: 'dunkel', t: L('22:00') }] }],
-  ]),
+  ], {
+    // Samstag: Pit sagt ihr beim Abendessen alles. Danach die Wehen, drei Wochen zu früh. In der Nacht kommt das Kind.
+    [SAMSTAG]: [['20:30', '5:29', [
+      ['21:10', OIm.ruhe, { tu: 'liegen', taetigkeit: 'Die Wehen haben angefangen', welt: { item: 'bett-imke', zustand: 'belegt' } }],
+      ['21:20', null, { tu: 'liegen', ki: 'Keimling: Wehen alle zwölf Minuten. Das sind keine Übungswehen mehr, Imke.', blase: 4.5 }],
+      ['22:00', null, { tu: 'liegen', denk: 'Gerold. Die Miete. Hain. Und jetzt das Kind. Alles auf einmal. Atmen.', blase: 4 }],
+      ['2:20', null, { tu: 'liegen', traegt: 'buendel', taetigkeit: 'Hält ihre Tochter im Arm' }],
+    ]]],
+  })),
 };
 
 // ------------------------------------------------------------------ Kiepe und Kraxe (Lastenroboter am Holzhof)

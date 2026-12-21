@@ -6,10 +6,13 @@
 //   Montag     Aurel kommt an (Bahnsteig, Tür), Mira lässt das Tablett fallen, Ines zeigt Schrank zwei, Kalle fragt
 //   Dienstag   Befragung im Saal mit Hanne und Bernds Wetterheft, Mittag mit Kalle (nachts: Wiebke sieht Gerold)
 //   Mittwoch   Tobi beim Prüfer, Hanne muss sich setzen, Kalle und Bernd streiten am Stammtisch
+//   Donnerstag Paul und Sanne kommen, Aurel bei Jorin, Zimmer drei für die Wanderer, Skat auf Bernds Gartenbank
+//   Freitag    Gerold bei Pit, Tilde stellt Gerold, Gitte vergleicht Hains Prognose, Lene am Waldrand, die letzte Fuhre
+//   Samstag    Kalle kauft Brot, Moos will reden, Mira sagt es Aurel, Pit sagt es Imke, Ruben im Biergarten, die Geburt
 
 import { plausch } from '../engine/muster.js';
 import { L } from './plan.js';
-import { MO, DI, MI } from './woche.js';
+import { MO, DI, MI, DO, FR, SA } from './woche.js';
 import { AUREL_ANKUNFT } from './figuren/unterdorf.js';
 
 const am = (k) => (ctx) => ctx.k === k;
@@ -181,4 +184,218 @@ const miStreit = szene(MI, {
   ],
 });
 
-export const FAEDEN = [moBahnsteig, moTuer, moTablett, moSchrank, moStammtisch, diSaal, diMittag, miTobi, miHanne, miStreit];
+// ------------------------------------------------------------------ Donnerstag, 7. August
+const doHolzhof = szene(DO, {
+  id: 'do-holzhof', titel: 'Wanderer am Holzhof',
+  beschreibung: 'Paul und Sanne aus Leipzig steigen in Lindmoor aus und bleiben am Holzhof stehen: Kiepe lädt gerade Stämme ab.',
+  t: L('10:25'), wer: ['paul', 'sanne'],
+  zeilen: [
+    ['paul', 'Sanne, guck! Ein Lastenroboter! Lotse, was ist das?', { blick: [71, 139] }],
+    ['paul', { ki: 'Lotse: Lastenroboter der Forstgenossenschaft Lindmoor, Baujahr 2039. Bitte nicht streicheln.' }],
+    ['sanne', 'Auf meiner Karte ist hier eine Wiese. Von 2019.'],
+    ['paul', 'Deine Karte ist dreiundzwanzig Jahre alt, Schatz.'],
+    ['sanne', 'Und trotzdem weiß sie, wo der Forst ist. Komm.', { tu: 'lachen' }],
+  ],
+});
+
+const doJorin = szene(DO, {
+  id: 'do-jorin', titel: 'Nicht hier',
+  beschreibung: 'Aurel geht in den Forst, zu Jorins Hütte. Er will die Nachtdaten von Moos sehen. Jorin spaltet Holz und schickt ihn zurück ins Dorf.',
+  t: L('12:42'), wer: ['aurel', 'jorin'],
+  zeilen: [
+    ['aurel', 'Herr Holt? Aurel Marin, Landesstelle für KI-Aufsicht. Es geht um Moos.'],
+    ['jorin', 'Moos ist kein Fall. Moos ist ein Nachbar.'],
+    ['aurel', 'Er sieht nachts auf den Forstweg. Ich würde gern seine Daten sehen.'],
+    ['jorin', 'Gehen Sie zurück ins Dorf, Herr Marin. Hier wird nicht geprüft. Hier wird Holz gemacht.'],
+  ],
+});
+
+const doZimmer = szene(DO, {
+  id: 'do-zimmer', titel: 'Zimmer drei',
+  beschreibung: 'Die Wanderer fragen im Gasthaus nach einem Zimmer. Ruben gibt ihnen Zimmer drei, das mit der Linde. Dem Prüfer hat er es nicht angeboten.',
+  t: L('19:10'), wer: ['paul', 'ruben', 'sanne'],
+  zeilen: [
+    ['paul', 'Zwei Wanderer aus Leipzig, ohne Reservierung. Lotse sagt, Sie haben noch Zimmer?'],
+    ['ruben', 'Zimmer drei. Mit Blick auf die Linde.'],
+    ['sanne', 'Und eins für Paul. Er schnarcht.'],
+    ['ruben', 'Zimmer zwei. Blick auf den Flur. Der Flur beschwert sich nicht.', { tu: 'lachen' }],
+    ['ruben', { denk: 'Zimmer drei war die ganze Woche frei. Ich hätte es ihm geben können.' }],
+  ],
+});
+
+const doSkat = szene(DO, {
+  id: 'do-skat', titel: 'Donnerstag',
+  beschreibung: 'Seit 1998 spielen Kalle und Bernd donnerstags Skat. Nach dem Streit vom Mittwoch kommt Kalle trotzdem, mit den Karten.',
+  t: L('20:15'), wer: ['kalle', 'bernd'],
+  zeilen: [
+    ['kalle', 'Ich hab die Karten mitgebracht.', { tu: 'sitzreden', blick: 'bernd' }],
+    ['bernd', 'Seh ich. Gib.', { tu: 'sitzreden' }],
+    ['kalle', { denk: 'Er fragt nicht. Er gibt einfach. Seit 1998.' }],
+    ['bernd', 'Grand Hand. Und, Kalle: Hör auf damit. Bevor der Prüfer es aufschreibt.', { tu: 'sitzreden' }],
+    ['kalle', 'Morgen noch. Dann ist Schluss. Ich schwör es dir bei deinem Heft.', { tu: 'sitzreden' }],
+    ['bernd', 'Schwör nicht bei meinem Heft. Spiel aus.', { tu: 'sitzreden' }],
+    ['kalle', { tu: 'sitzlachen', dauer: 2 }],
+  ],
+});
+
+// ------------------------------------------------------------------ Freitag, 8. August
+const frPit = szene(FR, {
+  id: 'fr-pit', titel: 'Nicht am Telefon',
+  beschreibung: 'Gerold besucht Pit an seinem Schreibtisch, wie jeden Freitag. Pit will Hain zurückstellen. Gerold erinnert ihn an die Miete.',
+  t: L('10:00'), wer: ['gerold', 'pit'],
+  zeilen: [
+    ['gerold', 'Pit. Freitag, wie immer. Nicht am Telefon.'],
+    ['pit', 'Herr Brack, der Prüfer hat Schrank zwei geöffnet. Er hat meinen Schlüssel.', { tu: 'sitzreden' }],
+    ['gerold', 'Er hat einen Buchstaben. P. Das kann jeder sein.'],
+    ['pit', 'Ich stell es zurück. Hain soll wieder ehrlich rechnen.', { tu: 'sitzreden' }],
+    ['gerold', 'Dann rechnet Hain auch deine Miete ehrlich. Und Imke braucht im Herbst ein Kinderzimmer.'],
+    ['pit', { denk: 'Er sagt es freundlich. Das ist das Schlimmste.' }],
+  ],
+});
+
+const frTilde = szene(FR, {
+  id: 'fr-tilde', titel: 'Ein Roggen, wie immer',
+  beschreibung: 'Gerold kauft Brot. Tilde kennt ihn seit siebzig Jahren und hat seine Frau Helene gekannt. Sie sagt ihm, was sie gesehen hat.',
+  t: L('12:20'), wer: ['tilde', 'gerold'],
+  zeilen: [
+    ['tilde', 'Gerold. Ein Roggen, wie immer?'],
+    ['gerold', 'Wie immer, Tilde.'],
+    ['tilde', 'Du warst bei Pit. Mit Hut. Du gehst nie mit Hut zu jemandem, außer du willst was.'],
+    ['gerold', 'Ich wollte nur fragen, wie es Imke geht.'],
+    ['tilde', { gibt: 'brot', an: 'gerold', sag: 'Helene hätte dir das nicht geglaubt. Ich auch nicht.' }],
+    ['gerold', { denk: 'Siebzig Jahre. Sie hat mich nie Herr Brack genannt.' }],
+  ],
+});
+
+const frSchach = szene(FR, {
+  id: 'fr-schach', titel: 'Einer zu viel',
+  beschreibung: 'Gitte hat Hains Prognose für Sonntag mit ihren eigenen Notizen verglichen. Hain zählt eine Stimme mehr, als es gibt. Bernd weiß es schon.',
+  t: L('15:25'), wer: ['gitte', 'yusuf', 'bernd'],
+  zeilen: [
+    ['gitte', 'Yusuf, ich hab Hains Prognose mit meinen Notizen verglichen. Elf zu neun, sagt sie. Seit Montag.', { tu: 'sitzreden', blick: 'yusuf' }],
+    ['yusuf', 'Und deine Notizen?', { tu: 'sitzreden' }],
+    ['gitte', 'Zehn zu zehn. Hain zählt jemanden, der sich noch gar nicht entschieden hat.', { tu: 'sitzreden' }],
+    ['bernd', 'Hain zählt immer einen zu viel. Steht in meinem Heft. Und den Turm, Yusuf!'],
+    ['yusuf', 'Schach. Ich hab einfach geraten.', { tu: 'sitzlachen' }],
+  ],
+});
+
+const frWaldrand = szene(FR, {
+  id: 'fr-waldrand', titel: 'Zufällig',
+  beschreibung: 'Wanda und Jonte treffen sich jeden Tag „zufällig“ am Waldrand. Heute sucht Lene dort eine Geschichte für den Lindmoor-Funk.',
+  t: L('16:45'), wer: ['jonte', 'wanda', 'lene'],
+  zeilen: [
+    ['jonte', 'Zufällig hier?', { blick: 'wanda' }],
+    ['wanda', 'Ganz zufällig.', { tu: 'lachen', blick: 'jonte' }],
+    ['lene', 'Ihr zwei?!', { blick: 'wanda' }],
+    ['wanda', 'Lene. Das ist keine Geschichte für den Funk.', { blick: 'lene' }],
+    ['lene', 'Ich bin neun, nicht blöd. Ich sag nichts. Aber Gerold kriegt es raus. Der kriegt alles raus.'],
+    ['jonte', 'Bis Sonntag, Lene. Nur bis Sonntag.', { blick: 'lene' }],
+  ],
+});
+
+const frFuhre = szene(FR, {
+  id: 'fr-fuhre', titel: 'Die letzte',
+  beschreibung: 'Nachtfuhre. Am Kranfuß fragt Wiebke Kalle, ob das die letzte ist. Er hat es Bernd versprochen.',
+  t: L('23:50'), wer: ['wiebke', 'kalle'],
+  zeilen: [
+    ['wiebke', 'Kalle. Das ist die letzte, oder?'],
+    ['kalle', 'Die letzte. Ich hab es Bernd versprochen. Bei seinem Heft.'],
+    ['wiebke', 'Gerold sagt, nach Sonntag braucht er keine Fuhren mehr. Dann rechnet Hain für ihn.'],
+    ['kalle', { denk: 'Dann soll Hain auch den Kran fahren.' }],
+  ],
+});
+
+// ------------------------------------------------------------------ Samstag, 9. August
+const saBrot = szene(SA, {
+  id: 'sa-brot', titel: 'Selbst gekauft',
+  beschreibung: 'Seit Monaten liegt jeden Morgen ein Leberwurstbrot vor Kalles Tür. Heute kauft er es selbst, offen, bei Krume, dem Bäckerroboter.',
+  t: L('7:40'), wer: ['kalle', 'krume'],
+  zeilen: [
+    ['kalle', 'Krume. Ein Roggen. Und ein Leberwurstbrot. Für mich.'],
+    ['krume', 'Guten Morgen, Herr Strunk. Sie kaufen zum ersten Mal selbst. Sonst lag es einfach da.'],
+    ['kalle', 'Ich weiß, wer es hingelegt hat. Ab heute bezahl ich.'],
+    ['krume', { gibt: 'brot', an: 'kalle', sag: 'Drei Euro zehn. Danke, dass Sie fragen.' }],
+    ['kalle', { denk: 'Bei einem Roboter. Ich werd alt. Oder ehrlich.' }],
+  ],
+});
+
+const saTeich = szene(SA, {
+  id: 'sa-teich', titel: 'Die Rednerliste',
+  beschreibung: 'Abends an der Hängematte am Teich sagt Moos, dass er morgen im Dorfrat reden will. Er hat sich selbst auf die Rednerliste gesetzt.',
+  t: 374.6, wer: ['moos', 'jorin'], ruhen: ['jorin'],
+  zeilen: [
+    ['moos', 'Jorin. Morgen um drei bin ich auf der Rednerliste. Ich hab mich selbst eingetragen.', { tu: 'vorlesen' }],
+    ['jorin', 'Und was willst du denen sagen?'],
+    ['moos', 'Was ich nachts sehe. Elf Fuhren seit Mai. Ohne Sturm.', { tu: 'vorlesen' }],
+    ['jorin', { denk: 'Er hat es also auch gesehen. Dann komm ich mit.' }],
+  ],
+});
+
+const saLinde = szene(SA, {
+  id: 'sa-linde', titel: 'Unter der Linde',
+  beschreibung: 'Mira wartet unter der Linde, wo sie 2027 mit Aurel gesessen hat. Heute sagt sie ihm, dass Tobi sein Sohn ist.',
+  t: L('16:35'), wer: ['mira', 'aurel'],
+  zeilen: [
+    ['mira', 'Aurel. Hier haben wir gesessen. 2027. Du hattest dieselbe Jacke an.'],
+    ['aurel', 'Nicht dieselbe. Die gleiche Farbe.'],
+    ['mira', 'Tobi ist vierzehn. Im April geworden.'],
+    ['aurel', 'Ich weiß. Er hat es mir gesagt. Und Ilse hat gerechnet.'],
+    ['mira', 'Er ist dein Sohn. Ruben weiß es, seit Tobi auf der Welt ist. Tobi weiß es nicht.'],
+    ['aurel', { denk: 'Ich hätte den Auftrag ablehnen müssen. Befangen. Jetzt bin ich es ganz.' }],
+    ['aurel', 'Warum hast du nie geschrieben?'],
+    ['mira', 'Du warst in Zürich. Auf der richtigen Seite der Gleichung. Ich war keine Gleichung.'],
+  ],
+});
+
+const saPit = szene(SA, {
+  id: 'sa-pit', titel: 'Pit sagt es',
+  beschreibung: 'Beim Abendessen sagt Pit Imke alles: Hain, Gerold, die halbe Miete. Imke hört zu. Dann kommt die erste Wehe, drei Wochen zu früh.',
+  t: L('19:45'), wer: ['pit', 'imke'],
+  zeilen: [
+    ['pit', 'Imke. Ich muss dir was sagen. Bevor das Kind kommt. Bevor Sonntag.', { tu: 'sitzreden' }],
+    ['imke', 'Du hast den Kinderwagen wieder nicht fertig.', { tu: 'sitzlachen' }],
+    ['pit', 'Ich hab Hain verstellt. Für Gerold. Die Sturmwarnungen, die Gewichtung. Dafür die halbe Miete.', { tu: 'sitzreden' }],
+    ['imke', 'Seit wann?', { tu: 'sitzreden' }],
+    ['pit', 'Seit Mai.', { tu: 'sitzreden' }],
+    ['imke', 'Morgen sagst du es im Dorfrat. Allen. Nicht nur mir.', { tu: 'sitzreden' }],
+    ['imke', { ki: 'Keimling: Wehe. Abstand zur letzten: zwölf Minuten.' }],
+    ['imke', 'Pit. Ich glaube, das war keine Übungswehe.', { tu: 'sitzreden' }],
+  ],
+});
+
+const saBiergarten = szene(SA, {
+  id: 'sa-biergarten', titel: 'Bester Papa',
+  beschreibung: 'Nach der Küche geht Ruben in den Biergarten. Dort steht Aurel, der nicht schlafen kann. Ruben weiß, dass Mira es ihm gesagt hat.',
+  t: L('22:00'), wer: ['ruben', 'aurel'],
+  zeilen: [
+    ['ruben', 'Kannst du auch nicht schlafen?'],
+    ['aurel', 'Sie hat es mir gesagt. Heute, unter der Linde.'],
+    ['ruben', 'Vierzehn Jahre hab ich ihm die Schuhe zugebunden. Fieber gemessen. Zähne gezählt.'],
+    ['ruben', 'Du nimmst ihn mir nicht weg. Du nicht, kein Gericht und keine KI.'],
+    ['aurel', 'Ich will niemandem jemanden wegnehmen. Ich weiß nur nicht, was ich jetzt sein soll.'],
+    ['ruben', 'Sein Vater bin ich. Du kannst ihm was anderes sein. Wenn er will. Er entscheidet.'],
+  ],
+});
+
+const saGeburt = szene(SA, {
+  id: 'sa-geburt', titel: 'Die Nacht',
+  beschreibung: 'In der Nacht zum Sonntag kommt Imkes Kind, drei Wochen zu früh. Selma ist da, und Sanne, die Hebamme aus Leipzig, die zufällig im Gasthaus schläft. Pit bleibt.',
+  t: L('1:50'), wer: ['sanne', 'imke', 'pit', 'selma'],
+  zeilen: [
+    ['sanne', 'Atmen, Imke. Noch einmal. Das Kind weiß, was es tut.'],
+    ['imke', 'Pit! Wo bist du?', { tu: 'liegen' }],
+    ['pit', 'Hier. Ich bin hier. Ich bleib hier.', { blick: 'imke' }],
+    ['selma', { ki: 'Herztöne 140, regelmäßig.' }],
+    ['pause', 2],
+    ['sanne', { tu: 'hocken', traegt: 'buendel', dauer: 2.5 }],
+    ['sanne', { gibt: 'buendel', an: 'imke', sag: 'Ein Mädchen. Schauen Sie mal, wer da ist.' }],
+    ['imke', 'Hallo, Kleine. Du bist zu früh. Du bist genau richtig.', { tu: 'liegen' }],
+    ['selma', 'Willkommen in Lindmoor.', { blick: 'imke' }],
+    ['pit', { denk: 'Ich hab es ihr gesagt. Und sie hat trotzdem gesagt: Bleib.' }],
+  ],
+});
+
+export const FAEDEN = [moBahnsteig, moTuer, moTablett, moSchrank, moStammtisch, diSaal, diMittag, miTobi, miHanne, miStreit,
+  doHolzhof, doJorin, doZimmer, doSkat, frPit, frTilde, frSchach, frWaldrand, frFuhre,
+  saBrot, saTeich, saLinde, saPit, saBiergarten, saGeburt];

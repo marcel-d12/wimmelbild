@@ -51,7 +51,7 @@ export const tilde = {
   tempo: 1.4,
   schirm: 'weiss',
   start: { pos: OTi.teig.pos, blick: OTi.teig.blick, tu: 'kneten', taetigkeit: 'Knetet Roggenteig' },
-  tagesablauf: () => plan(tilde, [
+  tagesablauf: ({ k }) => plan(tilde, woche(k, [
     ['5:30', null, { tu: 'kneten', taetigkeit: 'Knetet Roggenteig', welt: { item: 'backstube', zustand: 'licht' } }],
     ['6:00', OTi.ofen, { dauer: 6 }],
     ['6:20', OTi.teig, { tu: 'kneten' }],
@@ -73,7 +73,10 @@ export const tilde = {
     ['20:15', KLO.backstube, { taetigkeit: 'Geht schlafen' }],
     ['20:30', OTi.bett, { welt: [{ item: 'bett-tilde', zustand: 'belegt' }, { item: 'backstube', zustand: 'dunkel' }] }],
     ['3:50', OTi.teig, { taetigkeit: 'Steht auf und geht in die Backstube', welt: [{ item: 'bett-tilde', zustand: 'leer' }, { item: 'backstube', zustand: 'licht' }] }],
-  ]),
+  ], {
+    // Freitag: Gerold kommt in den Laden, und Tilde sagt ihm, was sie gesehen hat (faeden.js)
+    [FR]: [['12:30', '12:31', [['13:40', OTi.bett, { tu: 'schlafen', hoehe: 9, taetigkeit: 'Mittagsschlaf in ihrer Kammer', welt: { item: 'bett-tilde', zustand: 'belegt' } }]]]],
+  })),
 };
 
 // ------------------------------------------------------------------ Krume (Bäckerroboter)
@@ -170,7 +173,10 @@ export const finn = {
     ['19:30', OF.kuehl, { taetigkeit: 'Holt sich Abendessen' }],
     ['19:45', OF.pult, { tu: 'essen', dauer: 8, taetigkeit: 'Isst am Schreibtisch' }],
     ['20:15', null, { tu: 'sitzhandy', taetigkeit: 'Spielt online mit „tobi_baut“' }],
-    ['20:16', null, { sag: 'Haha! Zu langsam, tobi_baut!', blase: 3 }],
+    // Freitag: Finn schickt Tobi seine Simulation der Abstimmung
+    k === FR ? ['20:16', null, { ki: 'Simulation an tobi_baut gesendet. Hain: elf zu neun. Unsicherheit: eine Stimme.', blase: 4.5 }]
+      : ['20:16', null, { sag: 'Haha! Zu langsam, tobi_baut!', blase: 3 }],
+    k === FR ? ['20:30', null, { denk: 'Der Junge soll sehen, wie knapp das ist. Eine Stimme. Eine einzige.', blase: 4 }] : null,
     ['21:45', KLO.finn],
     ['22:00', OF.pult, { tu: 'lesen', taetigkeit: 'Baut an seiner Simulation von Lindmoor' }],
     ...(fuhrnacht(k) ? [
@@ -295,7 +301,7 @@ export const selma = {
   tempo: 1.8,
   schirm: 'petrol',
   start: { pos: OS.bett.pos, hoehe: 9, blick: 'S', tu: 'bettschlaf', taetigkeit: 'Schläft' },
-  tagesablauf: () => plan(selma, [
+  tagesablauf: ({ k }) => plan(selma, woche(k, [
     ['6:30', null, { tu: 'doomscrollen', hoehe: 9, ki: 'Guten Morgen, Selma. Zwei Termine, ein Hausbesuch bei Imke Sander. Herr Brack hat abgesagt.', blase: 5, welt: { item: 'haug', zustand: 'licht' } }],
     ['6:45', KLO.haug, { welt: { item: 'bett-selma', zustand: 'leer' } }],
     ['6:57', OS.tisch],
@@ -320,7 +326,17 @@ export const selma = {
     ['20:35', null, { tu: 'lesen', taetigkeit: 'Liest Fachliteratur' }],
     ['22:30', KLO.haug, { taetigkeit: 'Geht schlafen' }],
     ['22:45', OS.bett, { welt: [{ item: 'bett-selma', zustand: 'belegt' }, { item: 'haug', zustand: 'dunkel' }] }],
-  ]),
+  ], {
+    // Samstag: Pit ruft an. Imke hat Wehen, drei Wochen zu früh. Selma holt die Hebamme aus dem Gasthaus dazu (faeden.js).
+    [SA]: [['20:25', '5:29', [
+      ['20:50', null, { tu: 'sitzhandy', ki: 'Notruf von Pit Sander: Imke, Wehen alle zwölf Minuten.', blase: 4 }],
+      ['21:00', null, { tu: 'stehen', hoehe: 0, denk: 'Drei Wochen zu früh. Und die Hebamme aus Moorbach ist im Urlaub.', blase: 4 }],
+      ['22:20', steh(im('sander', 1, 4), im('sander', 1, 5), 'stehen', 'Hilft Imke bei der Geburt'), { traegt: 'koffer', taetigkeit: 'Läuft mit der Arzttasche zur Gärtnerei Sander' }],
+      ['22:22', null, { traegt: null }],
+      ['22:30', null, { tu: 'pruefen', sag: 'Imke, das dauert noch. Ich hol Verstärkung. Im Gasthaus schläft eine Hebamme.', blase: 4.5 }],
+      ['4:05', OS.bett, { los: true, taetigkeit: 'Geht nach Hause, schlafen', welt: [{ item: 'bett-selma', zustand: 'belegt' }, { item: 'haug', zustand: 'dunkel' }] }],
+    ]]],
+  })),
 };
 
 // ------------------------------------------------------------------ Hanne Voss (Lindenhaus)
@@ -547,6 +563,13 @@ export const lene = {
     ['20:40', null, { tu: 'bettschlaf', taetigkeit: 'Schläft' }],
   ], {
     // Wochenende: keine Schule
+    // Freitag: Nach dem Gewächshaus sucht sie eine Geschichte für den Lindmoor-Funk und findet Wanda und Jonte (faeden.js)
+    [FR]: [['15:30', '19:36', [
+      ['16:35', steh([42, 81], [43, 80], 'stehen', 'Sucht eine Geschichte für den Lindmoor-Funk'), { taetigkeit: 'Sucht am Waldrand eine Geschichte für den Lindmoor-Funk' }],
+      ['19:30', OL.tisch, { taetigkeit: 'Kommt zu spät zum Abendessen' }],
+      ['19:50', null, { tu: 'sitzhandy', taetigkeit: 'Schreibt einen Artikel für den Lindmoor-Funk. Nicht den einen.' }],
+      ['19:35', null, { tu: 'essen', dauer: 6, denk: 'Die beste Geschichte der Woche. Und ich darf sie nicht senden.', blase: 4 }],
+    ]]],
     [SA]: [['7:20', '13:15', lenesSamstag]],
     [SO]: [['7:20', '13:15', lenesSamstag]],
   })),

@@ -24,6 +24,7 @@ import { ALLTAG } from '../world/begegnungen/alltag.js';
 import { gerold, wanda, gitte, mira, tobi, kalle, wiebke } from './figuren/oberdorf.js';
 import { tilde, krume, finn, yusuf, selma, hanne, ines, lene, adomeit } from './figuren/mitte.js';
 import { ruben, aurel, bernd, jonte, pit, imke, kiepe, kraxe } from './figuren/unterdorf.js';
+import { paul, sanne } from './figuren/gaeste.js';
 import { BAHN_FIGUREN } from './bahn.js';
 import { WOCHE_WETTER, FAELLT, TAGE, MO, DO, parzellenZustand, tagName, tagKurz, tobiBeiMira } from './woche.js';
 import { FAEDEN } from './faeden.js';
@@ -36,7 +37,7 @@ const weltEreignisse = LICHTER.flatMap((p, i) => [{ t: morgens + (i % 5) * .7, i
 const FORST = [jorin, moos, bruno, funke, pieps, eila, tau, knopf, borste, mux, fips, uhla, graf, bertha];
 // Reihenfolge zählt für Blicke auf andere Figuren: wer angeschaut wird, steht weiter vorn
 const DORF = [gerold, wanda, gitte, mira, tobi, kalle, wiebke, tilde, krume, finn, yusuf, selma, hanne, ines, lene, adomeit,
-  ruben, aurel, bernd, jonte, pit, imke, kiepe, kraxe, ...BAHN_FIGUREN];
+  ruben, aurel, bernd, jonte, pit, imke, kiepe, kraxe, paul, sanne, ...BAHN_FIGUREN];
 
 export default {
   kopf: { titel: 'Lindmoor, 2042', untertitel: 'Die Woche vor der Abstimmung. Ein Tag im Dorf: Arbeit, Homeoffice, Essen, Pausen, Begegnungen' },
