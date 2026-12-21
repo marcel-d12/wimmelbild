@@ -358,7 +358,7 @@ export const hanne = {
   tempo: 1.4,
   schirm: 'lila',
   start: { pos: OH.bett.pos, hoehe: 9, blick: 'S', tu: 'bettschlaf', taetigkeit: 'Schläft' },
-  tagesablauf: () => plan(hanne, [
+  tagesablauf: ({ k }) => plan(hanne, woche(k, [
     ['6:15', null, { tu: 'strecken', hoehe: 9, dauer: 2, welt: { item: 'lindenhaus', zustand: 'licht' } }],
     ['6:25', KLO.lindenhaus, { welt: { item: 'bett-hanne', zustand: 'leer' } }],
     ['6:45', OH.kueche, { dauer: 6 }],
@@ -382,7 +382,21 @@ export const hanne = {
     ['19:00', null, { tu: 'lesen', taetigkeit: 'Strickt und hört Radio' }],
     ['21:10', KLO.lindenhaus, { taetigkeit: 'Geht schlafen' }],
     ['21:30', OH.bett, { welt: [{ item: 'bett-hanne', zustand: 'belegt' }, { item: 'lindenhaus', zustand: 'dunkel' }] }],
-  ]),
+  ], {
+    // Dienstag: Der Prüfer befragt sie im Saal, Bernd kommt mit seinem Heft dazu (faeden.js)
+    [DI]: [['10:30', '13:01', [
+      ['10:50', OH.rat, { taetigkeit: 'Der Prüfer befragt sie im Saal' }],
+      ['12:55', KLO.lindenhaus],
+      ['13:10', OH.sessel, { tu: 'essen', dauer: 6, taetigkeit: 'Spätes Mittagessen. Bernd war im Lindenhaus!' }],
+    ]]],
+    // Mittwoch: Mittagessen im Gasthaus, weil es regnet. Dort sitzt Tobi neben dem Prüfer.
+    [MI]: [['12:00', '16:20', [
+      ['13:45', sitz(GH(8, 8), GH(8, 9), 'sitzen', 'Muss sich setzen'), { taetigkeit: 'Geht im Regen zum Mittagessen ins Gasthaus' }],
+      ['14:05', null, { tu: 'sitzen', denk: 'Dieselbe Stirn. Dieselbe Art, den Kopf schief zu halten, wenn er zuhört.', blase: 4.5 }],
+      ['15:10', OH.anzeige, { los: true, taetigkeit: 'Geht zur Dorfanzeige, langsam' }],
+      ['15:50', null, { tu: 'stehen', ki: 'Noch vier Tage bis zur Abstimmung. Regen bis zum Abend.', blase: 3.5 }],
+    ]]],
+  })),
 };
 
 // ------------------------------------------------------------------ Ines Okafor
@@ -422,7 +436,7 @@ export const ines = {
   tempo: 1.8,
   schirm: 'tuerkis',
   start: { pos: OI.bett.pos, hoehe: 9, blick: 'S', tu: 'bettschlaf', taetigkeit: 'Schläft' },
-  tagesablauf: () => plan(ines, [
+  tagesablauf: ({ k }) => plan(ines, woche(k, [
     ['6:15', null, { tu: 'doomscrollen', hoehe: 9, ki: 'Guten Morgen, Ines. Speicher 81 Prozent. Der Prüfer kommt um halb zwei ins Hain-Haus.', blase: 4.5, welt: { item: 'okafor', zustand: 'licht' } }],
     ['6:30', KLO.okafor, { welt: { item: 'bett-ines', zustand: 'leer' } }],
     ['6:45', OI.kueche, { dauer: 6 }],
@@ -453,7 +467,25 @@ export const ines = {
     ['21:40', KLO.okafor, { taetigkeit: 'Geht schlafen' }],
     ['22:00', OI.bett, { tu: 'doomscrollen', welt: { item: 'bett-ines', zustand: 'belegt' } }],
     ['22:20', null, { tu: 'bettschlaf', taetigkeit: 'Schläft', welt: { item: 'okafor', zustand: 'dunkel' } }],
-  ]),
+  ], {
+    // Montag: Mittags fällt Mira das Tablett herunter, danach schließt Ines dem Prüfer die Schränke auf (faeden.js)
+    [MO]: [['13:10', '19:41', [
+      ['20:20', OI.kueche, { taetigkeit: 'Geht nach Hause und kocht', tu: 'kochen', dauer: 8, welt: { item: 'okafor', zustand: 'licht' } }],
+      ['20:40', OI.tisch, { tu: 'essen' }],
+      ['21:00', null, { tu: 'lesen' }],
+      ['16:40', OI.server, { taetigkeit: 'Schließt dem Prüfer die Serverschränke auf' }],
+      ['18:30', OI.hain, { tu: 'lesen' }],
+      ['18:35', null, { tu: 'sitzhandy', ki: 'Mira: „Nein. Nicht reden. Nicht diese Woche.“', blase: 3.5 }],
+      ['18:45', null, { tu: 'sitzen', denk: 'Sie hat ihn nie vergessen. Ich hab es immer gewusst.', blase: 3.5 }],
+    ]]],
+    // Mittwoch: Allein im Hain-Haus findet sie die Löschungen
+    [MI]: [['15:30', '16:30', [
+      ['15:30', OI.hain, { tu: 'lesen' }],
+      ['15:40', null, { tu: 'sitzen', ki: 'Protokoll Schrank 2: 14 Einträge gelöscht. Konto gb-verwaltung, freigegeben mit Schlüssel P.', blase: 5 }],
+      ['15:52', null, { tu: 'sitzen', denk: 'gb. Gut Brack. Gerold. Und P. ist Pit.', blase: 3.5 }],
+      ['16:05', null, { tu: 'lesen', denk: 'Wenn ich es zeige, verliert Pit alles. Und Imke kriegt in drei Wochen ein Kind.', blase: 4.5 }],
+    ]]],
+  })),
 };
 
 // ------------------------------------------------------------------ Lene Okafor

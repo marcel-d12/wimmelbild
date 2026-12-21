@@ -76,6 +76,8 @@ export function lastroboterBild(pose, traegt) {
     }
   }
   if (plane && lvl > 0) t.push(box(-.72, -.35, z0 + 9, 1.18, .7, lvl * 4 + 2, PLANE, { oben: PLANE_H }));
+  // Gepäck statt Holz (traegt: 'koffer'): ein Reisekoffer, mit einem Gurt an den Rungen
+  if (traegt === 'koffer') t.push(box(-.42, -.22, z0 + 9, .62, .42, 6, '#4a5a7a', { oben: '#6a7a9a' }));
   baue(g, P, t, 0, 1, 1);
 
   // Stirnholz der Stämme an der sichtbaren Schmalseite (vorne: Fahrtrichtung, hinten: Heck)
@@ -104,7 +106,7 @@ export function lastroboterBild(pose, traegt) {
     line(g, x, y, x2, y2, H[3]);
     const [sx, sy] = Q(-.05, .33, z0 + 7).map(Math.round);
     for (let i = 0; i < 4; i++) px(g, sx + i * (v ? 1 : -1), sy + (v ? -i * .5 : -i * .5), '#e8e2c8');
-    if (!lvl) { const [mx, my] = Q(-.4, 0, z0 + 9).map(Math.round); blob(g, mx, my, 4, 1.6, F.moos, { rough: .4 }); }
+    if (!lvl && traegt !== 'koffer') { const [mx, my] = Q(-.4, 0, z0 + 9).map(Math.round); blob(g, mx, my, 4, 1.6, F.moos, { rough: .4 }); }
   }
   // Kopf: Auge und Positionslichter (gedämpft), Antenne mit Ahornkeimling (Familienähnlichkeit zu Bruno)
   {

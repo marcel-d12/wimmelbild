@@ -5,6 +5,7 @@ import { vorlage } from '../../catalog/figuren.js';
 import { plan, sitz, steh, bett, KLO, g, L, S, woche } from '../plan.js';
 import { MO, DI, MI, DO, FR, SA as SAMSTAG, SO, fuhrnacht, schultag, tobiBeiMira, stammtisch, arbeitstag } from '../woche.js';
 import { im } from '../haeuser.js';
+import { fahrtAn } from '../bahn.js';
 import altBernd from '../../world/figuren/dorf-bernd.js';
 import altJonte from '../../world/figuren/dorf-jonte.js';
 import { kiepe as altKiepe, kraxe as altKraxe } from '../../world/figuren/karawane.js';
@@ -100,7 +101,19 @@ export const ruben = {
     ['22:15', OR.schneiden, { tu: 'waschen', taetigkeit: 'Räumt die Küche auf', welt: { item: 'herd-gasthaus', zustand: 'aus' } }],
     ['23:10', OR.tresen, { tu: 'pruefen', taetigkeit: 'Macht die Kasse' }],
     ['23:40', OR.bett, { taetigkeit: 'Geht nach Hause, schlafen', welt: [{ item: 'bett-ruben', zustand: 'belegt' }, { item: 'gasthaus', zustand: 'dunkel', t: L('23:20') }] }],
-  ], {})),
+  ], {
+    // Montag: Der Gast kommt erst mit dem Zug. Ruben wartet an der Tür, mittags fällt Mira das Tablett herunter.
+    [MO]: [
+      ['8:00', '11:05', [
+        ['8:00', OR.tresen, { denk: 'Zimmer eins ist fertig. Die Mülltonnen stehen, wo sie stehen.', blase: 3.5 }],
+        ['9:50', steh([27, 126], [27, 125], 'stehen', 'Wartet an der Tür auf den Gast aus Erfurt'), { taetigkeit: 'Wartet an der Tür auf den Gast aus Erfurt' }],
+        ['11:10', OR.schneiden, { taetigkeit: 'Kocht den Mittagstisch. Das Gemüse hat Imke gebracht.' }],
+      ]],
+      ['12:45', '15:01', [['12:45', OR.tresen], ['16:00', OR.tisch, { taetigkeit: 'Pause zu Hause', tu: 'sitzen' }], ['16:10', null, { tu: 'schlafen', taetigkeit: 'Nickt am Küchentisch ein' }]]],
+    ],
+    // Mittwoch: Tobi sitzt beim Prüfer, Hanne kommt herein und muss sich setzen
+    [MI]: [['12:45', '14:41', [['12:45', OR.tresen], ['15:25', OR.schneiden, { tu: 'waschen', taetigkeit: 'Spült mit Rudi' }]]]],
+  })),
 };
 
 // ------------------------------------------------------------------ Aurel Marin (KI-Prüfer, Gast in Zimmer 1)
@@ -145,7 +158,9 @@ export const aurel = {
   tempo: 1.8,
   schirm: 'nacht',
   start: { pos: OAu.bett.pos, hoehe: 9, blick: 'S', tu: 'bettschlaf', taetigkeit: 'Schläft in Zimmer 1' },
-  tagesablauf: () => plan(aurel, [
+  // Montag kommt er mit dem Zug aus Jena (7:58), vorher sitzt er unsichtbar im Zug
+  startFuer: ({ k }) => k === MO ? { pos: [45, 172], versteckt: true, blick: 'N', tu: 'stehen', taetigkeit: 'Im Zug aus Jena', anschluss: true } : aurel.start,
+  tagesablauf: (ctx) => plan({ ...aurel, start: aurel.startFuer(ctx) }, woche(ctx.k, [
     ['6:45', null, { tu: 'doomscrollen', hoehe: 9, ki: 'Guten Morgen, Aurel. Heute: Hain-Haus um halb zwei. Wetterabgleich. Befragungen im Lindenhaus.', blase: 5 }],
     ['7:00', KLO.gasthaus, { welt: { item: 'bett-aurel', zustand: 'leer' } }],
     ['7:20', OAu.pult, { welt: { item: 'pult-aurel', zustand: 'an' } }],
@@ -172,8 +187,57 @@ export const aurel = {
     ['21:10', null, { tu: 'lesen' }],
     ['22:10', KLO.gasthaus, { taetigkeit: 'Geht schlafen', welt: { item: 'pult-aurel', zustand: 'aus' } }],
     ['22:30', OAu.bett, { welt: { item: 'bett-aurel', zustand: 'belegt' } }],
-  ]),
+  ], {
+    [MO]: aurelMontag,
+    // Dienstag: Befragung mit Hanne und Bernd im Saal (faeden.js), Mittag mit Kalle
+    [DI]: [['10:40', '11:40', []], ['12:30', '16:41', [
+      ['13:15', OAu.abend, { taetigkeit: 'Spätes Mittagessen im Gasthaus. Am Stammtisch sitzt Kalle.' }],
+      ['14:10', KLO.gasthaus],
+      ['15:30', OAu.hain, { taetigkeit: 'Zum Hain-Haus' }],
+      ['17:20', OAu.pult, { taetigkeit: 'Zurück ins Zimmer, schreibt', welt: { item: 'pult-aurel', zustand: 'an' } }],
+      ['15:40', null, { tu: 'pruefen', ki: 'Ilse: Wartungsliste von Ines. Schlüssel P.: Pit Sander, seit 2040.', blase: 4.5 }],
+      ['15:52', null, { tu: 'stehen', denk: 'Der freundliche Rothaarige aus dem Dorfratsprotokoll. Der mit dem Satz über Ehrlichkeit.', blase: 4.5 }],
+    ]]],
+    // Mittwoch: Tobi setzt sich zu ihm, Hanne sieht die beiden. Danach Zimmer, dann Station.
+    [MI]: [['12:30', '15:45', [
+      ['12:30', OAu.abend, { taetigkeit: 'Mittagessen im Gasthaus, es regnet' }],
+      ['14:50', KLO.gasthaus],
+      ['15:05', OAu.pult, { taetigkeit: 'Schreibt am Prüfbericht', welt: { item: 'pult-aurel', zustand: 'an' } }],
+      ['15:20', null, { tu: 'sitzen', denk: 'Er hat meine Stirn. Nein. Viele Kinder haben so eine Stirn.', blase: 4 }],
+      ['15:30', null, { tu: 'lesen', welt: { item: 'pult-aurel', zustand: 'aus', t: L('15:40') } }],
+    ]]],
+  })),
 };
+
+// Montag: Ankunft mit dem Zug, Kiepe trägt den Koffer, Ruben an der Tür, Mira und das Tablett, Ines im Hain-Haus
+export const AUREL_ANKUNFT = fahrtAn('ost', 1);
+function aurelMontag(grund) {
+  const A = AUREL_ANKUNFT;
+  return [
+    [S(A + .6), null, { versteckt: false, traegt: 'koffer', tu: 'stehen', taetigkeit: 'Steigt aus dem Zug aus Jena, mit einem schweren Koffer' }],
+    [S(A + 2.5), steh([45, 171], [46, 171]), { traegt: 'koffer' }],
+    // ★ Bahnsteig: Kiepe nimmt den Koffer (faeden.js)
+    ['9:00', steh([27, 124], [27, 125]), { los: true, taetigkeit: 'Geht mit Kiepe die Dorfstraße hinauf zum Gasthaus' }],
+    // ★ An der Tür: Ruben, Zimmer eins
+    ['11:10', OAu.pult, { traegt: 'koffer', taetigkeit: 'Bringt den Koffer auf Zimmer 1' }],
+    ['11:12', null, { traegt: null, tu: 'lesen', welt: { item: 'pult-aurel', zustand: 'an' } }],
+    ['11:30', null, { tu: 'sitzen', ki: 'Zimmer 1, Blick auf die Mülltonnen. Zimmer 3 ist laut Buchungsplan frei.', blase: 4.5 }],
+    ['11:40', null, { tu: 'lesen' }],
+    ['12:45', OAu.abend, { taetigkeit: 'Mittagessen in der Gaststube, mit dem Rücken zur Tür', welt: { item: 'pult-aurel', zustand: 'aus' } }],
+    ['12:55', null, { tu: 'essen', dauer: 8 }],
+    // ★ Das Tablett (13:15)
+    ['15:25', KLO.gasthaus],
+    ['16:45', OAu.hain, { taetigkeit: 'Zum Hain-Haus, Ines schließt die Schränke auf' }],
+    // ★ Schrank zwei (16:50), danach zurück zum Abendessen
+    ['20:00', OAu.abend, { taetigkeit: 'Spätes Abendessen in der Gaststube' }],
+    ['20:02', null, { tu: 'essen', dauer: 4 }],
+    // ★ Stammtisch: Kalle fragt (20:08)
+    ['21:30', OAu.pult, { taetigkeit: 'Schreibt am Prüfbericht', welt: { item: 'pult-aurel', zustand: 'an' } }],
+    ['21:36', null, { tu: 'sitzhandy', ki: 'Ilse: Erfurt fragt nach dem Zwischenbericht. Frist: Samstag, 18 Uhr.', blase: 4 }],
+    ['21:48', null, { tu: 'lesen', denk: 'Sie lässt immer noch Sachen fallen. Und ich sitze immer noch mit dem Rücken zur Tür.', blase: 4.5 }],
+    ...grund.filter(e => L(e[0]) >= L('22:00')),
+  ];
+}
 
 // ------------------------------------------------------------------ Bernd Kowalczyk (Wetterwart ohne KI)
 const OB = {
@@ -186,6 +250,7 @@ const OB = {
   linde: { pos: [26, 110], hoehe: 7, blick: [28, 110], tu: 'schlafen', taetigkeit: 'Mittagsschlaf auf der Bank „Ruhe bitte“' },
   schach: steh([37, 104], [37, 103], 'stehen', 'Schaut beim Schach zu und gibt ungefragt Ratschläge'),
   stamm: sitz(GH(12, 6), GH(12, 7), 'sitzen', 'Am Stammtisch, weil Gerold heute nicht da ist'),
+  saal: sitz(LH(7, 8), LH(7, 9), 'sitzen', 'Zeigt dem Prüfer sein Wetterheft'),
   skat: { pos: [52, 133], hoehe: 7, blick: [53, 134], tu: 'sitzen', taetigkeit: 'Skat mit Kalle auf der Gartenbank, wie jeden Donnerstag seit 1998' },
 };
 export const bernd = {
@@ -240,10 +305,16 @@ export const bernd = {
     ['21:20', KLO.bernd, { taetigkeit: 'Geht schlafen' }],
     ['21:40', OB.bett, { welt: [{ item: 'bett-bernd', zustand: 'belegt' }, { item: 'bernd', zustand: 'dunkel', t: L('22:30') }] }],
   ], {
+    // Dienstag: Bernd bringt dem Prüfer sein Wetterheft in den Saal, zum ersten Mal seit 2031 im Lindenhaus
+    [DI]: [['9:30', '13:30', [
+      ['9:30', OB.saal, { los: true, traegt: 'heft', taetigkeit: 'Geht mit dem Wetterheft ins Lindenhaus, zum ersten Mal seit 2031' }],
+      ['12:45', OB.linde, { los: true, taetigkeit: 'Mittagsschlaf unter der Linde, das Heft auf dem Bauch' }],
+    ]], ['17:30', '17:31', [['17:30', OB.gartenbank, { taetigkeit: 'Geht nach Hause' }], ['17:32', null, { traegt: null }]]]],
     // Mittwoch: Gerold fehlt am Stammtisch, also geht Bernd hin
-    [MI]: [['19:40', '21:40', [
-      ['19:40', OB.stamm, { taetigkeit: 'Geht zum Stammtisch. Gerold ist heute nicht da.' }],
-      ['20:50', KLO.bernd, { los: true, taetigkeit: 'Geht nach Hause' }],
+    [MI]: [['18:30', '21:40', [
+      ['18:30', OB.stamm, { los: true, taetigkeit: 'Geht zum Stammtisch. Gerold ist heute nicht da.' }],
+      ['19:20', null, { tu: 'essen', dauer: 8, taetigkeit: 'Isst am Stammtisch, auf Gerolds Seite nicht' }],
+      ['21:05', KLO.bernd, { los: true, taetigkeit: 'Geht nach Hause, schneller als sonst' }],
     ]]],
     // Donnerstag: Skat mit Kalle auf der Gartenbank
     [DO]: [['19:40', '21:40', [
@@ -461,12 +532,12 @@ export const imke = {
 // Nachtfuhren (Dienstag, Freitag, siehe woche.js): Kalle belädt sie am Kran, dann tragen sie das Holz mit Wiebke nach
 // Osten bis an den Kartenrand, Route Süd zur Grenze der Stillen Zone, und kommen gegen drei leer zurück.
 // Sonntags ruhen sie.
-const robo = (alt, park, fahrt, nacht) => ({
+const robo = (alt, park, fahrt, nacht, montag) => ({
   ...alt,
   startFuer: undefined,
   start: { pos: park, blick: [64, 139], tu: 'laden', taetigkeit: 'Lädt an der Ladesäule am Holzhof' },
   tempo: 1.6,
-  tagesablauf: ({ k }) => plan({ id: alt.id, start: { pos: park }, tempo: 1.6 }, [
+  tagesablauf: ({ k }) => montag && k === MO ? montag(park) : plan({ id: alt.id, start: { pos: park }, tempo: 1.6 }, [
     ...(arbeitstag(k) ? [
       [fahrt[0], steh([68, 139], [69, 137], 'beladen', 'Wird am Kran beladen'), { taetigkeit: 'Zum Kran' }],
       [fahrt[1], null, { traegt: 'h1', tu: 'stehen' }],
@@ -484,5 +555,26 @@ const robo = (alt, park, fahrt, nacht) => ({
     ] : []),
   ]),
 });
-export const kiepe = robo(altKiepe, [66, 138], ['9:30', '9:50', '10:05', '10:20', '10:40'], { kran: [68, 139], voll: '0:00', rand: [79, 143] });
+export const kiepe = robo(altKiepe, [66, 138], ['9:30', '9:50', '10:05', '10:20', '10:40'], { kran: [68, 139], voll: '0:00', rand: [79, 143] }, kiepeMontag);
+// Montag: Kiepe holt den Prüfer am Bahnhalt ab und trägt seinen Koffer zum Gasthaus. Die Lage Stämme kommt später.
+function kiepeMontag(park) {
+  const A = AUREL_ANKUNFT;
+  const fig = { id: 'kiepe', start: { pos: park }, tempo: 1.6 };
+  return [
+    ...plan(fig, [
+      [S(A - 1.5), steh([46, 171], [45, 172], 'stehen', 'Wartet am Bahnhalt auf den Gast aus Erfurt'), { taetigkeit: 'Fährt zum Bahnhalt: Gepäckdienst für Herrn Marin' }],
+    ]),
+    // ★ Bahnsteig (faeden.js): Aurel gibt ihr den Koffer, dann folgt sie ihm die Dorfstraße hinauf
+    { t: L('9:00') + .2, folge: 'aurel', versatz: [1, 0], taetigkeit: 'Trägt den Koffer des Prüfers zum Gasthaus' },
+    { t: L('10:08'), tu: 'stehen', blick: [27, 125], taetigkeit: 'Wartet mit dem Koffer vor dem Gasthaus' },
+    ...plan({ id: 'kiepe', start: { pos: [28, 124] }, tempo: 1.6 }, [
+      ['12:10', steh(park, [64, 139], 'laden', 'Lädt an der Ladesäule am Holzhof'), { taetigkeit: 'Fährt zurück zum Holzhof' }],
+      ['14:00', steh([68, 139], [69, 137], 'beladen', 'Wird am Kran beladen'), { taetigkeit: 'Zum Kran' }],
+      ['14:20', null, { traegt: 'h1', tu: 'stehen' }],
+      ['14:35', steh([71, 139], [72, 138], 'absenken', 'Lädt am Holzhof ab'), {}],
+      ['14:50', null, { traegt: null, tu: 'aufrichten', dauer: 2.4 }],
+      ['15:10', steh(park, [64, 139], 'laden', 'Lädt an der Ladesäule am Holzhof'), {}],
+    ]),
+  ];
+}
 export const kraxe = robo(altKraxe, [66, 140], ['14:30', '14:50', '15:05', '15:20', '15:40'], { kran: [70, 139], voll: '0:22', rand: [79, 144] });

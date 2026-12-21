@@ -25,7 +25,8 @@ import { gerold, wanda, gitte, mira, tobi, kalle, wiebke } from './figuren/oberd
 import { tilde, krume, finn, yusuf, selma, hanne, ines, lene, adomeit } from './figuren/mitte.js';
 import { ruben, aurel, bernd, jonte, pit, imke, kiepe, kraxe } from './figuren/unterdorf.js';
 import { BAHN_FIGUREN } from './bahn.js';
-import { WOCHE_WETTER, FAELLT, TAGE, DO, parzellenZustand, tagName, tagKurz, tobiBeiMira } from './woche.js';
+import { WOCHE_WETTER, FAELLT, TAGE, MO, DO, parzellenZustand, tagName, tagKurz, tobiBeiMira } from './woche.js';
+import { FAEDEN } from './faeden.js';
 
 // Lichter: Laternen gehen morgens aus und abends an (wie am Jenaer Markt)
 const morgens = 38, abends = 432;
@@ -48,7 +49,9 @@ export default {
   haeuser: [HUETTE, ...HAEUSER],
   effekte: EFFEKTE,
   figuren: [...FORST, ...DORF],
-  begegnungen: [miraPilze, jorinKueche, apfel, funkeBrot, ...ALLTAG.filter(b => /^f-/.test(b.id))],
+  // Montag geht Mira nach den Pilzen nicht zu Jorin, sondern ins Gasthaus (faeden.js: „Das Tablett“)
+  begegnungen: [miraPilze, jorinKueche, { ...apfel, wenn: (ctx) => ctx.k !== MO && (!apfel.wenn || apfel.wenn(ctx)) }, funkeBrot,
+    ...ALLTAG.filter(b => /^f-/.test(b.id)), ...FAEDEN],
   weltEreignisse,
   suchauftraege: [],
   ortswissen: '',
@@ -64,6 +67,8 @@ export default {
     // Tobi wacht Montag bis Donnerstag bei Mira auf, Freitag bis Sonntag bei Ruben
     'bett-tobi-mira': tobiBeiMira(k) || k === DO ? 'belegt' : 'leer',
     'bett-tobi': tobiBeiMira(k) || k === DO ? 'leer' : 'belegt',
+    // Aurel kommt Montag mit dem Zug, ab Dienstag wacht er in Zimmer 1 auf
+    'bett-aurel': k === MO ? 'leer' : 'belegt',
   }),
   // Tagesanzeige: „Mittwoch, 6. August 2042 · Regen · noch 4 Tage bis zur Abstimmung“
   tagName: (k, wetter) => tagName(k, wetter),
