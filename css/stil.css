@@ -12,7 +12,8 @@
 * { box-sizing: border-box; min-width: 0; }
 [hidden] { display: none !important; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: #17331f; }
-body { font: 16px/1.45 "Pixelify Sans", ui-rounded, system-ui, sans-serif; color: var(--ink); }
+body { font: 16px/1.5 "Atkinson Hyperlegible", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; color: var(--ink); }
+.titel h1 { letter-spacing: .01em; }
 canvas#welt { position: fixed; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; image-rendering: pixelated; }
 canvas#welt.ziehen { cursor: grabbing; }
 canvas#welt.zeigen { cursor: pointer; }
@@ -122,8 +123,8 @@ body.admin-offen .fenster { max-height: calc(100% - 84px - var(--admin-h, 180px)
   .titel p { display: none; }
   .knoepfe { top: auto; bottom: 12px; right: 12px; }
   body.admin-offen .knoepfe { bottom: calc(var(--admin-h, 220px) + 8px); }
-  .fenster { top: auto; bottom: 68px; right: 8px; left: 8px; width: auto; max-height: 55%; }
-  body.admin-offen .fenster { bottom: calc(var(--admin-h, 220px) + 60px); max-height: 40%; }
+  .fenster { top: auto; bottom: calc(var(--knoepfe-h, 44px) + 20px); right: 8px; left: 8px; width: auto; max-height: 55%; }
+  body.admin-offen .fenster { bottom: calc(var(--admin-h, 220px) + var(--knoepfe-h, 44px) + 16px); max-height: 40%; }
   .kachel { display: none; }
   .marken b { display: none; }
   .schalter label { font-size: 14px; min-height: 32px; }
@@ -132,3 +133,180 @@ body.admin-offen .fenster { max-height: calc(100% - 84px - var(--admin-h, 180px)
   .ereignisse .ablauf li .w { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .lade { transition: none; } }
+
+.tagwahl { display: flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.tagwahl button.klein { min-width: 40px; padding: 0 8px; }
+.marken b { font-size: 12px; font-weight: 600; }
+
+/* Nur das Bild: Oberfläche ausgeblendet (Taste H) */
+body.ohne-ui .kopf, body.ohne-ui .knoepfe, body.ohne-ui .fenster, body.ohne-ui .admin, body.ohne-ui .tip, body.ohne-ui .such-abzeichen, body.ohne-ui .such-toast { display: none !important; }
+#btn-ui-an { position: fixed; right: 12px; bottom: 12px; width: 44px; height: 44px; border: 2px solid var(--ink); border-radius: 50%; background: var(--papier); font-size: 20px; opacity: .35; transition: opacity .2s; }
+#btn-ui-an:hover, #btn-ui-an:focus-visible { opacity: 1; }
+
+/* Suchspiel „Wo ist …?“ */
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.fenster.suchen { left: 12px; right: auto; top: 96px; }
+.suchen h2 { font-size: 24px; color: var(--rot); margin-right: 44px; }
+.such-stand { font-weight: 700; margin: 8px 0 6px !important; }
+.such-balken { height: 12px; border: 2px solid var(--ink); border-radius: 99px; background: var(--papier2); overflow: hidden; margin-bottom: 10px; }
+.such-balken i { display: block; height: 100%; width: 0; background: var(--tuerkis); transition: width .4s; }
+.such-liste { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.such-liste li { display: grid; grid-template-columns: 28px 1fr auto; gap: 8px; align-items: start; padding: 6px; border: 2px solid transparent; border-radius: 8px; }
+.such-liste li.aktuell { border-color: var(--ink); background: #fff1b0; }
+.such-liste li.erledigt .such-wahl { color: #5a4a6a; text-decoration: line-through; text-decoration-color: var(--tuerkis); text-decoration-thickness: 2px; }
+.such-liste li.frisch { animation: such-frisch 1.2s ease-out; }
+@keyframes such-frisch { from { background: #bdf0e4; } to { background: transparent; } }
+.haken { width: 28px; height: 28px; margin-top: 4px; border: 2px solid var(--ink); border-radius: 6px; background: var(--papier); display: grid; place-items: center; font-weight: 700; font-size: 18px; line-height: 1; color: #fff; }
+.erledigt .haken { background: var(--tuerkis); }
+.such-text { display: flex; flex-direction: column; align-items: flex-start; }
+.such-wahl { background: none; border: 0; padding: 4px 2px; min-height: 36px; text-align: left; font-weight: 600; font-size: 16px; line-height: 1.3; border-radius: 6px; }
+.such-wahl:not(:disabled):hover { text-decoration: underline; }
+.such-wahl:disabled { cursor: default; }
+.such-text small { font-size: 14px; color: #5a4a6a; line-height: 1.35; padding-left: 2px; }
+.zaehler { display: inline-block; font-size: 13px; font-weight: 700; background: #e6f4e8; border: 2px solid #9ccf9e; border-radius: 99px; padding: 0 8px; margin: 0 0 2px 2px; font-variant-numeric: tabular-nums; }
+.fenster .tipp-text { margin: 6px 0 2px; padding: 8px 10px; background: var(--papier2); border: 2px solid #e2d6b8; border-radius: 8px; font-size: 14px; }
+.such-tipp { min-height: 40px; padding: 0 12px; border: 2px solid var(--ink); border-radius: 8px; background: var(--papier); box-shadow: 0 2px 0 var(--ink); font-weight: 600; font-size: 15px; }
+.such-tipp.an { background: var(--gold); }
+#such-neu.warn { background: var(--rot); color: #fff; }
+.such-abzeichen { position: fixed; left: 12px; top: 96px; max-width: min(380px, calc(100% - 24px)); min-height: 44px; padding: 6px 12px; display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; text-align: left; background: var(--papier); border: 2px solid var(--ink); border-radius: 8px; box-shadow: var(--schatten); font-size: 15px; line-height: 1.3; }
+.such-abzeichen b { color: var(--rot); }
+.such-abzeichen .zaehler { margin: 0; }
+.such-mini { font-size: 13px; color: #5a4a6a; font-variant-numeric: tabular-nums; }
+.such-toast { position: fixed; left: 50%; top: 84px; transform: translateX(-50%); z-index: 6; max-width: min(420px, calc(100% - 24px)); padding: 10px 18px; background: var(--papier); border: 2px solid var(--ink); border-radius: 10px; box-shadow: var(--schatten); font-weight: 700; font-size: 17px; text-align: center; pointer-events: none; }
+.such-toast.gut { background: #bdf0e4; }
+.such-toast.gut::before { content: "✓ "; color: var(--tuerkis); }
+.such-toast.zeigen { animation: such-rein .3s ease-out; }
+@keyframes such-rein { from { opacity: 0; transform: translate(-50%, -8px); } to { opacity: 1; transform: translate(-50%, 0); } }
+@media (max-width: 700px) {
+  .fenster.suchen { top: auto; left: 8px; right: 8px; }
+  .such-abzeichen { left: 8px; top: 84px; max-width: calc(100% - 16px); font-size: 14px; }
+  .such-toast { top: 136px; left: 8px; right: 8px; transform: none; max-width: none; }
+  @keyframes such-rein { from { opacity: 0; } to { opacity: 1; } }
+}
+@media (prefers-reduced-motion: reduce) { .such-toast.zeigen, .such-liste li.frisch { animation: none; } .such-balken i { transition: none; } }
+
+/* Frag die Figur */
+.frage { margin: 12px 0 6px; padding: 10px 12px; border: 2px solid #e2d6b8; border-radius: 8px; background: #fffaf0; }
+.frage h3 { margin-top: 0; }
+.frage-verlauf { max-height: 240px; overflow: auto; }
+.frage-q { margin: 8px 0 2px; font-weight: 600; color: #4a3a70; }
+.frage-q::before { content: 'Du: '; color: #8a7aa8; }
+.frage-a { margin: 0 0 6px; padding: 6px 8px; background: var(--papier2); border-radius: 6px; }
+.frage-a.wartet { font-style: italic; opacity: .7; }
+.frage-a.fehler { color: #a03a30; }
+.frage-form { display: flex; gap: 6px; margin-top: 8px; }
+.frage-form input { flex: 1; min-width: 0; font: inherit; padding: 6px 8px; border: 2px solid #e2d6b8; border-radius: 6px; background: #fff; }
+
+/* ---------- Tafeln: Geräte, die aussehen wie das echte Ding (src/anzeigen.js) ---------- */
+.tafel { margin: 14px 0 6px; border-radius: 10px; overflow: hidden; font-variant-numeric: tabular-nums; }
+.tafel-kopf { display: flex; align-items: center; gap: 10px; padding: 8px 12px; font-weight: 700; }
+.tafel-kopf .halt { flex: 1; font-size: 17px; }
+.tafel-kopf .t-uhr { font-size: 17px; }
+.tafel-abfahrt.mit-gleis .tafel-spalten, .tafel-abfahrt.mit-gleis .tafel-zeile { grid-template-columns: 36px 1fr 22px 48px 64px; }
+
+/* Abfahrtsanzeige: schwarzes Gehäuse, grünes Dach, Bernstein-LEDs */
+.tafel-abfahrt { background: #15161d; border: 4px solid #2f6e3c; box-shadow: inset 0 0 0 2px #000, 0 3px 0 #1e4a28; color: #ffb347; font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace; }
+.tafel-abfahrt .tafel-kopf { background: #2f6e3c; color: #f6efe0; font-family: inherit; }
+.tafel-abfahrt .h-zeichen { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: #f0cf3a; color: #2f6e3c; font-weight: 900; box-shadow: 0 0 0 2px #f6efe0; }
+.tafel-spalten { display: grid; grid-template-columns: 40px 1fr 48px 64px; gap: 8px; padding: 6px 12px 2px; font-size: 11px; color: #b0782e; text-transform: uppercase; letter-spacing: .08em; }
+.tafel-zeile { display: grid; grid-template-columns: 40px 1fr 48px 64px; gap: 8px; align-items: center; width: 100%; padding: 7px 12px; border: 0; border-top: 1px dashed #3a2c1a; background: transparent; color: inherit; font: inherit; font-size: 15px; text-align: left; text-shadow: 0 0 6px rgba(255, 170, 60, .55);
+  background-image: radial-gradient(rgba(0,0,0,.35) 1px, transparent 1.2px); background-size: 3px 3px; }
+button.tafel-zeile { cursor: pointer; }
+button.tafel-zeile:hover, button.tafel-zeile:focus-visible { background-color: #2a2010; outline: none; }
+.tafel-zeile .linie { display: inline-grid; place-items: center; height: 24px; border-radius: 5px; background: #ffb347; color: #15161d; font-weight: 800; text-shadow: none; }
+.tafel-zeile .ziel { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.tafel-zeile .gleis { font-size: 14px; color: #c08a3e; text-align: center; }
+.tafel-zeile .min { text-align: right; font-weight: 700; white-space: nowrap; }
+.tafel-zeile.blinkt .min { animation: tafel-blink 1s steps(2) infinite; }
+.tafel-zeile.leer { display: block; color: #c08a3e; }
+@keyframes tafel-blink { 50% { opacity: .25; } }
+.tafel-lauf { overflow: hidden; white-space: nowrap; border-top: 2px solid #2a2b33; padding: 6px 0; font-size: 13px; color: #e09030; }
+.tafel-lauf span { display: inline-block; padding-left: 100%; animation: tafel-lauf 18s linear infinite; }
+@keyframes tafel-lauf { to { transform: translateX(-100%); } }
+
+/* ABBE-Säule: dunkles Glas, türkiser Ring, Kacheln wie ein Touchscreen */
+.tafel-abbe { background: linear-gradient(160deg, #1f2733, #13171f); border: 3px solid #2fb3b0; color: #e6fbf8; }
+.tafel-abbe .tafel-kopf { color: #7ff7e6; }
+.tafel-abbe .ring { width: 20px; height: 20px; border-radius: 50%; border: 3px solid #7ff7e6; box-shadow: 0 0 8px #2fb3b0; }
+.kacheln { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 4px 12px 10px; }
+.kachel { background: rgba(127, 247, 230, .08); border: 1px solid rgba(127, 247, 230, .3); border-radius: 8px; padding: 8px 10px; }
+.k-titel { font-size: 12px; color: #9fe8de; }
+.k-wert { font-size: 22px; font-weight: 800; color: #fff; }
+.k-unter { font-size: 12px; color: #b9cfd0; }
+.umfrage { padding: 0 12px 10px; }
+.u-frage { font-size: 13px; margin-bottom: 4px; color: #9fe8de; }
+.u-balken { display: flex; height: 24px; border-radius: 6px; overflow: hidden; font-size: 12px; font-weight: 700; }
+.u-balken span { display: grid; place-items: center; }
+.u-balken .ja { background: #2f86d0; } .u-balken .nein { background: #c43f3a; }
+.messing { display: block; width: calc(100% - 24px); margin: 0 12px 12px; padding: 9px; border-radius: 22px; border: 2px solid #8a6a2a; background: radial-gradient(circle at 35% 30%, #f6e09a, #c9a04a 60%, #8a6a2a); color: #3a2a0a; font-weight: 800; cursor: pointer; }
+.messing:hover { filter: brightness(1.08); }
+
+/* Hain: E-Papier, grauweiß, schwarze Schrift, ein bisschen Grün */
+.tafel-hain { background: #e8ebe4; border: 4px solid #2a3a30; color: #1b1f1c; font-family: Georgia, 'Times New Roman', serif; }
+.tafel-hain .tafel-kopf { background: #3f8f5a; color: #f6f8f2; font-family: system-ui, sans-serif; }
+.tafel-hain .blatt { width: 14px; height: 18px; background: #c7e874; border-radius: 0 80% 0 80%; }
+.feld { padding: 7px 12px; border-top: 1px solid #c9cec4; }
+.f-titel { font-family: system-ui, sans-serif; font-weight: 800; font-size: 13px; color: #2f6e3c; }
+.f-titel small { font-weight: 400; color: #5d6b5e; }
+.f-text { font-size: 15px; line-height: 1.35; }
+.f-balken { display: grid; gap: 3px; margin-top: 5px; }
+.f-balken span { display: block; height: 7px; border-radius: 3px; }
+.f-balken .sonne { background: #f0a028; } .f-balken .wind { background: #2fb3b0; }
+.tafel-hain .fuss { padding: 6px 12px 8px; font-size: 13px; font-style: italic; border-top: 1px solid #c9cec4; }
+
+/* Preismast der alten Tankstelle: weißer Mast mit rotem Band, Segmentziffern von 2035 (Bernstein, Strom grün),
+   darunter Tobis nachgerüstetes LCD und vier Gummitasten (src/anzeigen.js, art 'preis') */
+.unsichtbar { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.tafel-preis { background: linear-gradient(90deg, #dcdae0, #f4f2f7 18%, #fbfafd 50%, #e6e4ea); border: 3px solid #9a98a2; color: #22202c; font-family: system-ui, sans-serif; box-shadow: 0 3px 0 #6e6c76; }
+.tafel-preis .tafel-kopf { background: linear-gradient(#d8484c, #b52f33); color: #fff; border-bottom: 3px solid #8a2024; letter-spacing: .04em; text-transform: uppercase; font-size: 13px; }
+.tafel-preis .tafel-kopf .halt { font-size: 15px; }
+.tafel-preis .t-uhr { font-family: ui-monospace, Consolas, monospace; font-size: 15px; }
+.pm-logo { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: #fff; color: #c8383c; font-weight: 900; box-shadow: inset 0 0 0 2px #8a2024; }
+.pm-schild { display: grid; gap: 8px; padding: 12px 12px 6px; }
+.pm-zeile { display: flex; align-items: center; gap: 10px; }
+.pm-sorte { flex: 1; font-weight: 800; font-size: 15px; text-transform: uppercase; letter-spacing: .05em; }
+.pm-fenster { --an: #ffb347; --aus: #2c1d0e; --glow: rgba(255, 170, 60, .75); display: inline-flex; align-items: flex-start; gap: 5px; padding: 6px 10px 6px 12px; background: #121318; border-radius: 4px; box-shadow: inset 0 2px 6px #000, 0 0 0 2px #6e6c76; font-size: 40px; }
+.pm-zeile.gruen .pm-fenster { --an: #7aff9a; --aus: #0e2416; --glow: rgba(90, 255, 140, .7); }
+.pm-z { position: relative; display: inline-block; width: .56em; height: 1em; transform: skewX(-7deg); }
+.pm-z.klein { font-size: 22px; }
+.pm-z i { position: absolute; background: var(--aus); border-radius: .045em; }
+.pm-z i.a, .pm-z i.d, .pm-z i.g { left: .08em; right: .08em; height: .1em; }
+.pm-z i.a { top: 0; } .pm-z i.d { bottom: 0; } .pm-z i.g { top: .45em; }
+.pm-z i.b, .pm-z i.c, .pm-z i.e, .pm-z i.f { width: .1em; height: .41em; }
+.pm-z i.b, .pm-z i.f { top: .06em; } .pm-z i.c, .pm-z i.e { bottom: .06em; }
+.pm-z i.b, .pm-z i.c { right: 0; } .pm-z i.e, .pm-z i.f { left: 0; }
+.pm-z i.an { background: var(--an); box-shadow: 0 0 .12em var(--glow); }
+.pm-komma { align-self: flex-end; width: .1em; height: .16em; margin: 0 -.02em 0 -.08em; border-radius: 0 0 .05em .05em; background: var(--an); box-shadow: 0 0 .12em var(--glow); }
+.pm-stand { padding: 0 12px 8px; font-size: 11px; color: #6a6874; text-align: right; }
+.pm-nachtmodus { color: #c8383c; font-weight: 700; }
+/* nachts blinken die alten Preise, seit Tobi sie umprogrammieren wollte */
+.tafel-preis.nacht { background: linear-gradient(90deg, #4a4954, #64636e 50%, #4e4d58); color: #ecebf2; border-color: #3a3944; }
+.tafel-preis.nacht .pm-stand { color: #b8b6c2; }
+.tafel-preis.nacht .pm-nachtmodus { color: #ff9a8a; }
+.tafel-preis.nacht .pm-zeile.alt .pm-z i.an, .tafel-preis.nacht .pm-zeile.alt .pm-komma { animation: pm-blink 1.6s steps(2, jump-none) infinite; }
+@keyframes pm-blink { 50% { background: var(--aus); box-shadow: none; } }
+.tafel-preis.test .pm-fenster { box-shadow: inset 0 2px 6px #000, 0 0 0 2px #e0a128; }
+/* Tobis LCD: gelbgrün, ohne Leuchten, nachts mit Hintergrundlicht */
+.pm-lcd { margin: 2px 12px 10px; padding: 8px 10px; min-height: 132px; background: #b5c79a; color: #1d2716; border: 3px solid #3b3d44; border-radius: 4px; box-shadow: inset 2px 2px 0 rgba(0, 0, 0, .22); font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace; font-size: 13px;
+  background-image: linear-gradient(rgba(0, 0, 0, .05) 1px, transparent 1px), linear-gradient(90deg, rgba(0, 0, 0, .05) 1px, transparent 1px); background-size: 3px 3px; }
+.tafel-preis.nacht .pm-lcd { background-color: #8fe0a6; box-shadow: inset 2px 2px 0 rgba(0, 0, 0, .2), 0 0 14px rgba(120, 255, 160, .35); }
+.pm-lcd-kopf { font-weight: 800; border-bottom: 2px solid #1d2716; padding-bottom: 3px; margin-bottom: 5px; text-transform: uppercase; font-size: 12px; letter-spacing: .04em; }
+.pm-lp { display: grid; grid-template-columns: 40px 1fr 76px 64px; gap: 6px; align-items: center; padding: 2px 0; }
+.pm-balken { display: block; height: 9px; border: 2px solid #1d2716; padding: 1px; }
+.pm-balken span { display: block; height: 100%; background: repeating-linear-gradient(90deg, #1d2716 0 4px, transparent 4px 5px); }
+.pm-lcd-fuss { margin-top: 6px; font-size: 12px; line-height: 1.4; }
+.pm-link { font: inherit; font-weight: 700; color: inherit; background: none; border: 0; border-bottom: 2px dotted currentColor; padding: 0; cursor: pointer; text-align: left; }
+.pm-link:hover, .pm-link:focus-visible { background: #1d2716; color: #b5c79a; outline: none; }
+.pm-faecher { display: grid; grid-template-columns: repeat(10, 1fr); gap: 3px; }
+.pm-faecher span { display: grid; place-items: center; height: 20px; border: 2px solid #1d2716; font-size: 10px; }
+.pm-faecher span.voll { background: #1d2716; color: #b5c79a; }
+.pm-faecher span.finn { outline: 2px dashed #1d2716; outline-offset: 1px; }
+.pm-hain { font-family: Georgia, 'Times New Roman', serif; font-size: 15px; line-height: 1.4; padding: 4px 0; }
+/* Gummitasten unten am Mast */
+.pm-tasten { display: grid; grid-template-columns: repeat(3, 1fr) auto; gap: 8px; padding: 0 12px 12px; }
+.pm-tasten button { font: inherit; font-weight: 800; font-size: 13px; padding: 8px 6px; border-radius: 8px; border: 2px solid #3b3d44; background: linear-gradient(#5a5c66, #3b3d48); color: #f2f0f5; box-shadow: 0 3px 0 #22232a; cursor: pointer; }
+.pm-tasten button[aria-pressed="true"] { background: linear-gradient(#e0a128, #b97c14); color: #22202c; transform: translateY(2px); box-shadow: 0 1px 0 #22232a; }
+.pm-tasten button:active { transform: translateY(3px); box-shadow: none; }
+.pm-tasten button:focus-visible { outline: 3px solid #2f86d0; outline-offset: 2px; }
+.pm-tasten .pm-test { background: linear-gradient(#d8484c, #a82c30); padding: 8px 12px; }
+@media (prefers-reduced-motion: reduce) { .tafel-preis.nacht .pm-zeile.alt .pm-z i.an, .tafel-preis.nacht .pm-zeile.alt .pm-komma { animation: none; } }

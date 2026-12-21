@@ -2,11 +2,11 @@
 // Rampen gehen immer von dunkel nach hell.
 
 export const P = {
-  gras: ['#1f5a3a', '#2f7d3f', '#46a043', '#6cc04a', '#a6dc5a'],
+  gras: ['#173f2c', '#245e33', '#367f37', '#58a03e', '#8cc44e'],
   grasKuehl: ['#1d4d47', '#286b52', '#3a8d5a', '#5aae66', '#8fd27a'],
-  nadel: ['#0f3b3a', '#17574a', '#21734f', '#3a9356', '#6bb862'],
-  tanne: ['#0d2f3c', '#144a4e', '#1d6356', '#2f8160', '#58a76c'],
-  laub: ['#245226', '#3a7a2c', '#5aa338', '#8ccb45', '#c4e86a'],
+  nadel: ['#0a2628', '#113d38', '#1a5844', '#2b744d', '#4f985a'],
+  tanne: ['#08202c', '#0f3842', '#18524e', '#277058', '#4a9468'],
+  laub: ['#1a3d1e', '#2c6226', '#468a30', '#70b23c', '#aad65c'],
   herbst: ['#6b2a1e', '#a6432a', '#de7634', '#f4a83e', '#ffd86a'],
   bluete: ['#7a2f63', '#b54c8a', '#e57ab0', '#f7a9cf', '#ffe0ef'],
   birke: ['#3f6d2a', '#5d9a31', '#86c23c', '#b5e05a', '#e6f79a'],
