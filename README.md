@@ -1,5 +1,18 @@
 # Wimmelbild: Lindmoorer Forst, 2042
 
+![Jorins Blockhütte im Lindmoorer Forst am Morgen](docs/vorschau.gif)
+
+**Live:** [marcelhorstmann.com/wimmelbild](https://marcelhorstmann.com/wimmelbild/) · gebaut mit Claude Code · [MIT-Lizenz](LICENSE)
+
+> **In English:** An animated, isometric pixel-art "hidden picture" world in the browser. Everything is code: every
+> character, item and moment. Characters follow daily schedules, meet each other, react to the weather (four days
+> with sun, rain, fog and wind) and make sounds generated with WebAudio. Three scenes: a forest with a woodcutter's
+> cabin and the village of Lindmoor, the market square of Jena in 2042 (`#jena`), and a new, larger Lindmoor (`#neu`,
+> work in progress). Click anything for its story, follow a character with the camera, or play "Where is …?". Opened
+> as a Claude artifact, visitors can also ask a character a question and Claude answers in character. Plain
+> JavaScript and Canvas, no build step, no dependencies. Built with Claude Code, so the commits are authored by
+> Claude; idea and direction by Marcel Horstmann.
+
 Ein animiertes, isometrisches Pixel-Wimmelbild. Figuren leben in einer kleinen Welt,
 machen jeden Loop dasselbe und begegnen sich. Alles ist Code: jede Figur, jedes Item,
 jeder Zeitpunkt. Die Welt soll über die Zeit wachsen.
