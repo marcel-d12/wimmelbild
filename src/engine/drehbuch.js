@@ -231,7 +231,7 @@ export function compile(world, grid, ctx = {}) {
       }
     }
     close(LF);
-    if ((f.art || 'mensch') === 'mensch') sitzUebergaenge(segs, ch.hoehe);
+    if ((f.art || 'mensch') === 'mensch') sitzUebergaenge(segs, ch.hoehe, world.ebenen);
 
     // Loop-Prüfung: Ende muss zum Anfang passen
     // (f.anschluss: Die Figur endet absichtlich woanders, weil der nächste Tag dort weitermacht)
@@ -300,20 +300,25 @@ function mitBasis(world, grid, ctx, byId) {
 // SETZ Sekunden hin (Knie beugen, Oberkörper vor). Aufstehen dauert AUF Sekunden und liegt am Ende der
 // Sitzzeit, damit sich keine Zeitpläne verschieben. Wer auf einem Sitz „steht“, sitzt (SITZ_ERSATZ).
 export const SETZ = .9, AUF = 1;
-const istSitz = (h) => h > .5 && h <= 8;
+// Szenen mit mehreren Stockwerken (das Café mit seiner Galerie) nennen ihre Bodenhöhen in `ebenen` (Pixel):
+// Sitzen heißt dann 0,5 bis 8 Pixel über dem Boden, auf dem die Figur gerade steht.
+const bodenVon = (h, ebenen) => { let b = 0; for (const e of ebenen) if (e <= h + .5 && e > b) b = e; return b; };
+const istSitz = (h, ebenen = [0]) => { const r = h - bodenVon(h, ebenen); return r > .5 && r <= 8; };
+const amBoden = (h, ebenen = [0]) => h - bodenVon(h, ebenen) <= .5;
 const SITZ_ERSATZ = { stehen: 'sitzen', nicken: 'sitzen', reden: 'sitzreden', lachen: 'sitzlachen', handy: 'sitzhandy', winken: 'sitzreden' };
-function sitzUebergaenge(segs, hoehe) {
+function sitzUebergaenge(segs, hoehe, ebenen = [0]) {
   const steh = segs.filter(x => x.typ === 'steh');
+  const gleich = (a, b) => bodenVon(a, ebenen) === bodenVon(b, ebenen);
   for (let i = 1; i < hoehe.length; i++) {
     const e = hoehe[i];
-    if (!(e.von <= .5) || !istSitz(e.v)) continue;
+    if (!amBoden(e.von, ebenen) || !istSitz(e.v, ebenen) || !gleich(e.von, e.v)) continue;
     e.dauer = SETZ; e.weich = true;
     const sg = steh.find(x => e.t >= x.t0 - .01 && e.t < x.t1);
     if (sg) sg.setzen = e.t;
   }
   for (let i = 1; i < hoehe.length; i++) {
     const e = hoehe[i];
-    if (!istSitz(e.von) || e.v > .5) continue;
+    if (!istSitz(e.von, ebenen) || !amBoden(e.v, ebenen) || !gleich(e.von, e.v)) continue;
     const prev = hoehe[i - 1], te = e.t;
     const frei = te - (prev.t + (prev.dauer || 0));
     const a = Math.max(.3, Math.min(AUF, frei));
@@ -322,7 +327,7 @@ function sitzUebergaenge(segs, hoehe) {
   }
   for (const x of steh) {
     const h = hoeheBei(hoehe, (x.t0 + x.t1) / 2);
-    if (istSitz(h) && SITZ_ERSATZ[x.anim]) x.anim = SITZ_ERSATZ[x.anim];
+    if (istSitz(h, ebenen) && SITZ_ERSATZ[x.anim]) x.anim = SITZ_ERSATZ[x.anim];
   }
 }
 const hoeheBei = (arr, t) => { let v = arr[0].v; for (const k of arr) { if (k.t <= t) v = k.v; else break; } return v; };
