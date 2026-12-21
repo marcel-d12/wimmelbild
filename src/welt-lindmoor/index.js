@@ -1,6 +1,7 @@
 // Szene „Lindmoor neu“: das neu gebaute Dorf mit Straßen unter dem Lindmoorer Forst.
 // Im Aufbau (siehe docs/LINDMOOR-NEU.md). Aufruf im Browser: #neu
 // Abschnitt 1: Straßen, Grundstücke und Häuser. Abschnitt 2: Einrichtung. Abschnitt 3: Figuren und Grundtag.
+// Abschnitt 4: Ein Durchlauf ist ein Wochentag (Montag 4. bis Sonntag 10. August 2042), siehe woche.js.
 
 import { GROESSE, PLATZIERT, HAEUSER, EFFEKTE, boden, gruen } from './karte.js';
 import { TAG, uhrBei } from '../world/tag.js';
@@ -24,6 +25,7 @@ import { gerold, wanda, gitte, mira, tobi, kalle, wiebke } from './figuren/oberd
 import { tilde, krume, finn, yusuf, selma, hanne, ines, lene, adomeit } from './figuren/mitte.js';
 import { ruben, aurel, bernd, jonte, pit, imke, kiepe, kraxe } from './figuren/unterdorf.js';
 import { BAHN_FIGUREN } from './bahn.js';
+import { WOCHE_WETTER, FAELLT, TAGE, DO, parzellenZustand, tagName, tagKurz, tobiBeiMira } from './woche.js';
 
 // Lichter: Laternen gehen morgens aus und abends an (wie am Jenaer Markt)
 const morgens = 38, abends = 432;
@@ -50,10 +52,22 @@ export default {
   weltEreignisse,
   suchauftraege: [],
   ortswissen: '',
-  // Wechselparzelle im Forst (wie im alten Lindmoor): jeden Tag fällt Jorin eine andere Fichte
-  varianten: PARZELLE.length,
-  kontext: (k) => ({ k, baum: 'parzelle-' + k, baumPos: PARZELLE[k], nr: 312 + k, wetter: wetterFuer(k, TAG) }),
-  startZustaende: ({ k }) => Object.fromEntries(PARZELLE.map((_, i) => ['parzelle-' + i, ['steht', 'setzling', 'jung', 'halb'][(k - i + PARZELLE.length) % PARZELLE.length]])),
+  // Sieben Durchläufe: die Woche bis zur Abstimmung. Montag bis Samstag fällt Jorin eine Fichte der
+  // Wechselparzelle (FAELLT in woche.js), am Sonntag ist er im Dorf.
+  varianten: 7,
+  kontext: (k) => {
+    const p = FAELLT[k] ?? 0;
+    return { k, tag: TAGE[k], faellt: FAELLT[k] != null, baum: FAELLT[k] != null ? 'parzelle-' + p : null, baumPos: PARZELLE[p], nr: 312 + p, wetter: wetterFuer(k, TAG, WOCHE_WETTER) };
+  },
+  startZustaende: ({ k }) => ({
+    ...Object.fromEntries(PARZELLE.map((_, i) => ['parzelle-' + i, parzellenZustand(i, k)])),
+    // Tobi wacht Montag bis Donnerstag bei Mira auf, Freitag bis Sonntag bei Ruben
+    'bett-tobi-mira': tobiBeiMira(k) || k === DO ? 'belegt' : 'leer',
+    'bett-tobi': tobiBeiMira(k) || k === DO ? 'leer' : 'belegt',
+  }),
+  // Tagesanzeige: „Mittwoch, 6. August 2042 · Regen · noch 4 Tage bis zur Abstimmung“
+  tagName: (k, wetter) => tagName(k, wetter),
+  tagKurz: (k, wetter) => tagKurz(k, wetter),
   tag: TAG,
   gruesse: { fremde: true, uhr: uhrBei, kennen: () => true },
 };

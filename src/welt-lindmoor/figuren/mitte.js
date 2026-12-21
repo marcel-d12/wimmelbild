@@ -2,7 +2,8 @@
 // Adomeit), Haus Okafor (Ines, Lene), Haus Haug-Demir und Praxis (Selma, Yusuf).
 
 import { vorlage } from '../../catalog/figuren.js';
-import { plan, sitz, steh, bett, KLO, g, L, S } from '../plan.js';
+import { plan, sitz, steh, bett, KLO, g, L, S, woche } from '../plan.js';
+import { MO, DI, MI, DO, FR, SA, SO, schultag, fuhrnacht, arbeitstag } from '../woche.js';
 import { im } from '../haeuser.js';
 import altTilde from '../../world/figuren/dorf-tilde.js';
 import altKrume from '../../world/figuren/dorf-krume.js';
@@ -153,7 +154,7 @@ export const finn = {
   tempo: 1.8,
   schirm: 'anthrazit',
   start: { pos: OF.bett.pos, hoehe: 9, blick: 'S', tu: 'bettschlaf', taetigkeit: 'Schläft (bis elf)' },
-  tagesablauf: () => plan(finn, [
+  tagesablauf: ({ k }) => plan(finn, [
     ['11:00', null, { tu: 'doomscrollen', hoehe: 9, taetigkeit: 'Wacht auf und liest die Nachrichten aus Montréal' }],
     ['11:20', KLO.finn, { welt: { item: 'bett-finn', zustand: 'leer' } }],
     ['11:40', OF.kuehl, { dauer: 5 }],
@@ -172,8 +173,13 @@ export const finn = {
     ['20:16', null, { sag: 'Haha! Zu langsam, tobi_baut!', blase: 3 }],
     ['21:45', KLO.finn],
     ['22:00', OF.pult, { tu: 'lesen', taetigkeit: 'Baut an seiner Simulation von Lindmoor' }],
-    ['23:45', null, { tu: 'sitzen', denk: 'Minus 31 Festmeter. Um 23:41. Ohne Fuhre.', blase: 4 }],
-    ['0:00', null, { tu: 'lesen' }],
+    ...(fuhrnacht(k) ? [
+      ['0:40', null, { tu: 'sitzen', ki: 'Bestandsfunk: Holzhof minus 31 Festmeter. Keine Fuhre eingetragen.', blase: 4 }],
+      ['0:50', null, { tu: 'lesen', denk: 'Schon wieder. Jetzt gerade. Das ist kein Bug in meinem Code.', blase: 4 }],
+    ] : [
+      ['23:45', null, { tu: 'sitzen', denk: 'Holzhof stabil. Heute verschwindet nichts. Komisch, dass mich das beruhigt.', blase: 4 }],
+      ['0:00', null, { tu: 'lesen' }],
+    ]),
     ['2:30', KLO.finn],
     ['2:45', OF.pult, { tu: 'lesen' }],
     ['4:00', OF.bett, { taetigkeit: 'Geht schlafen', welt: { item: 'bett-finn', zustand: 'belegt' } }],
@@ -484,7 +490,7 @@ export const lene = {
   tempo: 2.1,
   schirm: 'gelb',
   start: { pos: OL.bett.pos, hoehe: 9, blick: 'SO', tu: 'bettschlaf', taetigkeit: 'Schläft' },
-  tagesablauf: () => plan(lene, [
+  tagesablauf: ({ k }) => plan(lene, woche(k, [
     ['6:45', null, { tu: 'strecken', hoehe: 9, dauer: 2 }],
     ['6:55', KLO.okafor, { welt: { item: 'bett-lene', zustand: 'leer' } }],
     ['7:10', OL.tisch, { tu: 'essen', dauer: 6 }],
@@ -507,8 +513,19 @@ export const lene = {
     ['20:05', KLO.okafor, { taetigkeit: 'Zähneputzen' }],
     ['20:20', OL.bett, { tu: 'liegen', welt: { item: 'bett-lene', zustand: 'belegt' } }],
     ['20:40', null, { tu: 'bettschlaf', taetigkeit: 'Schläft' }],
-  ]),
+  ], {
+    // Wochenende: keine Schule
+    [SA]: [['7:20', '13:15', lenesSamstag]],
+    [SO]: [['7:20', '13:15', lenesSamstag]],
+  })),
 };
+const lenesSamstag = [
+  ['7:20', null, { tu: 'sitzhandy', taetigkeit: 'Liest den Lindmoor-Funk von gestern, kritisch' }],
+  ['9:30', OL.anzeige, { taetigkeit: 'Zur Dorfanzeige: Zahlen für die Samstagsausgabe' }],
+  ['9:40', null, { tu: 'lesen', denk: 'Wochenende. Keine Schule. Nur Recherche.', blase: 3 }],
+  ['10:30', OL.tisch, { tu: 'sitzhandy', taetigkeit: 'Schreibt die Samstagsausgabe des Lindmoor-Funks' }],
+  ['12:10', null, { tu: 'essen', dauer: 8, taetigkeit: 'Mittagessen' }],
+];
 
 // ------------------------------------------------------------------ Frau Adomeit (Lehrerin aus Moorbach, kommt mit der Bahn)
 const OA = {
@@ -545,7 +562,7 @@ export const adomeit = {
   tempo: 1.8,
   schirm: 'rot',
   start: { pos: EINSTIEG[0], versteckt: true, taetigkeit: 'Zu Hause in Moorbach' },
-  tagesablauf: () => plan(adomeit, [
+  tagesablauf: ({ k }) => !schultag(k) ? [] : plan(adomeit, [
     [S(ANKUNFT + .5), null, { versteckt: false, taetigkeit: 'Steigt aus der Bahn aus Moorbach' }],
     ['6:50', OA.laden, { taetigkeit: 'Geht zur Backstube' }],
     ['7:40', OA.pult, { taetigkeit: 'Bereitet den Unterricht vor' }],

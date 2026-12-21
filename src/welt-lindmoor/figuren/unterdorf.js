@@ -2,7 +2,8 @@
 // Gärtnerei Sander (Pit, Imke) und die Lastenroboter Kiepe und Kraxe am Holzhof.
 
 import { vorlage } from '../../catalog/figuren.js';
-import { plan, sitz, steh, bett, KLO, g, L } from '../plan.js';
+import { plan, sitz, steh, bett, KLO, g, L, S, woche } from '../plan.js';
+import { MO, DI, MI, DO, FR, SA as SAMSTAG, SO, fuhrnacht, schultag, tobiBeiMira, stammtisch, arbeitstag } from '../woche.js';
 import { im } from '../haeuser.js';
 import altBernd from '../../world/figuren/dorf-bernd.js';
 import altJonte from '../../world/figuren/dorf-jonte.js';
@@ -57,7 +58,7 @@ export const ruben = {
   tempo: 1.9,
   schirm: 'karmin',
   start: { pos: OR.bett.pos, hoehe: 9, blick: 'SO', tu: 'bettschlaf', taetigkeit: 'Schläft' },
-  tagesablauf: () => plan(ruben, [
+  tagesablauf: ({ k }) => plan(ruben, woche(k, [
     ['6:30', null, { tu: 'liegen', hoehe: 9, ki: 'Guten Morgen, Ruben. Ein Gast, Zimmer 1: Herr Marin, Frühstück um acht.', blase: 4 }],
     ['6:40', KLO.voss, { welt: [{ item: 'bett-ruben', zustand: 'leer' }, { item: 'voss', zustand: 'licht' }] }],
     ['7:00', OR.tisch, { dauer: 8 }],
@@ -93,13 +94,13 @@ export const ruben = {
     ['18:53', null, { tu: 'geben', dauer: 2, traegt: null, sag: 'Rouladen. Die sind gut. Die Mülltonnen tun mir leid.', blase: 3.5 }],
     ['19:05', OR.tresen],
     ['20:30', OR.stamm],
-    ['20:35', null, { tu: 'lachen', dauer: 2, sag: 'Kalle, die Runde geht aufs Haus. Nein, nicht die nächste.', blase: 3.5 }],
+    ['20:35', null, { tu: 'lachen', dauer: 2, sag: k === DO ? 'Gerold, noch eins? Ohne Kalle ist es so still hier.' : k === MI ? 'Bernd, du hier? Was trinkst du? Ach so. Wasser.' : 'Kalle, die Runde geht aufs Haus. Nein, nicht die nächste.', blase: 3.5 }],
     ['20:50', OR.tresen],
     ['22:00', KLO.gasthaus],
     ['22:15', OR.schneiden, { tu: 'waschen', taetigkeit: 'Räumt die Küche auf', welt: { item: 'herd-gasthaus', zustand: 'aus' } }],
     ['23:10', OR.tresen, { tu: 'pruefen', taetigkeit: 'Macht die Kasse' }],
     ['23:40', OR.bett, { taetigkeit: 'Geht nach Hause, schlafen', welt: [{ item: 'bett-ruben', zustand: 'belegt' }, { item: 'gasthaus', zustand: 'dunkel', t: L('23:20') }] }],
-  ]),
+  ], {})),
 };
 
 // ------------------------------------------------------------------ Aurel Marin (KI-Prüfer, Gast in Zimmer 1)
@@ -184,6 +185,8 @@ const OB = {
   beet: steh([50, 133], [49, 134], 'giessen', 'Gießt die Beete'),
   linde: { pos: [26, 110], hoehe: 7, blick: [28, 110], tu: 'schlafen', taetigkeit: 'Mittagsschlaf auf der Bank „Ruhe bitte“' },
   schach: steh([37, 104], [37, 103], 'stehen', 'Schaut beim Schach zu und gibt ungefragt Ratschläge'),
+  stamm: sitz(GH(12, 6), GH(12, 7), 'sitzen', 'Am Stammtisch, weil Gerold heute nicht da ist'),
+  skat: { pos: [52, 133], hoehe: 7, blick: [53, 134], tu: 'sitzen', taetigkeit: 'Skat mit Kalle auf der Gartenbank, wie jeden Donnerstag seit 1998' },
 };
 export const bernd = {
   id: 'bernd', name: 'Bernd Kowalczyk', art: 'mensch',
@@ -209,7 +212,7 @@ export const bernd = {
   tempo: 1.3,
   schirm: 'blau',
   start: { pos: OB.bett.pos, hoehe: 9, blick: 'SO', tu: 'bettschlaf', taetigkeit: 'Schläft' },
-  tagesablauf: () => plan(bernd, [
+  tagesablauf: ({ k }) => plan(bernd, woche(k, [
     ['5:55', null, { tu: 'liegen', hoehe: 9, taetigkeit: 'Wacht auf, ohne Wecker', welt: { item: 'bernd', zustand: 'licht' } }],
     ['6:05', KLO.bernd, { welt: { item: 'bett-bernd', zustand: 'leer' } }],
     ['6:35', OB.station, { taetigkeit: 'Geht zur Wetterstation', welt: { item: 'bernd', zustand: 'dunkel' } }],
@@ -236,7 +239,18 @@ export const bernd = {
     ['19:40', null, { tu: 'sitzen', taetigkeit: 'Hört Radio, ein echtes, mit Knöpfen' }],
     ['21:20', KLO.bernd, { taetigkeit: 'Geht schlafen' }],
     ['21:40', OB.bett, { welt: [{ item: 'bett-bernd', zustand: 'belegt' }, { item: 'bernd', zustand: 'dunkel', t: L('22:30') }] }],
-  ]),
+  ], {
+    // Mittwoch: Gerold fehlt am Stammtisch, also geht Bernd hin
+    [MI]: [['19:40', '21:40', [
+      ['19:40', OB.stamm, { taetigkeit: 'Geht zum Stammtisch. Gerold ist heute nicht da.' }],
+      ['20:50', KLO.bernd, { los: true, taetigkeit: 'Geht nach Hause' }],
+    ]]],
+    // Donnerstag: Skat mit Kalle auf der Gartenbank
+    [DO]: [['19:40', '21:40', [
+      ['19:45', OB.skat, { taetigkeit: 'Wartet auf Kalle. Donnerstag.' }],
+      ['21:25', KLO.bernd],
+    ]]],
+  })),
 };
 
 // ------------------------------------------------------------------ Jonte Kowalczyk (Azubi, Brotbote)
@@ -444,19 +458,31 @@ export const imke = {
 
 // ------------------------------------------------------------------ Kiepe und Kraxe (Lastenroboter am Holzhof)
 // Tagsüber laden sie an der Ladesäule. Vormittags bringt Kiepe eine Lage Stämme vom Kran zum Holzhof, nachmittags Kraxe.
-// Die Nachtfuhren kommen in Abschnitt 4 (Woche): Sie fahren nur in den Nächten, in denen Hain Sturm meldet.
-const robo = (alt, park, fahrt) => ({
+// Nachtfuhren (Dienstag, Freitag, siehe woche.js): Kalle belädt sie am Kran, dann tragen sie das Holz mit Wiebke nach
+// Osten bis an den Kartenrand, Route Süd zur Grenze der Stillen Zone, und kommen gegen drei leer zurück.
+// Sonntags ruhen sie.
+const robo = (alt, park, fahrt, nacht) => ({
   ...alt,
   startFuer: undefined,
   start: { pos: park, blick: [64, 139], tu: 'laden', taetigkeit: 'Lädt an der Ladesäule am Holzhof' },
   tempo: 1.6,
-  tagesablauf: () => plan({ id: alt.id, start: { pos: park }, tempo: 1.6 }, [
-    [fahrt[0], steh([68, 139], [69, 137], 'beladen', 'Wird am Kran beladen'), { taetigkeit: 'Zum Kran' }],
-    [fahrt[1], null, { traegt: 'h1', tu: 'stehen' }],
-    [fahrt[2], steh([71, 139], [72, 138], 'absenken', 'Lädt am Holzhof ab'), {}],
-    [fahrt[3], null, { traegt: null, tu: 'aufrichten', dauer: 2.4 }],
-    [fahrt[4], steh(park, [64, 139], 'laden', 'Lädt an der Ladesäule am Holzhof'), {}],
+  tagesablauf: ({ k }) => plan({ id: alt.id, start: { pos: park }, tempo: 1.6 }, [
+    ...(arbeitstag(k) ? [
+      [fahrt[0], steh([68, 139], [69, 137], 'beladen', 'Wird am Kran beladen'), { taetigkeit: 'Zum Kran' }],
+      [fahrt[1], null, { traegt: 'h1', tu: 'stehen' }],
+      [fahrt[2], steh([71, 139], [72, 138], 'absenken', 'Lädt am Holzhof ab'), {}],
+      [fahrt[3], null, { traegt: null, tu: 'aufrichten', dauer: 2.4 }],
+      [fahrt[4], steh(park, [64, 139], 'laden', 'Lädt an der Ladesäule am Holzhof'), {}],
+    ] : []),
+    ...(fuhrnacht(k) ? [
+      ['23:35', steh(nacht.kran, [69, 137], 'beladen', 'Wird nachts am Kran beladen, ohne Eintrag im Bestandsfunk'), { taetigkeit: 'Nachtfuhre: zum Kran' }],
+      [nacht.voll, null, { traegt: 'h2g', tu: 'stehen' }],
+      ['0:30', steh(nacht.rand, [79, nacht.rand[1]], 'stehen', 'Trägt das Holz nach Osten'), { los: true, taetigkeit: 'Trägt das Holz nach Osten, Route Süd' }],
+      ['1:00', null, { versteckt: true, taetigkeit: 'Unterwegs zur Grenze der Stillen Zone' }],
+      ['3:05', null, { versteckt: false, traegt: null, taetigkeit: 'Kommt leer zurück' }],
+      ['3:35', steh(park, [64, 139], 'laden', 'Lädt an der Ladesäule am Holzhof'), {}],
+    ] : []),
   ]),
 });
-export const kiepe = robo(altKiepe, [66, 138], ['9:30', '9:50', '10:05', '10:20', '10:40']);
-export const kraxe = robo(altKraxe, [66, 140], ['14:30', '14:50', '15:05', '15:20', '15:40']);
+export const kiepe = robo(altKiepe, [66, 138], ['9:30', '9:50', '10:05', '10:20', '10:40'], { kran: [68, 139], voll: '0:00', rand: [79, 143] });
+export const kraxe = robo(altKraxe, [66, 140], ['14:30', '14:50', '15:05', '15:20', '15:40'], { kran: [70, 139], voll: '0:22', rand: [79, 144] });

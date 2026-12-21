@@ -97,10 +97,15 @@ function setzeZeit(T) {
     tagAnzeige();
   }
 }
+// Welcher Tag des Zyklus (0 bis varianten - 1) gerade läuft; im neuen Lindmoor der Wochentag (0 = Montag)
+const tagIndex = () => { const N = WELT.varianten || 1; return ((welt.durchlauf % N) + N) % N; };
+// Eine Szene kann die Tagesanzeige selbst bauen (tagName, tagKurz), sonst „Tag 2 · Regen“
+const tagLang = () => WELT.tagName ? WELT.tagName(tagIndex(), welt.ctx.wetter) : `Tag ${welt.durchlauf + 1}${welt.ctx.wetter ? ' · ' + welt.ctx.wetter.kurz : ''}`;
+const tagKurzText = () => WELT.tagKurz ? WELT.tagKurz(tagIndex(), welt.ctx.wetter) : `Tag ${welt.durchlauf + 1}${welt.ctx.wetter ? ' · ' + welt.ctx.wetter.kurz : ''}`;
 function tagAnzeige() {
   const w = welt.ctx.wetter;
-  $('tag-nr').textContent = 'Tag ' + (welt.durchlauf + 1) + (w ? ' · ' + w.kurz : '');
-  $('tag-nr').title = w ? w.name + ': ' + w.beschreibung : '';
+  $('tag-nr').textContent = tagKurzText();
+  $('tag-nr').title = (WELT.tagName ? tagLang() + '. ' : '') + (w ? w.name + ': ' + w.beschreibung : '');
 }
 tagAnzeige();
 
@@ -175,8 +180,14 @@ function hud() {
   const h = Math.floor(l.uhr), m = Math.floor((l.uhr - h) * 60);
   setzeWenn('uhrzeit', 'textContent', `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`);
   const wt = welt.ctx.wetter;
-  setzeWenn('loopzeit', 'textContent', `Tag ${welt.durchlauf + 1}${wt ? ' · ' + wt.kurz : ''} · T+${fmt(S.t)}`);
-  setzeWenn('loopzeit', 'title', wt ? wt.name + ': ' + wt.beschreibung : '');
+  if (WELT.tagName) {
+    // Neues Lindmoor: der Wochentag mit Datum steht unter der Uhr, die Loop-Zeit im Hinweis
+    setzeWenn('loopzeit', 'textContent', tagLang());
+    setzeWenn('loopzeit', 'title', `T+${fmt(S.t)}${wt ? ' · ' + wt.name + ': ' + wt.beschreibung : ''}`);
+  } else {
+    setzeWenn('loopzeit', 'textContent', `Tag ${welt.durchlauf + 1}${wt ? ' · ' + wt.kurz : ''} · T+${fmt(S.t)}`);
+    setzeWenn('loopzeit', 'title', wt ? wt.name + ': ' + wt.beschreibung : '');
+  }
   if (!$('admin').hidden) {
     setzeWenn('kopfzeiger', 'left', (Math.round(S.t / L * 4000) / 40) + '%');
     if (document.activeElement !== $('regler')) setzeWenn('regler', 'value', String(Math.round(S.t * 10) / 10));
@@ -304,10 +315,12 @@ const zusatzBlasen = new Map();
 sampleHolen();
 const wetterJetzt = () => { const W = welt.wetterBei(S.t); return !W ? 'Wetter unbekannt' : W.regen > .15 ? 'es regnet' : W.nebel > .3 ? 'Nebel' : W.wind > .5 ? 'windig' : W.wolken > .4 ? 'bewölkt' : 'sonnig'; };
 // Gedanken können an ein Wetter gebunden sein (wetter: 'regen') oder bei einem Wetter fehlen (ohne: 'regen')
+// Und an einen Tag der Woche (tag: 2 oder tag: [1, 4], 0 = Montag): Dann gehen sie an diesem Tag allen anderen vor.
 function gedankeJetzt(p) {
-  const wid = welt.ctx.wetter?.id;
-  const passt = (g) => S.t >= g.von && S.t < g.bis && (!g.ohne || g.ohne !== wid);
-  return ((p.gedanken || []).find(g => g.wetter === wid && passt(g)) || (p.gedanken || []).find(g => !g.wetter && passt(g)))?.text || '';
+  const wid = welt.ctx.wetter?.id, k = tagIndex();
+  const passt = (g) => S.t >= g.von && S.t < g.bis && (!g.ohne || g.ohne !== wid) && (g.tag == null || [].concat(g.tag).includes(k));
+  const alle = (p.gedanken || []).filter(passt);
+  return (alle.find(g => g.tag != null) || alle.find(g => g.wetter === wid) || alle.find(g => !g.wetter))?.text || '';
 }
 
 function zeigeInfo() {
@@ -341,7 +354,7 @@ function aktualisiereInfo(neu) {
         <div id="frage-platz"></div>
         <h3>Aussehen</h3><p>${esc(p.aussehen || '')}</p>
         <h3>Was ${esc(f.name.split(' ')[0])} so tut</h3><ul class="punkte">${(p.taetigkeiten || []).map(x => `<li>${esc(x)}</li>`).join('')}</ul>
-        <h3>Geschichte</h3><p>${esc(p.lore || '')}</p>
+        <h3>Geschichte</h3><p>${esc(p.lore || '')}</p>${p.woche?.[tagIndex()] ? `<h3>${esc(WELT.tagName ? 'Heute, ' + WELT.tagName(tagIndex()).split(' · ')[0] : 'Heute')}</h3><p>${esc(p.woche[tagIndex()])}</p>` : ''}
         <h3>Tagesablauf</h3><ul class="ablauf" id="info-ablauf">${evs.map(e => `<li data-t="${e.t}" class="${e.begegnung ? 'beg' : ''}"><span class="z">${fmt(e.t)}</span><span>${esc(e.text)}</span></li>`).join('')}</ul>`;
       $('btn-folge').onclick = () => { S.folge = S.folge === f.id ? null : f.id; aktualisiereFolgeKnopf(); };
       box.querySelectorAll('#info-ablauf li').forEach(li => li.onclick = () => springe(+li.dataset.t));

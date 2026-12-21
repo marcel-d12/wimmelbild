@@ -16,6 +16,38 @@
   Solche Figuren sollten keine Items verändern und nicht in Begegnungen mit Tages-Figuren stecken.
 - Tageslicht und Uhrzeit: Liste `tag` in `src/world/index.js`.
 
+### Die Woche im neuen Lindmoor (`#neu`)
+
+Im neuen Lindmoor ist ein Durchlauf ein Wochentag: `varianten: 7`, `ctx.k = 0` ist Montag, 4. August 2042, `ctx.k = 6`
+Sonntag, 10. August, der Tag der Abstimmung. Alles, was vom Wochentag abhängt, steht in `src/welt-lindmoor/woche.js`:
+
+- `schultag(k)`, `fuhrnacht(k)` (Dienstag, Freitag), `tobiBeiMira(k)` (Montag bis Mittwoch), `stammtisch(k)`,
+  `geroldAmStammtisch(k)`, `kalleAmStammtisch(k)`, `arbeitstag(k)`, Konstanten `MO` bis `SO`.
+- `WOCHE_WETTER`: das Wetter der Woche (Mo Sonne, Di Sonne, Mi Regen, Do Wind, Fr Nebel, Sa Hitze, So Sonne), mit passenden
+  Übergängen zwischen den Tagen. `wetterFuer(k, TAG, WOCHE_WETTER)` nimmt diese Liste statt `WETTERTAGE`. Ein Wettertag kann
+  `hain: [{ von, bis, meldet: 'sturm' }]` haben: Dann meldet Hain Sturm (Dorfanzeige rot, `ctx.wetter.hainMeldet(t)`),
+  obwohl draußen alles still ist.
+- `FAELLT`: welche Fichte der Wechselparzelle Jorin an welchem Tag fällt; `parzellenZustand(i, k)` rechnet daraus, wie weit
+  jeder Baum am Morgen gewachsen ist (eine Stufe pro Nacht), damit die Woche ohne Sprünge in die nächste übergeht.
+- `tagName(k, wetter)`: die Tagesanzeige unter der Uhr („Mittwoch, 6. August 2042 · Regen · noch 4 Tage bis zur Abstimmung“).
+  Jede Szene kann `tagName` und `tagKurz` mitbringen, sonst bleibt es bei „Tag 2 · Regen“.
+
+Ein Grundtag mit Änderungen je Wochentag (`woche()` aus `src/welt-lindmoor/plan.js`):
+
+```js
+tagesablauf: ({ k }) => plan(kalle, woche(k, [ …Grundtag… ], {
+  [DI]: [['17:45', '5:29', [ …Stammtisch, dann Nachtfuhre… ]]],   // ersetzt alle Einträge von 17:45 bis vor 5:29
+  [SO]: (grund) => [ …ein ganz eigener Sonntag… ],
+}))
+```
+
+Wer an manchen Tagen woanders aufwacht (Tobi bei Ruben, Aurel kommt am Montag mit dem Zug), bekommt `startFuer(ctx)`;
+dann `plan({ ...figur, start: figur.startFuer(ctx) }, …)` aufrufen, damit der Planer vom richtigen Ort aus rechnet.
+
+**Gedanken und Steckbrief je Tag:** `g('8:00', '12:00', 'Text', { tag: 2 })` (oder `tag: [1, 4]`) gilt nur an diesem
+Wochentag und geht dann allen anderen Gedanken vor. `profil.woche = ['Montag …', 'Dienstag …', …]` zeigt im Figurenfenster
+einen Absatz „Heute, Mittwoch, 6. August 2042“.
+
 ## 2. Figuren
 
 Eine Datei pro Figur in `src/world/figuren/`. Pflichtfelder:

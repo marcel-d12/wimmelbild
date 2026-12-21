@@ -410,29 +410,32 @@ export const DORF_ITEMS = {
     groesse: [1, 1], hoch: 44, rand: 6, blockiert: true, bilder: { standard: 4 }, schatten: [8, 4],
     licht: () => [{ gx: .5, gy: .5, z: 26, r: 12, farbe: '220,255,240', staerke: .4 }],
     // Rechts oben ein Wettersymbol fürs Wetter, das gerade ist (Sonne, Regen, Nebel, Wind)
-    zustaende: ['sonne', 'regen', 'nebel', 'wind'],
-    wetterZustand: (W) => W.regen > .15 ? 'regen' : W.nebel > .3 ? 'nebel' : W.wind > .5 ? 'wind' : 'sonne',
+    // 'sturm': Hain meldet Sturm (W.hain, im neuen Lindmoor in den Fuhrnächten), auch wenn draußen alles still ist
+    zustaende: ['sonne', 'regen', 'nebel', 'wind', 'sturm'],
+    wetterZustand: (W) => W.hain === 'sturm' ? 'sturm' : W.regen > .15 ? 'regen' : W.nebel > .3 ? 'nebel' : W.wind > .5 ? 'wind' : 'sonne',
     infoJetzt: (W, wetter, t, uhr) => {
       if (!W) return '';
+      if (W.hain === 'sturm') return `Hain, Stand ${uhr}. Wolke: STURMWARNUNG, Böen bis 80 km/h. Bitte bleiben Sie in den Häusern. Vorrat (Bestandsfunk): ${bestand(t)}.`;
       const jetzt = W.regen > .15 ? 'Regen' : W.nebel > .3 ? 'Nebel' : W.wind > .5 ? 'windig' : W.wolken > .4 ? 'bewölkt' : 'sonnig';
       // Tagesprognose wie in Ines' Energiebilanz am Abend (dorf-ines.js)
       const [sonne, wind] = { sonne: [412, 96], regen: [61, 240], nebel: [330, 96], wind: [380, 690] }[wetter.id] || [412, 96];
-      return `Hain, Stand ${uhr}. Wolke: jetzt ${jetzt}, ${wetter.vorhersage()}. Vorrat (Bestandsfunk): ${bestand(t)}. Strom heute erwartet: ${sonne} kWh Sonne, ${wind} kWh Wind. Spur: ${spur(t)}. Lindenfest: noch 19 Tage.`;
+      return `Hain, Stand ${uhr}. Wolke: jetzt ${jetzt}, ${wetter.vorhersage()}. Vorrat (Bestandsfunk): ${bestand(t)}. Strom heute erwartet: ${sonne} kWh Sonne, ${wind} kWh Wind. Spur: ${spur(t)}. ${wetter.plan.anzeigeFuss || 'Lindenfest: noch 19 Tage'}.`;
     },
     // Für die Tafel im Info-Fenster (src/anzeigen.js): E-Papier mit den drei Unter-KIs
     anzeige: (W, wetter, t, uhr) => {
       if (!W) return null;
-      const jetzt = W.regen > .15 ? 'Regen' : W.nebel > .3 ? 'Nebel' : W.wind > .5 ? 'windig' : W.wolken > .4 ? 'bewölkt' : 'sonnig';
+      const sturm = W.hain === 'sturm';
+      const jetzt = sturm ? 'STURMWARNUNG, Böen bis 80 km/h' : W.regen > .15 ? 'Regen' : W.nebel > .3 ? 'Nebel' : W.wind > .5 ? 'windig' : W.wolken > .4 ? 'bewölkt' : 'sonnig';
       const [sonne, wind] = { sonne: [412, 96], regen: [61, 240], nebel: [330, 96], wind: [380, 690] }[wetter.id] || [412, 96];
       return {
         art: 'hain', uhr, titel: 'Hain · Dorf-KI Lindmoor',
         felder: [
-          { titel: 'Wolke', unter: 'Wetter', text: `Jetzt ${jetzt}. ${wetter.vorhersage()}.` },
+          { titel: 'Wolke', unter: 'Wetter', text: sturm ? `${jetzt}. Bitte bleiben Sie in den Häusern.` : `Jetzt ${jetzt}. ${wetter.vorhersage()}.` },
           { titel: 'Vorrat', unter: 'Bestandsfunk', text: bestand(t) },
           { titel: 'Strom heute', unter: 'erwartet', text: `${sonne} kWh Sonne · ${wind} kWh Wind`, balken: [Math.min(1, sonne / 450), Math.min(1, wind / 700)] },
           { titel: 'Spur', unter: 'Tiere und Wege', text: spur(t) },
         ],
-        fuss: 'Lindenfest: noch 19 Tage',
+        fuss: wetter.plan.anzeigeFuss || 'Lindenfest: noch 19 Tage',
       };
     },
     zeichne: (g, P, o) => {
@@ -451,6 +454,7 @@ export const DORF_ITEMS = {
       const [wx, wy] = P(.72, .6, 34), f = o.frame || 0;
       if (o.zustand === 'regen') { rect(g, wx - 2, wy, 5, 2, '#7a7d8c'); rect(g, wx - 1, wy - 1, 3, 1, '#7a7d8c'); px(g, wx - 1, wy + 3 + (f % 2), '#2f86d0'); px(g, wx + 1, wy + 3 + ((f + 1) % 2), '#2f86d0'); }
       else if (o.zustand === 'nebel') { for (let i = 0; i < 3; i++) rect(g, wx - 2 + ((i + f) % 2), wy + i * 2, 4, 1, '#9da3b8'); }
+      else if (o.zustand === 'sturm') { for (let i = 0; i < 3; i++) { rect(g, wx - 3, wy + i * 2, 4 + (i === 1 ? 1 : 0), 1, '#c43f3a'); px(g, wx + 1 + (i === 1 ? 1 : 0), wy + i * 2 - 1 + ((f + i) % 2), '#c43f3a'); } rect(g, wx + 3, wy - 1, 1, 3, f % 2 ? '#c43f3a' : '#7a2420'); px(g, wx + 3, wy + 3, '#c43f3a'); }
       else if (o.zustand === 'wind') { for (let i = 0; i < 3; i++) { rect(g, wx - 2, wy + i * 2, 3 + (i === 1 ? 1 : 0), 1, '#2fb3b0'); px(g, wx + 1 + (i === 1 ? 1 : 0), wy + i * 2 - 1 + ((f + i) % 2), '#2fb3b0'); } }
       else { rect(g, wx - 1, wy, 3, 3, '#f0a028'); for (const [dx, dy] of [[-2, 1], [2, 1], [0, -1], [0, 3]]) px(g, wx + dx, wy + dy, f % 2 ? '#f0cf3a' : '#f0a028'); }
     },
