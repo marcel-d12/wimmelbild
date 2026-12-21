@@ -20,13 +20,13 @@ const ORT = {
     zug: EINSTIEG[0], holzhof: [66, 142], waldrand: [43, 81], linde: [31, 112], tresen: GH(8, 7),
     abend: sitz(GH(7, 8), GH(7, 9), 'essen', 'Abendessen in der Gaststube'),
     frueh: sitz(GH(11, 9), GH(11, 10), 'essen', 'Frühstück in der Gaststube'),
-    bett: bett(GH(11, 1)), bach: [36, 144], biergarten: [34, 138], fest: [33, 113], rat: sitz([16, 112], [16, 111], 'sitzen', 'Schaut dem Dorfrat zu, hinten in der letzten Reihe'),
+    bett: bett(GH(11, 1)), bach: [36, 144], biergarten: [34, 138], fest: [33, 113], rat: steh([18, 111], [16, 109], 'stehen', 'Schaut dem Dorfrat zu, hinten an der Wand'),
   },
   sanne: {
     zug: EINSTIEG[1], holzhof: [67, 142], waldrand: [44, 81], linde: [32, 112], tresen: GH(9, 7),
     abend: sitz(GH(8, 8), GH(8, 9), 'essen', 'Abendessen in der Gaststube'),
     frueh: sitz(GH(12, 9), GH(12, 10), 'essen', 'Frühstück in der Gaststube'),
-    bett: bett(GH(14, 1)), bach: [37, 144], biergarten: [35, 138], fest: [34, 113], rat: sitz([17, 112], [17, 111], 'sitzen', 'Schaut dem Dorfrat zu, hinten in der letzten Reihe'),
+    bett: bett(GH(14, 1)), bach: [37, 144], biergarten: [35, 138], fest: [34, 113], rat: steh([18, 112], [16, 109], 'stehen', 'Schaut dem Dorfrat zu, hinten an der Wand'),
   },
 };
 const st = (pos, blick, tu = 'stehen', was) => steh(pos, blick, tu, was);

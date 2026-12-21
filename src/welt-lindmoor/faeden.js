@@ -9,10 +9,11 @@
 //   Donnerstag Paul und Sanne kommen, Aurel bei Jorin, Zimmer drei für die Wanderer, Skat auf Bernds Gartenbank
 //   Freitag    Gerold bei Pit, Tilde stellt Gerold, Gitte vergleicht Hains Prognose, Lene am Waldrand, die letzte Fuhre
 //   Samstag    Kalle kauft Brot, Moos will reden, Mira sagt es Aurel, Pit sagt es Imke, Ruben im Biergarten, die Geburt
+//   Sonntag    Lindenfest mit Bienenstich, um drei der Dorfrat (Pit und Kalle sagen es allen, elf zu neun), Tobi fragt Aurel
 
 import { plausch } from '../engine/muster.js';
 import { L } from './plan.js';
-import { MO, DI, MI, DO, FR, SA } from './woche.js';
+import { MO, DI, MI, DO, FR, SA, SO } from './woche.js';
 import { AUREL_ANKUNFT } from './figuren/unterdorf.js';
 
 const am = (k) => (ctx) => ctx.k === k;
@@ -396,6 +397,65 @@ const saGeburt = szene(SA, {
   ],
 });
 
+// ------------------------------------------------------------------ Sonntag, 10. August: Lindenfest und Dorfrat
+const soFest = szene(SO, {
+  id: 'so-fest', titel: 'Bienenstich',
+  beschreibung: 'Lindenfest auf dem Platz. Tilde verkauft Bienenstich, die Wanderer aus Jena kaufen zwei Stück, und Tobi hat die Sonderausgabe von Lene dabei.',
+  t: L('11:00'), wer: ['tilde', 'paul', 'sanne', 'tobi'],
+  zeilen: [
+    ['tilde', 'Bienenstich, frisch vom Blech. Für Wanderer zum halben Preis.'],
+    ['paul', 'Wir haben gehört, heute Nacht ist hier ein Kind gekommen?'],
+    ['sanne', 'Ein Mädchen. Dreitausendhundert Gramm. Ich war dabei.'],
+    ['tobi', 'Lene hat schon eine Sonderausgabe gemacht: „Ein Mädchen ist geboren“.'],
+    ['tilde', 'Und um drei stimmen wir ab, ob Hain abstimmt. So einen Sonntag hatten wir noch nie.'],
+    ['paul', 'In Jena reden sie seit Jahren darüber.'],
+    ['tilde', 'Hier reden wir einen Nachmittag. Danach gibt es Kuchen.'],
+    ['tobi', { denk: 'Heute darf ich zum ersten Mal mitstimmen. Und ich weiß immer noch nicht, was.' }],
+  ],
+});
+
+const soDorfrat = szene(SO, {
+  id: 'so-dorfrat', titel: 'Der Dorfrat',
+  beschreibung: 'Um drei eröffnet Hanne im Saal des Lindenhauses den Dorfrat. Die Frage: Bekommt Hain eine Stimme? Bevor abgestimmt wird, sagen Pit, Kalle und Wiebke, was in den Fuhrnächten passiert ist.',
+  t: L('15:00'), wer: ['hanne', 'aurel', 'gerold', 'pit', 'kalle', 'wiebke', 'wanda', 'selma'], abstand: 6,
+  zeilen: [
+    ['hanne', 'Ich eröffne den Dorfrat. Eine Frage: Bekommt Hain eine Stimme? Herr Marin, bitte.', { tu: 'sitzreden' }],
+    ['aurel', 'Hain rechnet gut, und er meint es gut. Aber er hat Fehler gemacht und sie verschwiegen.', { tu: 'sitzreden' }],
+    ['aurel', 'Und Sie sollen wissen: Ich bin hier nicht unbefangen. Das steht auch im Bericht.', { tu: 'sitzreden' }],
+    ['gerold', 'Hain hat zwölf Jahre lang unser Holz gerettet. Ohne ihn gäbe es Lindmoor nicht mehr.', { tu: 'sitzreden' }],
+    ['hanne', 'Hain bittet ums Wort. Er sagt: „Elf Fuhren seit Mai. Ich habe Sturm gemeldet, wo keiner war.“', { tu: 'sitzreden' }],
+    ['pit', 'Das war ich. Ich habe Hains Gewichtung verstellt. Für die halbe Miete.', { tu: 'sitzreden' }],
+    ['kalle', 'Und ich hab geladen. Elf Nächte, bar auf die Hand. Ich wollte das Sägewerk retten.', { tu: 'sitzreden' }],
+    ['wiebke', 'Ich bin mitgelaufen. Ich hab nicht gefragt, wohin.', { tu: 'sitzreden' }],
+    ['gerold', 'Ich wollte nur, dass Wanda …', { tu: 'sitzreden' }],
+    ['wanda', 'Papa? Papa, du bist ganz grau.', { tu: 'sitzreden', blick: 'gerold' }],
+    ['selma', { ki: 'Anamnese: Puls 132, unregelmäßig.' }],
+    ['selma', 'Gerold, Sie atmen jetzt langsam. Und morgen früh kommen Sie in die Praxis.', { tu: 'sitzreden', blick: 'gerold' }],
+    ['gerold', 'Tilde sagt auch, ich esse zu wenig.', { tu: 'sitzreden' }],
+    ['hanne', 'Wir stimmen trotzdem ab. Wer gibt Hain eine Stimme?', { tu: 'sitzreden' }],
+    ['pause', 2],
+    ['hanne', 'Neun dafür, elf dagegen. Hain bekommt keine Stimme. Noch nicht.', { tu: 'sitzreden' }],
+    ['aurel', { denk: 'Elf zu neun. Hain hatte recht mit der Zahl. Nur nicht mit der Seite.' }],
+  ],
+});
+
+const soTobi = szene(SO, {
+  id: 'so-tobi', titel: 'Ganz viele Fragen',
+  beschreibung: 'Nach dem Dorfrat wartet Tobi unter der Linde auf den Prüfer. Er hat eine Frage. Nur eine.',
+  t: L('18:30'), wer: ['tobi', 'aurel'],
+  zeilen: [
+    ['tobi', 'Herr Marin? Sie haben im Saal gesagt, Sie sind befangen. Wegen Mama, oder?'],
+    ['aurel', 'Auch wegen Mama.'],
+    ['tobi', 'Sind Sie mein Vater?'],
+    ['pause', 1.5],
+    ['aurel', 'Ja. Ich weiß es erst seit gestern.'],
+    ['tobi', 'Okay. Papa ist trotzdem Papa.'],
+    ['aurel', 'Das ist er. Und das bleibt er.'],
+    ['tobi', 'Darf ich Ihnen trotzdem Fragen stellen? Ich hab ganz viele.'],
+    ['aurel', { denk: 'Er hat meine Stirn. Und Rubens Art, die Schultern hochzuziehen.' }],
+  ],
+});
+
 export const FAEDEN = [moBahnsteig, moTuer, moTablett, moSchrank, moStammtisch, diSaal, diMittag, miTobi, miHanne, miStreit,
   doHolzhof, doJorin, doZimmer, doSkat, frPit, frTilde, frSchach, frWaldrand, frFuhre,
-  saBrot, saTeich, saLinde, saPit, saBiergarten, saGeburt];
+  saBrot, saTeich, saLinde, saPit, saBiergarten, saGeburt, soFest, soDorfrat, soTobi];

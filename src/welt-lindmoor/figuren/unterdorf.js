@@ -6,6 +6,7 @@ import { plan, sitz, steh, bett, KLO, g, L, S, woche } from '../plan.js';
 import { MO, DI, MI, DO, FR, SA as SAMSTAG, SO, fuhrnacht, schultag, tobiBeiMira, stammtisch, arbeitstag } from '../woche.js';
 import { im } from '../haeuser.js';
 import { fahrtAn } from '../bahn.js';
+import { RAT, FEST } from '../sonntag.js';
 import altBernd from '../../world/figuren/dorf-bernd.js';
 import altJonte from '../../world/figuren/dorf-jonte.js';
 import { kiepe as altKiepe, kraxe as altKraxe } from '../../world/figuren/karawane.js';
@@ -125,6 +126,16 @@ export const ruben = {
     ]]],
     // Mittwoch: Tobi sitzt beim Prüfer, Hanne kommt herein und muss sich setzen
     [MI]: [['12:45', '14:41', [['12:45', OR.tresen], ['15:25', OR.schneiden, { tu: 'waschen', taetigkeit: 'Spült mit Rudi' }]]]],
+    // Sonntag: Apfelschorle auf dem Lindenfest, nachmittags macht er die Küche zu und geht in den Dorfrat
+    [SO]: [['10:15', '11:05', [
+      ['10:30', FEST.ruben, { traegt: 'korb', taetigkeit: 'Bringt Apfelschorle zum Lindenfest' }],
+      ['10:32', null, { traegt: null }],
+    ]], ['14:00', '18:01', [
+      ['14:00', OR.schneiden, { tu: 'waschen', taetigkeit: 'Spült mit Rudi' }],
+      ['14:50', RAT.ruben, { taetigkeit: 'Macht die Küche zu und geht zum Dorfrat' }],
+      ['17:50', null, { tu: 'sitzen', denk: 'Kalle. Pit. Und ich hab Stimmen für Hain gesammelt. Bei Bernd. Bei Imke.', blase: 4 }],
+      ['18:00', OR.tresen, { los: true, taetigkeit: 'Zurück ins Gasthaus, an den Tresen' }],
+    ]]],
   })),
 };
 
@@ -227,6 +238,21 @@ export const aurel = {
       ['21:40', steh([35, 139], [34, 138], 'stehen', 'Kann nicht schlafen. Steht im Biergarten.'), { taetigkeit: 'Geht hinaus in den Biergarten' }],
       ['0:40', KLO.gasthaus, { los: true, taetigkeit: 'Geht schlafen' }],
       ['1:30', OAu.bett, { welt: { item: 'bett-aurel', zustand: 'belegt' } }],
+    ]]],
+    // Sonntag: Lindenfest, Dorfrat (er sagt, dass er befangen ist), danach fragt Tobi ihn unter der Linde (faeden.js)
+    [SO]: [['10:30', '20:31', [
+      ['10:45', FEST.aurel, { taetigkeit: 'Geht zum Lindenfest', welt: { item: 'pult-aurel', zustand: 'aus' } }],
+      ['11:40', null, { tu: 'stehen', denk: 'Kuchen, Lampions, Kinder. Und um drei entscheiden sie über eine Maschine.', blase: 4 }],
+      ['12:30', OAu.abend, { taetigkeit: 'Mittagessen im Gasthaus' }],
+      ['12:40', null, { tu: 'essen', dauer: 8 }],
+      ['13:35', OAu.pult, { taetigkeit: 'Schreibt den Abschnitt „Befangenheit“', welt: { item: 'pult-aurel', zustand: 'an' } }],
+      ['14:00', null, { tu: 'sitzen', ki: 'Ilse: Abschnitt „Befangenheit“, zwei Sätze. Senden?', blase: 3.5 }],
+      ['14:05', null, { tu: 'lesen', sag: 'Senden.', blase: 2 }],
+      ['14:55', RAT.aurel, { taetigkeit: 'Geht zum Dorfrat', welt: { item: 'pult-aurel', zustand: 'aus' } }],
+      ['17:45', OAu.linde, { los: true, taetigkeit: 'Geht nach dem Dorfrat zur Linde' }],
+      ['19:50', OAu.abend, { los: true, taetigkeit: 'Abendessen in der Gaststube. Diesmal isst er.' }],
+      ['20:02', null, { tu: 'essen', dauer: 8 }],
+      ['20:30', OAu.pult, { taetigkeit: 'Schreibt den Schlussbericht', welt: { item: 'pult-aurel', zustand: 'an' } }],
     ]]],
     // Mittwoch: Tobi setzt sich zu ihm, Hanne sieht die beiden. Danach Zimmer, dann Station.
     [MI]: [['12:30', '15:45', [
@@ -354,6 +380,12 @@ export const bernd = {
     ]]],
     // Freitag: Schach mit Gitte und Yusuf dauert länger (faeden.js)
     [FR]: [['16:20', '16:21', [['16:35', KLO.platz]]]],
+    // Sonntag: in den Dorfrat, mit dem Wetterheft unter dem Arm
+    [SO]: [['13:30', '18:30', [
+      ['14:50', RAT.bernd, { traegt: 'heft', taetigkeit: 'Geht zum Dorfrat, das Wetterheft unter dem Arm' }],
+      ['17:50', OB.gartenbank, { los: true, taetigkeit: 'Geht nach Hause' }],
+      ['17:52', null, { traegt: null }],
+    ]]],
   })),
 };
 
@@ -505,6 +537,19 @@ export const pit = {
   ], {
     // Freitag: Gerold kommt vorbei, „nicht am Telefon“ (faeden.js)
     [FR]: [['11:00', '11:16', [['11:55', KLO.sander], ['12:10', OP.pult]]]],
+    // Sonntag: bei Imke und dem Kind, um drei sagt er es im Dorfrat allen (faeden.js)
+    [SO]: [['6:45', '19:15', [
+      ['7:00', null, { tu: 'liegen', hoehe: 9, taetigkeit: 'Wacht auf. Er ist Vater.' }],
+      ['7:20', KLO.sander, { welt: { item: 'bett-pit', zustand: 'leer' } }],
+      ['7:40', OP.kueche, { tu: 'kochen', dauer: 5, taetigkeit: 'Macht Imke Frühstück' }],
+      ['8:00', steh(SA(3, 5), SA(2, 5), 'stehen', 'Bei Imke und der Kleinen'), { taetigkeit: 'Bringt Imke Frühstück ans Bett' }],
+      ['8:10', null, { tu: 'stehen', denk: 'Heute Nachmittag sag ich es allen. Imke hat gesagt: allen.', blase: 4 }],
+      ['12:30', OP.kueche, { tu: 'kochen', dauer: 6, taetigkeit: 'Kocht Mittagessen' }],
+      ['12:50', steh(SA(3, 5), SA(2, 5), 'stehen', 'Bei Imke und der Kleinen'), {}],
+      ['14:50', RAT.pit, { taetigkeit: 'Geht zum Dorfrat. Er hat etwas zu sagen.' }],
+      ['17:45', steh(SA(3, 5), SA(2, 5), 'stehen', 'Wieder bei Imke und der Kleinen'), { los: true, taetigkeit: 'Geht nach Hause, zu Imke und dem Kind' }],
+      ['18:40', null, { tu: 'stehen', denk: 'Elf zu neun. Und die Miete? Egal. Sie schläft. Ich bin wach.', blase: 4 }],
+    ]]],
     // Samstag: Beim Abendessen sagt er Imke alles. Dann kommen die Wehen, und Selma und Sanne (faeden.js).
     [SAMSTAG]: [['20:15', '5:29', [
       ['21:00', null, { tu: 'sitzen', ki: 'Komma: Notruf an Selma Haddad gesendet. Sie ist unterwegs.', blase: 4 }],
@@ -553,7 +598,9 @@ export const imke = {
   tempo: 1.2,
   schirm: 'gelb',
   start: { pos: OIm.bett.pos, hoehe: 9, blick: 'S', tu: 'bettschlaf', taetigkeit: 'Schläft' },
-  tagesablauf: ({ k }) => plan(imke, woche(k, [
+  // Sonntag: Das Kind ist in der Nacht gekommen, Imke wacht mit ihm im Arm auf
+  startFuer: ({ k }) => k === SO ? { ...imke.start, traegt: 'buendel', taetigkeit: 'Schläft, mit der Kleinen im Arm' } : imke.start,
+  tagesablauf: (ctx) => plan({ ...imke, start: imke.startFuer(ctx) }, woche(ctx.k, [
     ['6:30', null, { tu: 'liegen', hoehe: 9, welt: { item: 'sander', zustand: 'licht' } }],
     ['6:40', KLO.sander, { welt: { item: 'bett-imke', zustand: 'leer' } }],
     ['7:28', OIm.tisch, { dauer: 0 }],
@@ -583,6 +630,15 @@ export const imke = {
       ['22:00', null, { tu: 'liegen', denk: 'Gerold. Die Miete. Hain. Und jetzt das Kind. Alles auf einmal. Atmen.', blase: 4 }],
       ['2:20', null, { tu: 'liegen', traegt: 'buendel', taetigkeit: 'Hält ihre Tochter im Arm' }],
     ]]],
+    // Sonntag: Wochenbett. Sie bleibt liegen, mit der Kleinen im Arm.
+    [SO]: () => [
+      ['6:30', null, { tu: 'liegen', hoehe: 9, traegt: 'buendel', taetigkeit: 'Hält ihre Tochter im Arm', welt: { item: 'sander', zustand: 'licht' } }],
+      ['7:30', null, { tu: 'liegen', ki: 'Keimling: Guten Morgen, ihr zwei. 3100 Gramm, 51 Zentimeter. Ich hab ihr ein Lied gespeichert.', blase: 5 }],
+      ['10:10', null, { tu: 'liegen', denk: 'Ein Mädchen. Und ich hatte nur Jungennamen.', blase: 3.5 }],
+      ['14:30', null, { tu: 'liegen', ki: 'Keimling: Pit ist im Dorfrat. Er hat gesagt, er sagt es allen.', blase: 4 }],
+      ['19:00', null, { tu: 'liegen', denk: 'Er hat es gesagt. Vor allen. Jetzt fangen wir neu an. Zu dritt.', blase: 4 }],
+      ['21:50', null, { tu: 'bettschlaf', taetigkeit: 'Schläft, mit der Kleinen im Arm', welt: { item: 'sander', zustand: 'dunkel', t: L('22:00') } }],
+    ],
   })),
 };
 

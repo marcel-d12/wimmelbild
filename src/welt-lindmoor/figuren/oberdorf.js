@@ -5,6 +5,7 @@ import { vorlage } from '../../catalog/figuren.js';
 import { plan, sitz, steh, bett, da, KLO, g, L, S, woche } from '../plan.js';
 import { MO, DI, MI, DO, FR, SA, SO, schultag, fuhrnacht, tobiBeiMira, geroldAmStammtisch, kalleAmStammtisch } from '../woche.js';
 import { im } from '../haeuser.js';
+import { RAT, FEST } from '../sonntag.js';
 import altMira from '../../world/figuren/mira.js';
 import { wiebke as altWiebke } from '../../world/figuren/karawane.js';
 
@@ -113,6 +114,16 @@ export const gerold = {
       ['14:20', null, { tu: 'sitzen', denk: 'Helene. Seit elf Jahren sagt mir keiner mehr, wenn ich lüge. Außer Tilde.', blase: 4.5 }],
       ['15:00', null, { tu: 'schlafen', dauer: 6 }],
     ]], ...stammtischAbend(FR)[FR]],
+    // Sonntag: Dorfrat. Er liest die Rede, geht mit Wanda in den Saal, und dort hält sein Herz nicht mit (faeden.js)
+    [SO]: [['7:42', '19:21', [
+      ['7:42', OG.sessel, { taetigkeit: 'Sonntag. Liest im Sessel seine Rede für heute Nachmittag' }],
+      ['10:00', null, { tu: 'lesen', denk: 'Elf Stimmen brauchen wir. Pit hält. Pit hält immer.', blase: 3.5 }],
+      ['11:20', null, { tu: 'schlafen', dauer: 6, taetigkeit: 'Nickt im Sessel ein' }],
+      ['12:30', OG.tisch, { tu: 'essen', dauer: 8, taetigkeit: 'Mittagessen mit Wanda' }],
+      ['14:50', RAT.gerold, { taetigkeit: 'Geht mit Wanda zum Dorfrat' }],
+      ['17:45', OG.sessel, { los: true, tempo: 1.1, taetigkeit: 'Wanda bringt ihn nach Hause, langsam' }],
+      ['18:45', null, { tu: 'sitzen', denk: 'Elf zu neun. Helene, ich hab verloren. Und ich bin froh. Ist das komisch?', blase: 4.5 }],
+    ]]],
   })),
 };
 // Stammtischtage: Gerold geht direkt vom Büro ins Gasthaus und isst dort, Wanda isst allein
@@ -209,6 +220,15 @@ export const wanda = {
         ['19:22', null, { tu: 'sitzen', denk: 'Eine Neunjährige hütet unser Geheimnis. Und Papa will, dass eine KI mitstimmt.', blase: 4.5 }],
       ]]],
       ...Object.fromEntries([MO, DI, DO].filter(geroldAmStammtisch).map(t => [t, wandaStammtisch(t)[t]])),
+      // Sonntag: kein Forst. Sie lernt, isst mit Papa, sitzt im Dorfrat neben ihm und bringt ihn nach Hause.
+      [SO]: [['7:48', '19:30', [
+        ['8:30', OW.pult, { taetigkeit: 'Sonntag, kein Forst. Lernt für die Prüfung', welt: { item: 'pult-wanda', zustand: 'an' } }],
+        ['12:20', OW.tisch, { tu: 'essen', dauer: 8, taetigkeit: 'Mittagessen mit Papa', welt: { item: 'pult-wanda', zustand: 'aus' } }],
+        ['14:50', RAT.wanda, { taetigkeit: 'Geht mit Papa zum Dorfrat. Ganz vorn.' }],
+        ['17:45', OW.kueche, { los: true, tempo: 1.1, taetigkeit: 'Bringt Papa nach Hause, langsam' }],
+        ['18:20', null, { tu: 'kochen', dauer: 10, denk: 'Grau. Er war ganz grau. Morgen früh zu Selma, und ich komme mit.', blase: 4 }],
+        ['19:00', OW.tisch, { tu: 'essen', taetigkeit: 'Abendessen mit Papa. Er isst alles auf.' }],
+      ]]],
     }));
   },
 };
@@ -369,6 +389,12 @@ export const mira = {
       ['17:30', OM.tisch, { tu: 'handy', taetigkeit: 'Schreibt mit Ines', ki: 'Ines: „Du hast ihn gesehen. Reden wir?“', blase: 3.5 }],
       ['17:40', null, { tu: 'sitzen', denk: 'Nein. Nicht reden. Nicht heute. Nicht diese Woche.', blase: 3.5 }],
     ]]],
+    // Sonntag: vom Forst direkt in den Dorfrat, sie kommt zu spät
+    [SO]: [['14:00', '18:20', [
+      ['13:56', RAT.mira, { los: true, traegt: 'pilzkorb', taetigkeit: 'Geht vom Forst direkt zum Dorfrat', taetigkeitDort: 'Kommt zu spät in den Dorfrat, mit dem Pilzkorb' }],
+      ['17:50', OM.kuehl, { los: true, traegt: 'pilzkorb', taetigkeit: 'Geht nach Hause', welt: { item: 'mira', zustand: 'licht' } }],
+      ['17:52', null, { traegt: null, tu: 'stehen', denk: 'Er hat es vor allen gesagt: befangen. Für mich hat er das nie getan. Doch. Heute.', blase: 4.5 }],
+    ]]],
     // Samstag: Sie wartet unter der Linde auf Aurel und sagt es ihm (faeden.js)
     [SA]: [['14:45', '18:51', [
       ['16:25', steh([31, 111], [30, 112], 'stehen', 'Wartet unter der Linde'), { taetigkeit: 'Geht zur Linde. Heute sagt sie es ihm.' }],
@@ -440,6 +466,27 @@ const tobiFreiVoss = (k) => [
   ['14:35', null, { tu: 'stehen' }],
   ...tobiAbendVoss(k),
 ];
+// Sonntag: Lindenfest, Dorfrat (zum ersten Mal stimmt er mit), danach fragt er Aurel unter der Linde (faeden.js)
+const tobiSonntag = [
+  ['8:00', null, { tu: 'liegen', hoehe: 9, taetigkeit: 'Schläft aus, es ist Sonntag' }],
+  ['8:20', KLO.voss, { welt: { item: 'bett-tobi', zustand: 'leer' } }],
+  ['8:40', OT2.essen, { taetigkeit: 'Frühstück, allein, Papa ist schon im Gasthaus' }],
+  ['9:10', OT2.basteln, { tu: 'pruefen' }],
+  ['10:40', FEST.tobi, { taetigkeit: 'Zum Lindenfest' }],
+  ['12:20', OT2.gasthaus, { los: true, taetigkeit: 'Mittagessen bei Papa im Gasthaus' }],
+  ['12:50', null, { tu: 'essen', dauer: 8 }],
+  ['13:40', OT2.bach, { taetigkeit: 'Zum Lindbach' }],
+  ['14:00', null, { tu: 'stehen', denk: 'Mama, Papa, Oma, alle stimmen heute ab. Und ich. Zum ersten Mal.', blase: 4 }],
+  ['14:55', RAT.tobi, { taetigkeit: 'Geht zum Dorfrat. Zum ersten Mal darf er mitstimmen.' }],
+  ['17:45', steh([31, 111], [30, 112], 'stehen', 'Wartet unter der Linde auf den Prüfer'), { los: true, taetigkeit: 'Geht nach dem Dorfrat zur Linde' }],
+  ['19:50', OT2.gasthaus, { los: true, taetigkeit: 'Abendessen bei Papa im Gasthaus' }],
+  ['20:05', null, { tu: 'essen', dauer: 8 }],
+  ['20:40', OT2.kante, { taetigkeit: 'Schreibt lindmoor_finn', welt: { item: 'pult-tobi', zustand: 'an' } }],
+  ['20:50', null, { tu: 'sitzhandy', denk: 'Zwei Papas. Ich hab ganz viele Fragen. Für beide.', blase: 4 }],
+  ['21:15', KLO.voss, { taetigkeit: 'Zähneputzen', welt: { item: 'pult-tobi', zustand: 'aus' } }],
+  ['21:30', OT2.bett, { tu: 'doomscrollen', welt: { item: 'bett-tobi', zustand: 'belegt' } }],
+  ['22:05', null, { tu: 'bettschlaf', taetigkeit: 'Schläft' }],
+];
 export const tobi = {
   id: 'tobi', name: 'Tobi Voss', art: 'mensch',
   aussehen: vorlage('dorfkind', {
@@ -508,7 +555,7 @@ export const tobi = {
     ]]],
     [FR]: tobiSchultagVoss,
     [SA]: () => tobiFreiVoss(SA),
-    [SO]: () => tobiFreiVoss(SO),
+    [SO]: () => tobiSonntag,
   })),
 };
 
@@ -647,6 +694,17 @@ export const kalle = {
       ['13:30', OK.werkbank, { taetigkeit: 'Samstag: Feierabend am Mittag', welt: { item: 'kalle', zustand: 'licht' } }],
       ['15:00', null, { tu: 'schnitzen', denk: 'Das Sägewerk, Maßstab eins zu fünfzig. Mit Kran. Ohne Roboter.', blase: 4 }],
     ]]],
+    // Sonntag: kein Kran. Lindenfest, Mittag im Gasthaus, dann sagt er es im Dorfrat (faeden.js)
+    [SO]: [['7:30', '18:30', [
+      ['8:30', OK.werkbank, { taetigkeit: 'Sonntag. Baut am Modell des Sägewerks' }],
+      ['10:40', FEST.kalle, { taetigkeit: 'Geht zum Lindenfest', welt: { item: 'kalle', zustand: 'dunkel' } }],
+      ['11:30', null, { tu: 'stehen', denk: 'Heute sag ich es. Vor allen. Dann ist es raus.', blase: 3.5 }],
+      ['12:15', OK.stammtisch, { taetigkeit: 'Mittagessen im Gasthaus' }],
+      ['12:30', null, { tu: 'essen', dauer: 12 }],
+      ['14:50', RAT.kalle, { taetigkeit: 'Geht zum Dorfrat' }],
+      ['17:45', OK.werkbank, { los: true, taetigkeit: 'Geht nach Hause. Allein.', welt: { item: 'kalle', zustand: 'licht' } }],
+      ['18:10', null, { tu: 'schnitzen', denk: 'Raus ist raus. Jetzt bin ich leichter. Und ärmer.', blase: 3.5 }],
+    ]]],
   })),
 };
 
@@ -731,5 +789,16 @@ export const wiebke = {
     ['2:00', KLO.holzhof],
     ['2:20', OWi.hof, { tu: 'trinken', dauer: 3 }],
     ['3:30', null, { tu: 'stehen', denk: 'Die Thermoskanne ist leer. Noch zwei Stunden.', blase: 3 }],
-  ], { [DI]: [['21:35', '3:30', wiebkeFuhre(DI)]], [FR]: [['21:35', '3:30', wiebkeFuhre(FR)]] })),
+  ], {
+    [DI]: [['21:35', '3:30', wiebkeFuhre(DI)]], [FR]: [['21:35', '3:30', wiebkeFuhre(FR)]],
+    // Sonntag: Sie steht früher auf, für den Dorfrat (faeden.js)
+    [SO]: [['12:30', '18:30', [
+      ['12:40', null, { tu: 'liegen', hoehe: 9, taetigkeit: 'Steht früher auf. Heute ist Dorfrat.', welt: { item: 'wiebke', zustand: 'licht' } }],
+      ['12:55', KLO.wiebke, { welt: { item: 'bett-wiebke', zustand: 'leer' } }],
+      ['13:10', OWi.kuehl, { tu: 'kochen', dauer: 5, taetigkeit: 'Kaffee, doppelt' }],
+      ['14:50', RAT.wiebke, { taetigkeit: 'Geht zum Dorfrat', welt: { item: 'wiebke', zustand: 'dunkel' } }],
+      ['17:45', OWi.sofa, { los: true, tu: 'trinken', taetigkeit: 'Geht nach Hause', welt: { item: 'wiebke', zustand: 'licht' } }],
+      ['18:25', OWi.pult, { welt: { item: 'pult-wiebke', zustand: 'an' } }],
+    ]]],
+  })),
 };

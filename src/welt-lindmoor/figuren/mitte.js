@@ -12,6 +12,7 @@ import altHanne from '../../world/figuren/dorf-hanne.js';
 import altInes from '../../world/figuren/dorf-ines.js';
 import altLene from '../../world/figuren/dorf-lene.js';
 import { EINSTIEG, WARTEN, fahrtAn } from '../bahn.js';
+import { RAT, FEST } from '../sonntag.js';
 
 const A = (haus) => (x, y) => im(haus, x, y);
 const BS = A('backstube'), CA = A('cafe'), LH = A('lindenhaus'), OK = A('okafor'), HH = A('hainhaus'), HG = A('hain-glas'),
@@ -76,6 +77,17 @@ export const tilde = {
   ], {
     // Freitag: Gerold kommt in den Laden, und Tilde sagt ihm, was sie gesehen hat (faeden.js)
     [FR]: [['12:30', '12:31', [['13:40', OTi.bett, { tu: 'schlafen', hoehe: 9, taetigkeit: 'Mittagsschlaf in ihrer Kammer', welt: { item: 'bett-tilde', zustand: 'belegt' } }]]]],
+    // Sonntag: Bienenstich auf dem Lindenfest (faeden.js), nach dem Mittagsschlaf in den Dorfrat
+    [SO]: [['9:30', '11:46', [
+      ['10:30', FEST.tilde, { traegt: 'brot', taetigkeit: 'Trägt Bienenstich zum Lindenfest' }],
+      ['10:32', null, { traegt: null }],
+      ['12:20', KLO.backstube, { los: true }],
+      ['12:28', OTi.theke],
+    ]], ['12:30', '18:00', [
+      ['12:30', OTi.bett, { tu: 'schlafen', hoehe: 9, taetigkeit: 'Mittagsschlaf in ihrer Kammer', welt: { item: 'bett-tilde', zustand: 'belegt' } }],
+      ['14:50', RAT.tilde, { taetigkeit: 'Geht zum Dorfrat', welt: { item: 'bett-tilde', zustand: 'leer' } }],
+      ['17:50', KLO.backstube, { los: true, taetigkeit: 'Geht zurück in die Backstube' }],
+    ]]],
   })),
 };
 
@@ -336,6 +348,16 @@ export const selma = {
       ['22:30', null, { tu: 'pruefen', sag: 'Imke, das dauert noch. Ich hol Verstärkung. Im Gasthaus schläft eine Hebamme.', blase: 4.5 }],
       ['4:05', OS.bett, { los: true, taetigkeit: 'Geht nach Hause, schlafen', welt: [{ item: 'bett-selma', zustand: 'belegt' }, { item: 'haug', zustand: 'dunkel' }] }],
     ]]],
+    // Sonntag: keine Sprechstunde. Morgens zu Imke und dem Kind, um drei in den Dorfrat (faeden.js)
+    [SO]: [['8:05', '18:30', [
+      ['9:30', steh(im('sander', 1, 4), im('sander', 1, 5), 'pruefen', 'Schaut nach Imke und der Kleinen'), { taetigkeit: 'Hausbesuch bei Imke und dem Kind' }],
+      ['9:45', null, { tu: 'pruefen', dauer: 6, sag: 'Alles dran, alles gesund. Und die Mutter lacht schon wieder.', blase: 4 }],
+      ['11:30', OS.tisch, { tu: 'essen', dauer: 8, taetigkeit: 'Spätes Frühstück mit Yusuf' }],
+      ['12:30', null, { tu: 'schlafen', taetigkeit: 'Holt den Schlaf von heute Nacht nach' }],
+      ['14:50', RAT.selma, { taetigkeit: 'Geht zum Dorfrat' }],
+      ['17:45', OS.tisch, { los: true, tu: 'sitzen', taetigkeit: 'Geht nach Hause' }],
+      ['18:20', null, { tu: 'sitzen', denk: 'Gerold. Ich hätte es früher sehen müssen. Er hat es gut versteckt.', blase: 4 }],
+    ]]],
   })),
 };
 
@@ -411,6 +433,14 @@ export const hanne = {
       ['14:05', null, { tu: 'sitzen', denk: 'Dieselbe Stirn. Dieselbe Art, den Kopf schief zu halten, wenn er zuhört.', blase: 4.5 }],
       ['15:10', OH.anzeige, { los: true, taetigkeit: 'Geht zur Dorfanzeige, langsam' }],
       ['15:50', null, { tu: 'stehen', ki: 'Noch vier Tage bis zur Abstimmung. Regen bis zum Abend.', blase: 3.5 }],
+    ]]],
+    // Sonntag: Lindenfest am Vormittag, um drei leitet sie den Dorfrat (faeden.js)
+    [SO]: [['10:00', '11:30', [
+      ['10:40', FEST.hanne, { taetigkeit: 'Geht zum Lindenfest' }],
+      ['11:10', null, { tu: 'stehen', denk: 'Heute bin ich neutral. Den ganzen Tag. Auch beim Kuchen.', blase: 3.5 }],
+    ]], ['14:00', '18:00', [
+      ['14:40', RAT.hanne, { taetigkeit: 'Bereitet den Dorfrat vor. Um drei geht es los.' }],
+      ['17:50', null, { tu: 'sitzen', denk: 'Elf zu neun. Mein Satz bleibt stehen. Ich hab „noch nicht“ gesagt. Das war nicht neutral.', blase: 4.5 }],
     ]]],
   })),
 };
