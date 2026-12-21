@@ -1,7 +1,7 @@
-// Prüft das Drehbuch ohne Browser: node tools/pruefen.mjs [--ereignisse] [--jena | --neu] [--gruende]
+// Prüft das Drehbuch ohne Browser: node tools/pruefen.mjs [--ereignisse] [--jena | --neu | --cafe] [--gruende]
 // Zeigt für jeden Durchlauf Warnungen (Zeitkonflikte, fehlende Wege, Loop-Brüche).
 // --jena prüft die Szene Jenaer Markt statt Lindmoor, --neu das neu gebaute Lindmoor (src/welt-lindmoor).
-const WELT = (await import(process.argv.includes('--jena') ? '../src/welt-jena/index.js' : process.argv.includes('--neu') ? '../src/welt-lindmoor/index.js' : '../src/world/index.js')).default;
+const WELT = (await import(process.argv.includes('--jena') ? '../src/welt-jena/index.js' : process.argv.includes('--neu') ? '../src/welt-lindmoor/index.js' : process.argv.includes('--cafe') ? '../src/welt-cafe/index.js' : '../src/world/index.js')).default;
 import { baueGitter, kontext } from '../src/engine/gitter.js';
 import { compile, fmt } from '../src/engine/drehbuch.js';
 
@@ -18,6 +18,11 @@ for (let k = 0; k < (WELT.varianten || 1); k++) {
   // Baukasten-Begegnungen, die an diesem Tag nicht passen, fallen aus (Info, keine Warnung)
   for (const a of c.ausfaelle) console.log(`  (fällt aus) ${fmt(a.t).padStart(5)} ${a.titel}${process.argv.includes('--gruende') ? ': ' + a.gruende.join('; ') : ''}`);
   fehler += c.warnungen.length;
+}
+if (process.argv.includes('--cafe')) {
+  const { VERSPAETET } = await import('../src/welt-cafe/plan.js');
+  if (VERSPAETET.length) console.log(`\nVom Planer verschoben (Weg länger als die Zeit), ${VERSPAETET.length}:`);
+  for (const v of VERSPAETET) console.log(' ', v.wer.padEnd(8), `${fmt(v.soll)} -> ${fmt(v.ist)} (+${(v.ist - v.soll).toFixed(0)} s)`, v.was);
 }
 if (process.argv.includes('--neu')) {
   // Was der Planer (src/welt-lindmoor/plan.js) verschieben musste, weil der Weg länger war als die Zeit

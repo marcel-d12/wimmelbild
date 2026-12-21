@@ -10,12 +10,12 @@ import { sampleHolen, frageBereich, frageGesperrt, setzeOrt } from './frage.js';
 import { anzeigeHTML } from './anzeigen.js';
 
 // Szenen: Lindmoor (Forst, Dorf, Halt Lindmoor Süd), der Jenaer Markt und das neu gebaute Lindmoor (im Aufbau).
-// Gewählt über die Adresse (#jena, #neu).
-const SZENEN = { lindmoor: './world/index.js', jena: './welt-jena/index.js', neu: './welt-lindmoor/index.js' };
+// Gewählt über die Adresse (#jena, #neu, #cafe). Das Café Immergrün ist eine eigene kleine Szene (src/welt-cafe/).
+const SZENEN = { lindmoor: './world/index.js', jena: './welt-jena/index.js', neu: './welt-lindmoor/index.js', cafe: './welt-cafe/index.js' };
 // Eine Vorschau kann ihre Standardszene im HTML festlegen: <meta name="wimmel:szene" content="neu">
 // #alt erzwingt das alte Lindmoor, auch wenn die Seite eine andere Standardszene festlegt.
 const HASH = location.hash.slice(1).split(',');
-const SZENE = HASH.includes('alt') ? 'lindmoor' : ['jena', 'neu'].find(s => HASH.includes(s)) || document.querySelector('meta[name="wimmel:szene"]')?.content || 'lindmoor';
+const SZENE = HASH.includes('alt') ? 'lindmoor' : ['jena', 'neu', 'cafe'].find(s => HASH.includes(s)) || document.querySelector('meta[name="wimmel:szene"]')?.content || 'lindmoor';
 const WELT = (await import(SZENEN[SZENE])).default;
 // Suchaufträge und Ortswissen bringt jede Szene selbst mit (ids sind über die Szenen eindeutig)
 const SUCHAUFTRAEGE = WELT.suchauftraege || SUCH_LINDMOOR;
@@ -38,6 +38,8 @@ if (WELT.kopf) {
 {
   const b = $('btn-szene');
   if (b) {
+    // Das Café ist eine eigene Vorschau ohne Szenenwechsel
+    if (SZENE === 'cafe') { b.hidden = true; const d = $('btn-dach'); if (d) d.hidden = true; }
     b.textContent = SZENE === 'jena' ? 'Nach Lindmoor' : SZENE === 'neu' ? 'Altes Lindmoor' : 'Nach Jena';
     b.title = SZENE === 'jena' ? 'Zurück in den Lindmoorer Forst und ins Dorf' : SZENE === 'neu' ? 'Zurück zum fertigen Lindmoor mit allen Figuren' : 'Mit der Bahn zum Jenaer Markt';
     b.onclick = () => {

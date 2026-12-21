@@ -323,6 +323,8 @@ export class Renderer {
     }
 
     this.effekte(t, licht, figs);
+    // Eigene Effekte einer Szene (das Café: Sonnenstrahlen durch die Fenster, Dampf über den Tassen)
+    if (welt.def.zeichneEffekte) { welt.def.zeichneEffekte(g, t, { licht, sicht: this.sicht, welt }); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; }
     if (Wt) {
       const offenBei = (gx, gy) => { const h = welt.inHaus(gx, gy); return !!h && offen.has(h); };
       WR.wolkenschatten(g, t, Wt, v);

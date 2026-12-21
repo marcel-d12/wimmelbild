@@ -6,9 +6,9 @@
 
 > **In English:** An animated, isometric pixel-art "hidden picture" world in the browser. Everything is code: every
 > character, item and moment. Characters follow daily schedules, meet each other, react to the weather (four days
-> with sun, rain, fog and wind) and make sounds generated with WebAudio. Three scenes: a forest with a woodcutter's
-> cabin and the village of Lindmoor, the market square of Jena in 2042 (`#jena`), and a new, larger Lindmoor (`#neu`,
-> work in progress). Click anything for its story, follow a character with the camera, or play "Where is …?". Opened
+> with sun, rain, fog and wind) and make sounds generated with WebAudio. Four scenes: a forest with a woodcutter's
+> cabin and the village of Lindmoor, the market square of Jena in 2042 (`#jena`), a new, larger Lindmoor (`#neu`,
+> work in progress), and a cozy two-storey café open around the clock (`#cafe`). Click anything for its story, follow a character with the camera, or play "Where is …?". Opened
 > as a Claude artifact, visitors can also ask a character a question and Claude answers in character. Plain
 > JavaScript and Canvas, no build step, no dependencies. Built with Claude Code, so the commits are authored by
 > Claude; idea and direction by Marcel Horstmann.

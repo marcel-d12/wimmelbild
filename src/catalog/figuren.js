@@ -49,6 +49,28 @@ export function zeichneTraglast(g, was, x, y) {
     case 'setzling':
       rect(g, x - 3, y - 3, 6, 4, F.erde[2]); rect(g, x, y - 10, 1, 7, F.rinde[2]); ellipse(g, x, y - 9, 3, 3, F.nadel[3]);
       break;
+    case 'tablett': // Tablett mit zwei Tassen und einem Stück Kuchen (Café)
+      rect(g, x - 7, y - 2, 14, 2, '#3a2418'); rect(g, x - 7, y - 3, 14, 1, '#6b4426');
+      rect(g, x - 5, y - 6, 3, 3, '#f2ece0'); px(g, x - 2, y - 5, '#f2ece0'); rect(g, x - 5, y - 6, 3, 1, '#5a3420');
+      rect(g, x + 1, y - 6, 3, 3, '#f2ece0'); rect(g, x + 1, y - 6, 3, 1, '#c89a6a');
+      rect(g, x + 5, y - 5, 2, 2, '#e8c890'); px(g, x + 5, y - 6, '#c8383c');
+      break;
+    case 'tasse':
+      rect(g, x - 2, y - 4, 4, 4, '#f2ece0'); px(g, x + 2, y - 3, '#f2ece0'); rect(g, x - 2, y - 4, 4, 1, '#5a3420'); rect(g, x - 3, y, 6, 1, '#e0d8c8');
+      break;
+    case 'kuchen':
+      rect(g, x - 5, y, 10, 1, '#e8e4dc'); rect(g, x - 4, y - 4, 8, 4, '#e8c890'); rect(g, x - 4, y - 5, 8, 1, '#f6ecd8'); rect(g, x - 4, y - 2, 8, 1, '#a0522d');
+      px(g, x - 2, y - 6, '#c8383c'); px(g, x + 1, y - 6, '#c8383c');
+      break;
+    case 'buch':
+      rect(g, x - 3, y - 5, 6, 6, '#2f5a3a'); rect(g, x - 3, y - 5, 1, 6, '#1f3a26'); rect(g, x + 2, y - 4, 1, 4, '#f2ecd8');
+      break;
+    case 'laptop':
+      rect(g, x - 5, y - 2, 10, 2, '#9da3b0'); rect(g, x - 4, y - 7, 8, 5, '#3a3e4a'); rect(g, x - 3, y - 6, 6, 3, '#8fd4ff');
+      break;
+    case 'mehlsack':
+      rect(g, x - 5, y - 7, 10, 8, '#e8dcc0'); rect(g, x - 5, y - 7, 10, 1, '#c8b890'); rect(g, x - 2, y - 4, 4, 2, '#a0522d');
+      break;
     case 'kanne':
       rect(g, x - 3, y - 5, 6, 6, F.tuerkis[2]); line(g, x + 3, y - 4, x + 6, y - 7, F.tuerkis[1]);
       break;

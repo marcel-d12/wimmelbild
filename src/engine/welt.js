@@ -39,7 +39,7 @@ export function baueWelt(def) {
   welt.figurZeit = (c, t, T) => c.loop !== welt.loop ? T : t;
   // Bodenart je Kachel (für Regentropfen: Spritzer, Ringe auf Wasser)
   welt.bodenArt = new Uint8Array(W * H);
-  const ARTCODE = { wasser: 1, weg: 2, pflaster: 3, acker: 4, dielen: 5, wald: 6, lichtung: 7, gras: 8, gleis: 2, bahnsteig: 3, fahrbahn: 3, zebra: 3, gehweg: 3, beton: 3, fliesen: 5 };
+  const ARTCODE = { wasser: 1, weg: 2, pflaster: 3, acker: 4, dielen: 5, wald: 6, lichtung: 7, gras: 8, gleis: 2, bahnsteig: 3, fahrbahn: 3, zebra: 3, gehweg: 3, beton: 3, fliesen: 5, parkett: 5, kacheln: 5 };
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) welt.bodenArt[y * W + x] = ARTCODE[def.boden(x, y)] || 8;
   welt.artBei = (gx, gy) => (gx < 0 || gy < 0 || gx >= W || gy >= H) ? 0 : welt.bodenArt[Math.floor(gy) * W + Math.floor(gx)];
   const inHausSuche = (gx, gy) => welt.haeuser.find(h => gx >= h.pos[0] && gy >= h.pos[1] && gx < h.pos[0] + h.groesse[0] && gy < h.pos[1] + h.groesse[1]) || null;
@@ -157,6 +157,7 @@ function baueBoden(def, items) {
   const G = F.gras.map(rgb), E = F.erde.map(rgb), Wa = F.wasser.map(rgb);
   const Wb = ['#1c2a20', '#24362a', '#2e4430', '#3a5236', '#4a5a34'].map(rgb), Li = ['#3f7a3a', '#56963f', '#74b548', '#93cc58', '#b4de72'].map(rgb), Di = F.holzHell.map(rgb);
   const sand = rgb('#d8c48a'), sandD = rgb('#a89060');
+  const Pa = ['#2a160e', '#4a2817', '#5a321c', '#6a3c22', '#7a4828'].map(rgb), Ka = ['#3a302c', '#2c2a2e', '#e6dcc4', '#f0e8d4'].map(rgb);
   const Pf = ['#5a5448', '#8a8274', '#a49c8a', '#bcb39e', '#d4cbb4'].map(rgb);
   const wasserPixel = [];
   // Straßen: Asphalt, Gehwegplatten mit Bordstein, Zebrastreifen, Betonplatten (Hof, Tankstelle)
@@ -273,6 +274,16 @@ function baueBoden(def, items) {
       const v = (fu < .45 ? 1 : 3) + (nb - .5) * 1.2 + (bayer(pxl, py) - .5) * .8;
       c = E[Math.max(0, Math.min(4, Math.round(v)))];
       if (fu > .55 && fu < .8 && fine > .45) c = Li[fine > .8 ? 3 : 2];
+    } else if (t0 === 'parkett') {
+      // Dunkles Eichenparkett (das Café): lange Dielen entlang x, versetzte Stöße, warme Maserung
+      const plank = Math.floor(gy * 4), fx = gx + ((plank * 37) % 7) / 7 * 1.7, stoss = (fx * .55) % 1;
+      const v = 2 + ((plank * 5) % 3) * .35 + (fine - .5) * .9 + (n2(gx * 9, plank * 3.1) - .5) * .7;
+      c = Pa[Math.max(1, Math.min(4, Math.round(v)))];
+      if ((gy * 4) % 1 < .14 || stoss < .025) c = Pa[0];
+    } else if (t0 === 'kacheln') {
+      // Küchenboden: kleine Kacheln, schwarz und creme im Schachbrett
+      const kx = Math.floor(gx * 3), ky = Math.floor(gy * 3), fx = (gx * 3) % 1, fy = (gy * 3) % 1;
+      c = (fx < .08 || fy < .08) ? Ka[0] : Ka[(kx + ky) % 2 ? 1 : 2 + (fine > .7 ? 1 : 0)];
     } else if (t0 === 'dielen') {
       const fx = gx - Math.floor(gx), plank = Math.floor(gy * 3);
       const v = 2 + ((plank * 7) % 3) * .4 + (fine - .5) * .8;
@@ -293,7 +304,7 @@ function baueBoden(def, items) {
     }
     const i = (py * cv.w + pxl) * 4;
     d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2]; d[i + 3] = 255;
-    art[py * cv.w + pxl] = t0 === 'wasser' || (tj === 'wasser' && !hart) ? 1 : (t0 === 'fahrbahn' || t0 === 'zebra' || t0 === 'gehweg' || t0 === 'beton') ? 3 : t0 === 'fliesen' ? 5 : tj === 'weg' || t0 === 'gleis' ? 2 : t0 === 'bahnsteig' ? 3 : (tj === 'pflaster' || (t0 === 'pflaster' && tj !== 'weg')) ? 3 : tj === 'acker' ? 4 : t0 === 'dielen' ? 5 : tj === 'wald' ? 6 : 8;
+    art[py * cv.w + pxl] = t0 === 'wasser' || (tj === 'wasser' && !hart) ? 1 : (t0 === 'fahrbahn' || t0 === 'zebra' || t0 === 'gehweg' || t0 === 'beton') ? 3 : t0 === 'fliesen' ? 5 : tj === 'weg' || t0 === 'gleis' ? 2 : t0 === 'bahnsteig' ? 3 : (tj === 'pflaster' || (t0 === 'pflaster' && tj !== 'weg')) ? 3 : tj === 'acker' ? 4 : t0 === 'dielen' || t0 === 'parkett' || t0 === 'kacheln' ? 5 : tj === 'wald' ? 6 : 8;
   }
   g.putImageData(img, 0, 0);
   // Schlagschatten aller festen Items: Licht kommt von links oben. Überlappende

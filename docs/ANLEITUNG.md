@@ -338,6 +338,10 @@ Es gibt zwei Szenen mit derselben Uhr und demselben Wetter: Lindmoor (`src/world
 Suchaufträge (`suchauftraege`) und Ortswissen für „Frag die Figur“ (`ortswissen`) selbst mit.
 Prüfen: `node tools/pruefen.mjs --jena`, Fotos mit `#jena,...` in der Adresse.
 
+Dazu kommt das **Café Immergrün** (`src/welt-cafe/`, Adresse `#cafe`): eine kleine Innenraum-Szene mit Galerie
+auf zwei Ebenen, eigener Tageszeit-Beleuchtung und Effekten über `zeichneEffekte`. Details in [CAFE.md](CAFE.md),
+prüfen mit `node tools/pruefen.mjs --cafe`.
+
 ### Tafeln (Geräte zum Anklicken)
 
 Ein Item mit `anzeige(W, wetter, t, uhr)` bekommt im Info-Fenster eine Tafel, die aussieht wie das echte Gerät
