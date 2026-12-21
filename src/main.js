@@ -105,9 +105,35 @@ function tagAnzeige() {
 tagAnzeige();
 
 // ---------------- Hauptschleife ----------------
+// Bildrate: höchstens etwa 60 Bilder/s, auch auf Bildschirmen mit 120 oder 144 Hz (dort wird nur jedes zweite
+// Mal gemalt, das halbiert die Arbeit). Kommt der Rechner mit 60 nicht hinterher (in 2 s ist mehr als ein Viertel
+// der Bilder verspätet), malt er gleichmäßig 30 Bilder/s statt unruhig dazwischen zu springen; später (nach 30 s,
+// dann 60 s, …) probiert er 60 noch einmal. Die ersten 3 s (Bilder werden noch gebaut) zählen nicht.
+// Fest einstellen über die Adresse: #fps30, #fps60, #fpsfrei (ohne Grenze, zum Messen).
+const takt = {
+  fest: HASH.includes('fps30') ? 30 : HASH.includes('fps60') ? 60 : HASH.includes('fpsfrei') ? 1000 : 0,
+  ziel: 60, zuletzt: 0, start: performance.now() + 3000, n: 0, spaet: 0, probe: 0, warte: 30000,
+};
+if (takt.fest) takt.ziel = takt.fest;
+function taktMessen(now, abstand) {
+  if (takt.fest || now < takt.start) return;
+  if (abstand < 250) { takt.n++; if (abstand > 1.5 * 1000 / takt.ziel) takt.spaet++; }   // Pausen (Tab im Hintergrund) nicht mitzählen
+  if (now - takt.start < 2000) return;
+  if (takt.ziel === 60 && takt.n > 20 && takt.spaet > takt.n / 4) {
+    takt.ziel = 30; takt.probe = now + takt.warte; takt.warte = Math.min(240000, takt.warte * 2);
+  } else if (takt.ziel === 30 && now >= takt.probe) takt.ziel = 60;
+  takt.start = now; takt.n = 0; takt.spaet = 0;
+}
+window.WIMMEL.takt = takt;
 let last = performance.now();
 let infoTimer = 0;
 function tick(now) {
+  requestAnimationFrame(tick);
+  // zu früh für das nächste Bild: diesen Bildschirm-Takt auslassen (Schwelle 6,5 ms unter dem Ziel-Abstand,
+  // damit kleine Schwankungen kein Bild kosten)
+  if (now - takt.zuletzt < 1000 / takt.ziel - 6.5) return;
+  taktMessen(now, now - takt.zuletzt);
+  takt.zuletzt = now;
   const dt = Math.min(0.1, (now - last) / 1000);
   last = now;
   if (S.play) setzeZeit(S.T + dt * S.tempo);
@@ -125,7 +151,6 @@ function tick(now) {
   hud(now);
   infoTimer += dt;
   if (infoTimer > 0.25) { infoTimer = 0; if (!$('info').hidden) aktualisiereInfo(); }
-  requestAnimationFrame(tick);
 }
 
 // Texte und Regler nur anfassen, wenn sich etwas ändert: jedes Setzen zwingt den Browser sonst

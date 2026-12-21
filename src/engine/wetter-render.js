@@ -275,9 +275,10 @@ function laubBaeume(items) {
   laubIndex.set(items, ix);
   return ix;
 }
-export function laubFall(g, t, W, items, v) {
+// zPx: Gerätepixel je Weltpixel (das Weltbild selbst wird in Weltpixeln gemalt, siehe render.js)
+export function laubFall(g, t, W, items, v, zPx) {
   if (!W || !items) return;
-  const z = g.getTransform().a;
+  const z = zPx ?? g.getTransform().a;
   if (z < .45) return;                                  // weit weg: Blätter wären kleiner als ein Bildpunkt
   const { zellen } = laubBaeume(items);
   const boe = W.boe || 0;

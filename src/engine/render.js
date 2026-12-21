@@ -54,10 +54,17 @@ const LIEGT = new Set(['liegen', 'doomscrollen', 'bettschlaf', 'haengen']);
 const SCHATTEN = { lastrobo: 13, reh: 7, fuchs: 6, hase: 3, hoernchen: 3, wildschwein: 8, roboter: 10, biber: 5, reiher: 4, eule: 4, drohne: 5, mensch: 7, krume: 9, huhn: 3, katze: 4, storch: 5 };
 
 const FPS_ITEM = 6;
-// Licht-Ebene in halber Auflösung: Die Lichtkegel sind weiche Verläufe, das fällt nicht auf,
-// spart aber drei Viertel der Pixel (nachts der teuerste Teil eines Bilds)
-const LICHT_SKALA = 0.5;
+// Licht-Ebene: so groß wie das Weltbild (ein Pixel je Weltpixel). Seit das Bild in Weltpixeln gemalt wird,
+// ist sie ohnehin klein; die Lichtkegel bekommen so die Pixelstufen der Welt.
+const LICHT_SKALA = 1;
 
+// Wie gemalt wird: Die Welt ist Pixelkunst in ganzen Weltpixeln. Das Bild (canvas#welt) hat deshalb genau
+// einen Pixel je Weltpixel (bei 1600×900 und Zoom 3 etwa 534×301 statt 1600×900 Pixel), der Browser vergrößert
+// es per CSS (image-rendering: pixelated) um ganze Gerätepixel je Weltpixel. Das spart beim Malen den Faktor
+// z² (9 bis 20 und mehr) an Pixeln. Damit die Kamera trotzdem fein (in Gerätepixeln) gleitet, liegt der Ursprung
+// des Weltbilds auf ganzen Weltpixeln und das Canvas-Element wird um den Rest (0 bis z−1 Gerätepixel) per CSS
+// verschoben. Schrift und dünne Linien (Sprechblasen, Namen, Wege, Kachel unter der Maus) kommen auf eine
+// durchsichtige zweite Ebene (canvas#welt-text) in Geräteauflösung, damit sie scharf bleiben.
 export class Renderer {
   constructor(cv, welt) {
     this.cv = cv;
@@ -67,21 +74,45 @@ export class Renderer {
     this.cam = { x: 0, y: 200, zoom: 3 };
     this.pickList = [];
     this.light = document.createElement('canvas');
+    // Ebene für Schrift und Linien (Gerätepixel), über dem Weltbild, lässt Klicks durch
+    this.ov = document.createElement('canvas');
+    this.ov.id = 'welt-text';
+    this.ov.setAttribute('aria-hidden', 'true');
+    cv.after(this.ov);
+    this.og = this.ov.getContext('2d');
+    this.ovAlt = null;      // Bereich, der im letzten Bild auf der Text-Ebene bemalt wurde
     this.resize();
   }
   resize() {
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
-    const r = this.cv.getBoundingClientRect();
+    // Ganze Gerätepixel-Auflösung (früher höchstens 2): Das Weltbild bleibt trotzdem klein, und die
+    // Schrift auf der Text-Ebene ist auch bei 250 % oder 300 % scharf
+    const dpr = window.devicePixelRatio || 1;
     this.dpr = dpr;
-    this.cv.width = Math.round(r.width * dpr); this.cv.height = Math.round(r.height * dpr);
-    this.light.width = Math.ceil(this.cv.width * LICHT_SKALA); this.light.height = Math.ceil(this.cv.height * LICHT_SKALA);
-    this.cssW = r.width; this.cssH = r.height;
+    this.cssW = window.innerWidth; this.cssH = window.innerHeight;
+    // Bildschirm in Gerätepixeln (die Text-Ebene hat genau diese Größe)
+    this.devW = Math.round(this.cssW * dpr); this.devH = Math.round(this.cssH * dpr);
+    this.ov.width = this.devW; this.ov.height = this.devH;
+    this.ovAlt = null;
+    this.groesse = '';     // das Weltbild wird beim nächsten Bild passend angelegt (passeAn)
+  }
+  // Weltbild so groß wie der Bildschirm in Weltpixeln (plus ein Pixel Rand für die Verschiebung); die CSS-Größe
+  // ist ein ganzes Vielfaches davon in Gerätepixeln, so sind alle Pixel gleich breit (auch bei 125 % oder 150 %)
+  passeAn() {
+    const z = this.z, k = this.devW + 'x' + this.devH + '@' + z;
+    if (this.groesse === k) return;
+    this.groesse = k;
+    const w = Math.ceil(this.devW / z) + 1, h = Math.ceil(this.devH / z) + 1;
+    this.cv.width = w; this.cv.height = h;
+    this.cv.style.width = (w * z / this.dpr) + 'px'; this.cv.style.height = (h * z / this.dpr) + 'px';
+    this.light.width = Math.ceil(w * LICHT_SKALA); this.light.height = Math.ceil(h * LICHT_SKALA);
+    this.verschub = '';
   }
   // effektiver Pixel-Zoom (Gerätepixel pro Weltpixel), immer ganzzahlig
   get z() { return Math.max(1, Math.round(this.cam.zoom * this.dpr)); }
+  // Ursprung der Welt in Gerätepixeln des Bildschirms
   origin() {
     const z = this.z;
-    return [Math.round(this.cv.width / 2 - this.cam.x * z), Math.round(this.cv.height / 2 - this.cam.y * z)];
+    return [Math.round(this.devW / 2 - this.cam.x * z), Math.round(this.devH / 2 - this.cam.y * z)];
   }
   screenToWorld(cssX, cssY) {
     const [ox, oy] = this.origin();
@@ -103,9 +134,17 @@ export class Renderer {
   }
 
   frame(t, o) {
+    this.passeAn();
     const { g, welt } = this;
-    const z = this.z;
-    const [ox, oy] = this.origin();
+    // zd: Gerätepixel je Weltpixel, (dox, doy): Ursprung in Gerätepixeln (für Text-Ebene und Klicks)
+    const zd = this.z;
+    const [dox, doy] = this.origin();
+    // Im Weltbild ist ein Pixel ein Weltpixel (z = 1); der Ursprung liegt auf ganzen Pixeln, den Rest
+    // (0 bis zd−1 Gerätepixel) übernimmt die CSS-Verschiebung des Canvas-Elements
+    const z = 1;
+    const ox = Math.ceil(dox / zd), oy = Math.ceil(doy / zd);
+    const vs = `translate(${(dox - ox * zd) / this.dpr}px,${(doy - oy * zd) / this.dpr}px)`;
+    if (vs !== this.verschub) { this.verschub = vs; this.cv.style.transform = vs; }
     const W = this.cv.width, H = this.cv.height;
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.imageSmoothingEnabled = false;
@@ -249,6 +288,7 @@ export class Renderer {
     this.pickList = list;
     // Sichtbarer Bereich in Welt-Pixeln: Bilder ganz außerhalb werden gar nicht erst gezeichnet
     const bx0 = -ox / z - 2, by0 = -oy / z - 2, bx1 = (W - ox) / z + 2, by1 = (H - oy) / z + 2;
+    this.sicht = { x0: bx0, y0: by0, x1: bx1, y1: by1 };
     for (const e of list) {
       const s = e.s;
       const imBild = !(e.x > bx1 || e.y > by1 || e.y + s.h < by0 || e.x + s.w + (e.neig ? s.ay + (s.cy || 0) : 0) < bx0);
@@ -289,9 +329,8 @@ export class Renderer {
       WR.nebelSchwaden(g, t, Wt, welt.def.effekte || {}, v);
       WR.regen(g, t, Wt, v, welt, offenBei, licht.dunkel);
       WR.blaetter(g, t, Wt, v);
-      WR.laubFall(g, t, Wt, welt.items, v);   // einzelne Blätter fallen aus den Laubbäumen (wetter-render.js)
+      WR.laubFall(g, t, Wt, welt.items, v, zd);   // einzelne Blätter fallen aus den Laubbäumen (wetter-render.js)
     }
-    if (o.wege && o.wegeVon) this.wege(o.wegeVon, t);
 
     // Licht
     g.setTransform(1, 0, 0, 1, 0, 0);
@@ -300,13 +339,34 @@ export class Renderer {
     g.setTransform(z, 0, 0, z, ox, oy);
     this.gluehwuermchen(t, licht.dunkel);
 
-    // Sprechblasen und Namen (Bildschirm-Koordinaten)
     g.setTransform(1, 0, 0, 1, 0, 0);
-    if (o.blasen !== false) this.blasen(figs, ox, oy, z, o);
-    if (o.namen) this.namen(figs, ox, oy, z);
-    if (o.koordinaten && o.maus) this.kachelMarker(o.maus, ox, oy, z);
+
+    // Text-Ebene (Gerätepixel): Wege der Auswahl, Sprechblasen, Namen, Kachel unter der Maus.
+    // Gelöscht wird nur, was im letzten Bild bemalt war; ist nichts zu zeigen, bleibt die Ebene unsichtbar.
+    const og = this.og;
+    og.setTransform(1, 0, 0, 1, 0, 0);
+    if (this.ovAlt) { const a = this.ovAlt; og.clearRect(a[0], a[1], a[2] - a[0], a[3] - a[1]); }
+    this.ovNeu = null;
+    if (o.wege && o.wegeVon) this.wege(o.wegeVon, t, dox, doy, zd);
+    og.setTransform(1, 0, 0, 1, 0, 0);
+    if (o.blasen !== false) this.blasen(figs, dox, doy, zd, o);
+    if (o.namen) this.namen(figs, dox, doy, zd);
+    if (o.koordinaten && o.maus) this.kachelMarker(o.maus, dox, doy, zd);
+    const sichtbar = !!this.ovNeu;
+    if (sichtbar !== this.ovSichtbar) { this.ovSichtbar = sichtbar; this.ov.style.visibility = sichtbar ? '' : 'hidden'; }
+    this.ovAlt = this.ovNeu;
     this.figs = figs;
     return { licht };
+  }
+
+  // Bereich (Gerätepixel) auf der Text-Ebene als bemalt merken, damit er im nächsten Bild gelöscht wird
+  ovBereich(x0, y0, x1, y1) {
+    // 6 Pixel Rand: Kantenglättung und spitze Ecken (Gehrung der Kachel-Raute) ragen etwas hinaus
+    x0 = Math.max(0, Math.floor(x0) - 6); y0 = Math.max(0, Math.floor(y0) - 6);
+    x1 = Math.min(this.devW, Math.ceil(x1) + 6); y1 = Math.min(this.devH, Math.ceil(y1) + 6);
+    if (x1 <= x0 || y1 <= y0) return;
+    const a = this.ovNeu;
+    this.ovNeu = a ? [Math.min(a[0], x0), Math.min(a[1], y0), Math.max(a[2], x1), Math.max(a[3], y1)] : [x0, y0, x1, y1];
   }
 
   // Feste Daten je Item (Bildschirm-Lage, Haus), einmal gerechnet statt in jedem Bild
@@ -474,8 +534,17 @@ export class Renderer {
     }
   }
 
-  wege(c, t) {
-    const g = this.g;
+  // Wege der gewählten Figur, auf der Text-Ebene (in Weltkoordinaten mal zd, wie früher im großen Bild)
+  wege(c, t, dox, doy, zd) {
+    const g = this.og;
+    g.setTransform(zd, 0, 0, zd, dox, doy);
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const s of c.segs) {
+      if (s.typ !== 'geh') continue;
+      for (const p of s.pts) { const [x, y] = toScreen(p[0], p[1]); if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    }
+    if (x0 === Infinity) return;
+    this.ovBereich(dox + (x0 - 3) * zd, doy + (y0 - 3) * zd, dox + (x1 + 3) * zd, doy + (y1 + 3) * zd);
     for (const s of c.segs) {
       if (s.typ !== 'geh') continue;
       const aktiv = t >= s.t0 && t < s.t1;
@@ -522,9 +591,11 @@ export class Renderer {
     // Schmetterlinge am Tag (nicht bei Regen, Nebel oder starkem Wind)
     const Wx = this.W || { regen: 0, nebel: 0, boe: 0 };
     if (licht.dunkel < .2 && Wx.regen < .08 && Wx.nebel < .4 && Wx.boe < .6) {
+      const v = this.sicht;
       (fx.schmetterlinge || []).forEach(([gx, gy], i) => {
         const a = t * (.6 + (i % 7) * .07) + i * 2;
         const [x, y] = toScreen(gx + .5 + Math.cos(a) * 1.2, gy + .5 + Math.sin(a * 1.3) * 1.2, 10 + Math.sin(a * 3) * 4);
+        if (v && (x < v.x0 - 2 || x > v.x1 + 2 || y < v.y0 - 2 || y > v.y1 + 2)) return;
         const flap = Math.floor(t * 10 + i) % 2;
         const c = ['#ff7ab0', '#ffd23f', '#8ad8ff', '#ffffff', '#c38aff', '#ff9a45'][i % 6];
         px(g, x, y, '#2a1a30');
@@ -564,8 +635,11 @@ export class Renderer {
 
   gluehwuermchen(t, dunkel) {
     if (dunkel < .3 || (this.W && this.W.regen > .1)) return;
-    const g = this.g, zentren = this.welt.def.effekte?.gluehwuermchen || [];
+    const g = this.g, zentren = this.welt.def.effekte?.gluehwuermchen || [], v = this.sicht;
     zentren.forEach(([zx, zy, rad0], zi) => {
+      // Schwärme ganz außerhalb des Bilds überspringen (Radius in Kacheln, eine Kachel ist 32 × 16 Pixel)
+      const [cx, cy] = toScreen(zx, zy, 6), rx = (rad0 + 2) * 32, ry = (rad0 + 2) * 16 + 12;
+      if (v && (cx + rx < v.x0 || cx - rx > v.x1 || cy + ry < v.y0 || cy - ry > v.y1)) return;
       for (let i = 0; i < 26; i++) {
         const a = i * 2.39996 + zi, rad = (2 + (i % 7)) / 8 * rad0;
         const gx = zx + Math.cos(a) * rad + Math.sin(t * .3 + i) * .8;
@@ -692,14 +766,15 @@ export class Renderer {
     g.globalCompositeOperation = 'source-over';
   }
 
+  // Sprechblasen auf der Text-Ebene; (ox, oy) Ursprung in Gerätepixeln, z Gerätepixel je Weltpixel
   blasen(figs, ox, oy, z, o) {
-    const g = this.g, d = this.dpr;
+    const g = this.og, d = this.dpr;
     const fs = Math.round(14 * d);
     g.font = `600 ${fs}px ${SCHRIFT}`;
     g.textBaseline = 'top';
     const placed = [];
     // nur Figuren, die im Bild sind (sonst kleben fremde Blasen am Bildrand)
-    const imBild = (e) => { const x = ox + e.sx * z, y = oy + e.sy * z; return x > -20 * d && x < this.cv.width + 20 * d && y > 0 && y < this.cv.height + 60 * d; };
+    const imBild = (e) => { const x = ox + e.sx * z, y = oy + e.sy * z; return x > -20 * d && x < this.devW + 20 * d && y > 0 && y < this.devH + 60 * d; };
     const items = figs.filter(e => e.st.blase && imBild(e)).sort((a, b) => b.sy - a.sy);
     for (const e of items) {
       const b = e.st.blase;
@@ -717,9 +792,10 @@ export class Renderer {
       const h = lh * (lines.length + 1) + 10 * d;
       let x = ox + e.sx * z - w / 2;
       let y = oy + (e.sy - (e.art.kopf ? (e.s.ay - e.art.kopf[1]) : 34)) * z - h - 14 * d;
-      x = Math.max(4 * d, Math.min(this.cv.width - w - 4 * d, x));
+      x = Math.max(4 * d, Math.min(this.devW - w - 4 * d, x));
       for (let i = 0; i < 6; i++) { const hitB = placed.find(p => x < p.x + p.w && x + w > p.x && y < p.y + p.h && y + h > p.y); if (!hitB) break; y = hitB.y - h - 4 * d; }
       placed.push({ x, y, w, h });
+      this.ovBereich(x - 2 * d, y - 2 * d, x + w + 2 * d, y + h + 18 * d);
       const denk = b.art === 'denk';
       const alpha = Math.min(1, (o.t - b.t0) * 6, (b.t1 - o.t) * 3);
       g.globalAlpha = Math.max(0, alpha);
@@ -743,12 +819,14 @@ export class Renderer {
   }
 
   namen(figs, ox, oy, z) {
-    const g = this.g, d = this.dpr;
+    const g = this.og, d = this.dpr;
     g.font = `600 ${Math.round(12 * d)}px ${SCHRIFT}`;
     g.textBaseline = 'top'; g.textAlign = 'center';
     for (const e of figs) {
       const x = ox + e.sx * z, y = oy + (e.by + 3) * z;
       const w = g.measureText(e.ref.fig.name).width + 8 * d;
+      if (x + w / 2 < 0 || x - w / 2 > this.devW || y + 16 * d < 0 || y > this.devH) continue;
+      this.ovBereich(x - w / 2, y, x + w / 2, y + 16 * d);
       g.fillStyle = 'rgba(27,16,48,0.75)'; roundRect(g, x - w / 2, y, w, 16 * d, 4 * d); g.fill();
       g.fillStyle = '#fff'; g.fillText(e.ref.fig.name, x, y + 2 * d);
     }
@@ -758,8 +836,9 @@ export class Renderer {
   kachelMarker([gx, gy], ox, oy, z) {
     const x = Math.floor(gx), y = Math.floor(gy);
     if (x < 0 || y < 0 || x >= this.welt.W || y >= this.welt.H) return;
-    const g = this.g;
+    const g = this.og;
     const [a, b] = toScreen(x, y);
+    this.ovBereich(ox + (a - TW / 2) * z, oy + b * z, ox + (a + TW / 2) * z, oy + (b + TH) * z);
     g.strokeStyle = '#fff7b0'; g.lineWidth = 2;
     g.beginPath();
     g.moveTo(ox + a * z, oy + b * z); g.lineTo(ox + (a + TW / 2) * z, oy + (b + TH / 2) * z); g.lineTo(ox + a * z, oy + (b + TH) * z); g.lineTo(ox + (a - TW / 2) * z, oy + (b + TH / 2) * z); g.closePath();

@@ -14,7 +14,10 @@
 html, body { margin: 0; height: 100%; overflow: hidden; background: #17331f; }
 body { font: 16px/1.5 "Atkinson Hyperlegible", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; color: var(--ink); }
 .titel h1 { letter-spacing: .01em; }
-canvas#welt { position: fixed; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; image-rendering: pixelated; }
+/* Das Weltbild hat einen Pixel je Weltpixel und wird vergrößert (Größe und Verschiebung setzt render.js) */
+canvas#welt { position: fixed; left: 0; top: 0; width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; image-rendering: pixelated; transform-origin: 0 0; will-change: transform; }
+/* Schrift und Linien in Gerätepixeln über dem Weltbild; Klicks gehen durch auf das Weltbild */
+canvas#welt-text { position: fixed; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
 canvas#welt.ziehen { cursor: grabbing; }
 canvas#welt.zeigen { cursor: pointer; }
 button, select, input { font: inherit; color: inherit; }
