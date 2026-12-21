@@ -2,7 +2,7 @@
 
 ![Jorins Blockhütte im Lindmoorer Forst am Morgen](docs/vorschau.gif)
 
-**Live:** [marcelhorstmann.com/wimmelbild](https://marcelhorstmann.com/wimmelbild/) · gebaut mit Claude Code · [MIT-Lizenz](LICENSE)
+**Live:** [marcelhorstmann.com/wimmelbild](https://marcelhorstmann.com/wimmelbild/) · gebaut mit Claude Code · [MIT-Lizenz](LICENSE) (Code; Tonaufnahmen in `assets/ton/` sind CC0, Quellen in [QUELLEN.md](assets/ton/QUELLEN.md))
 
 > **In English:** An animated, isometric pixel-art "hidden picture" world in the browser. Everything is code: every
 > character, item and moment. Characters follow daily schedules, meet each other, react to the weather (four days

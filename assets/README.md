@@ -16,3 +16,5 @@ Ordner:
 - `ton/alltag/` – Arbeits- und Alltagsgeräusche
 
 Grafik-Pakete wurden gesichtet, aber bewusst noch nicht übernommen: siehe `GRAFIK-SICHTUNG.md`.
+
+Lizenz: Das Projekt steht unter MIT (siehe `LICENSE`). Die Dateien in `assets/` stehen **nicht** unter MIT, sondern unter ihrer eigenen Lizenz (CC0), wie in den Quellenlisten angegeben.
