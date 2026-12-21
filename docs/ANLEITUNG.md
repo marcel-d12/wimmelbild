@@ -308,8 +308,8 @@ tagesablauf: ({ wetter }) => {
   Spritzer und Ringe auf Wasser und Pfützen, nasser Boden mit Pfützen, Nebelschwaden über Teich, Bach und Wiesen,
   Dunst in der Ferne, Wolkenschatten, fliegende Blätter (höchstens 46), Bäume und Gras neigen sich in Böen.
   Nach dem Regen kommen Frösche, Schnecken und Würmer heraus (`froesche`, `schnecken`, `wuermer` in `EFFEKTE`).
-- **Ton** (`src/engine/ton.js`): Regenrauschen draußen, Prasseln aufs Dach (nur wenn der Hörer drinnen ist),
-  Tropfen, Wind und Laub nach den Böen, Frösche bei nassem Boden, Vögel schweigen im Regen.
+- **Ton** (`src/engine/ton.js`, siehe Abschnitt 8): Regenaufnahme draußen, Prasseln aufs Dach (nur wenn der Hörer
+  drinnen ist), Tropfen, Wind nach den Böen, Frösche und Kröten am Wasser bei nassem Boden, Vögel schweigen im Regen.
 
 Ein neues Wetter (zum Beispiel Gewitter) ist ein weiterer Eintrag in `WETTERTAGE` und, falls es neue Arten braucht,
 ein Effekt in `wetter-render.js`. Tag k bekommt `WETTERTAGE[k % WETTERTAGE.length]`; die Zahl der Tage im Loop steht in
@@ -347,7 +347,55 @@ und `art: 'hain'` (Hains E-Papier in Lindmoor). Neue Geräte: Daten zurückgeben
 
 Das Gleiche zeigt das Admin-Tool unter „Prüfung“.
 
-## 8. So beschreibst du mir Änderungen
+## 8. Ton
+
+Alles steht in `src/engine/ton.js`. Es gibt zwei Sorten:
+
+- **Aufnahmen** (CC0) in `assets/ton/`: `atmo/` Hintergrund-Schleifen, `tiere/` und `alltag/` Einzellaute.
+  Urheber und Quelle jeder Datei stehen in `assets/ton/QUELLEN.md`, die Regeln in `assets/README.md` (nur CC0).
+  Geladen wird erst, wenn jemand auf „Ton aus“ klickt (zusammen etwa 17 MB, entpackt etwa 70 MB im Speicher).
+  Was noch lädt oder fehlt, wird durch das alte, im Browser erzeugte Geräusch ersetzt.
+- **Erzeugt** (WebAudio) wird, wofür es keine Aufnahme gibt: Stimmen, Schritte, Axt, Säge, Feuer, Kochen, Drohne,
+  Roboter, Mundharmonika, Prasseln aufs Dach, Tropfen.
+
+Was wann zu hören ist (gesteuert in `update()`, einmal pro Bild):
+
+| Aufnahme | wann und wo |
+|---|---|
+| `wald` (Vögel) | tagsüber, im Wald voll, im Dorf leiser, in der Stadt kaum; still bei Regen, gedämpft im Nebel |
+| `chor` (Vogelchor) | Morgendämmerung, etwa 5 bis 8 Uhr |
+| `grillen` | nachts, auf Wiesen mehr als im Wald, still bei Regen |
+| `bach` | je näher am Wasser (Bodenart `wasser`), desto lauter |
+| `froesche` | am Wasser abends, nachts und bei nassem Boden |
+| `wind` | folgt den Böen aus dem Wetterplan, im Wald etwas mehr |
+| `regen` | folgt der Regenstärke |
+| `markt` (Stimmen) | nach der Zahl der Menschen draußen in der Nähe; am Jenaer Markt zur Marktzeit immer ein wenig |
+| `stadt` | nur am Jenaer Markt (`#jena`) |
+| Tierrufe | an echten Figuren: Fuchs (bellt, nachts Schrei), Reh (schreckt), Wildschwein (grunzt, Frischlinge höher), Waldkauz (ruft nachts im Sitzen), Storch (klappert), Huhn, Katze (miaut, schnurrt aus der Nähe), Flügelschlag beim Losfliegen von Storch, Reiher und Eule |
+| Zufallsereignisse | `UMGEBUNG`: Specht und Kuckuck im Wald, Amsel morgens, abends und nach dem Regen, Krähen über Wiesen, Waldkauz nachts, Fuchsschrei und Reh am Waldrand, Kröten am Ufer, Huhn und Küken am Hühnermobil |
+| Alltag | Baum fällt (wenn Jorins Baum auf `gefaellt` springt), Fahrradklingel (wer mit `Lastenrad`/`Fahrrad` in der Tätigkeit unterwegs ist), Bahn fährt vorbei |
+
+Regeln: Einzellaute nur, wenn die Welt läuft und höchstens mit 4× Tempo; angehalten läuft der Hintergrund halb so
+laut weiter. Höchstens 4 Einzellaute gleichzeitig, jeder Laut hat eine Mindestpause (`ruhe`), Tonhöhe und Lautstärke
+schwanken leicht. Was weiter weg ist, ist leiser, dumpfer und kommt von links oder rechts.
+
+**Neue Aufnahme einbauen:**
+
+1. Datei als MP3 nach `assets/ton/<ordner>/`, Zeile mit Urheber, Quelle und Lizenz in `assets/ton/QUELLEN.md`.
+2. Eintrag in `AUFNAHMEN` oben in `ton.js`, z. B.
+   `eichelhaeher: { datei: 'tiere/eichelhaeher.mp3', laut: .3, ruhe: 30, stellen: [[1.2, 2.0], [5.5, 6.4]] }`.
+   `stellen` sind die Sekunden mit Rufen (sonst wird die ganze Datei gespielt), `wdh`/`abstand` lassen einen Ruf
+   mehrmals kommen, `bis` schneidet lange Dateien ab (spart Speicher). Lautheit wird beim Laden angeglichen.
+3. Auslösen:
+   - an einer Figur: im Abschnitt „Figuren“ von `update()`, z. B.
+     `if (f.art === 'haeher') einmal('raetsch', Math.floor(f.at / 10), () => this.spiele('eichelhaeher', f.x, f.y, { reich: 20 }));`
+   - als Zufallsereignis: Zeile in `UMGEBUNG` (`pro` = Ereignisse pro Minute, `wo` = Art des Orts, `wann` = Bedingung).
+   - als Schleife: `bett: true` im Eintrag und in `update()` bei „Hintergrund“ `this.bett('name', pegel)`.
+
+Prüfen ohne Ohren: In der Konsole zeigt `WIMMEL.ton.statistik` die gespielten Einzellaute, `WIMMEL.ton.pegel` die
+aktuellen Lautstärken, `WIMMEL.ton.fehler` Dateien, die nicht geladen werden konnten.
+
+## 9. So beschreibst du mir Änderungen
 
 Beispiele, die ich direkt umsetzen kann:
 

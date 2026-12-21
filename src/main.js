@@ -505,6 +505,8 @@ $('btn-ui').onclick = () => setzeUI(true);
 $('btn-ui-an').onclick = () => setzeUI(false);
 $('btn-dach').onclick = () => { S.o.dach = !S.o.dach; $('btn-dach').classList.toggle('an', S.o.dach); $('btn-dach').setAttribute('aria-pressed', S.o.dach); $('btn-dach').textContent = S.o.dach ? 'Dach ab' : 'Dach'; };
 $('btn-ton').onclick = () => {
+  // Beim ersten Einschalten liest der Ton die Karte (Wasser, Wald, Hühnermobil) und lädt die Aufnahmen (assets/ton/)
+  if (!ton.karte) ton.kennen({ W: welt.W, H: welt.H, art: welt.bodenArt, items: welt.items });
   if (ton.an) ton.ausschalten(); else ton.einschalten();
   $('btn-ton').classList.toggle('an', ton.an); $('btn-ton').setAttribute('aria-pressed', ton.an); $('btn-ton').textContent = ton.an ? 'Ton an' : 'Ton aus';
 };
@@ -521,11 +523,16 @@ function vertone() {
   const ereignisse = [];
   const b = zst(welt.ctx.baum);
   if (baumVorher && baumVorher[0] === welt.ctx.baum && baumVorher[1] !== 'gefaellt' && b === 'gefaellt') ereignisse.push({ art: 'krach', x: welt.ctx.baumPos[0], y: welt.ctx.baumPos[1] });
-  baumVorher = [welt.ctx.baum, b];
+  // Die Aufnahme „Baum fällt“ braucht 1,65 s bis zum Aufprall: so früh vorher melden (Weltzeit, nach Tempo)
+  const it = welt.ctx.baum && welt.byId.get(welt.ctx.baum);
+  const bald = it && S.play && b !== 'gefaellt' ? welt.zustand(it, Math.min(L - .01, S.t + 1.65 * S.tempo)) : null;
+  if (bald === 'gefaellt' && baumVorher && baumVorher[0] === welt.ctx.baum && baumVorher[2] !== 'gefaellt') ereignisse.push({ art: 'faellt', x: welt.ctx.baumPos[0], y: welt.ctx.baumPos[1] });
+  baumVorher = [welt.ctx.baum, b, b === 'gefaellt' ? 'gefaellt' : bald];
   const kocht = figs.find(e => e.st.anim === 'kochen');
+  const licht = R.tageslicht(S.t);
   ton.update({
-    hoerer, hoererInnen, schlaeft, zoom, dunkel: R.tageslicht(S.t).dunkel, laeuft: S.play, tempo: S.tempo,
-    figuren: figs.map(e => ({ id: e.ref.id, art: e.ref.fig.art, anim: e.st.anim, at: e.st.at, x: e.gx, y: e.gy, moving: !!e.st.moving, blase: e.st.blase, innen: !!welt.inHaus(e.gx, e.gy), fliegt: (e.st.hoehe || 0) > 30 })),
+    hoerer, hoererInnen, schlaeft, zoom, dunkel: licht.dunkel, uhr: licht.uhr, stadt: SZENE === 'jena', laeuft: S.play, tempo: S.tempo,
+    figuren: figs.map(e => ({ id: e.ref.id, art: e.ref.fig.art, anim: e.st.anim, at: e.st.at, x: e.gx, y: e.gy, moving: !!e.st.moving, blase: e.st.blase, innen: !!e.inH, fliegt: (e.st.hoehe || 0) > 30, klein: !!(e.ref.fig.aussehen?.frischling || e.ref.fig.aussehen?.kitz), taetigkeit: e.st.taetigkeit })),
     feuer: zst('feuer') === 'brennt' ? pos('feuer') : null, kocht: kocht ? [kocht.gx, kocht.gy] : null,
     teich: WELT.effekte?.libellen?.[0] || [0, 0], ereignisse, wetter: welt.wetterBei(S.t),
   });
