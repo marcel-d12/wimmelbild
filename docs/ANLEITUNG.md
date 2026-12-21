@@ -47,6 +47,23 @@ dann `plan({ ...figur, start: figur.startFuer(ctx) }, …)` aufrufen, damit der 
 **Gedanken und Steckbrief je Tag:** `g('8:00', '12:00', 'Text', { tag: 2 })` (oder `tag: [1, 4]`) gilt nur an diesem
 Wochentag und geht dann allen anderen Gedanken vor. `profil.woche = ['Montag …', 'Dienstag …', …]` zeigt im Figurenfenster
 einen Absatz „Heute, Mittwoch, 6. August 2042“.
+Für Lindmoor neu stehen diese Gedanken und Sätze gesammelt in `src/welt-lindmoor/gedanken.js` (`GEDANKEN`, `HEUTE`);
+`index.js` hängt sie mit `mitWoche(figur)` an, so bleiben die Figuren-Dateien und der alte Forst unberührt.
+
+**Fadenszenen** (`src/welt-lindmoor/faeden.js`): `szene(k, { id, titel, beschreibung, t: '13:36', wer, zeilen })` baut eine
+Baukasten-Begegnung (`plausch`), die nur am Wochentag `k` spielt, mit `pflicht: true` (passt sie nicht, warnt das Prüfskript).
+Die Figuren müssen schon dort stehen oder sitzen: Das erledigt ihr Tagesablauf am selben Tag mit einem `woche()`-Fenster.
+Faustregeln, damit die Prüfung sauber bleibt:
+
+- Jede Zeile kostet etwa 3,5 bis 4 Sekunden Loop. In den Arbeitsstunden (8 bis 17 Uhr) sind das rund sieben Minuten
+  Uhrzeit, abends deutlich mehr. Lange Gespräche (der Dorfrat hat 17 Zeilen) brauchen zweieinhalb Stunden Uhrzeit.
+- Alle Beteiligten kommen vor `t` an, und keiner geht vor dem Ende des Gesprächs los: Den nächsten Weg danach mit
+  `{ los: true }` und ein paar Minuten Abstand eintragen. Ein einziger zu früher Aufbruch macht die Szene für alle kaputt.
+- `ROH` (exportiert aus `faeden.js`) enthält alle Szenen als Beschreibung; damit lässt sich die Gesprächsdauer mit
+  `gespraech()` aus `engine/muster.js` nachrechnen, bevor man Zeiten verschiebt.
+- Gemeinsame Orte mehrerer Figuren (Sitzordnung im Saal, Plätze auf dem Lindenfest) stehen in `sonntag.js`.
+- Wer einen Tag absichtlich woanders beendet (Sanne bleibt nach der Geburt bei den Sanders, Aurel steigt am Montag aus dem
+  Zug), bekommt in `startFuer(ctx)` ein `anschluss: true`; dann prüft der Planer nicht, ob die Figur zum Start zurückkehrt.
 
 ## 2. Figuren
 

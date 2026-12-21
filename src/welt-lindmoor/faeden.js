@@ -322,14 +322,14 @@ const saBrot = szene(SA, {
 });
 
 const saTeich = szene(SA, {
-  id: 'sa-teich', titel: 'Die Rednerliste',
-  beschreibung: 'Abends an der Hängematte am Teich sagt Moos, dass er morgen im Dorfrat reden will. Er hat sich selbst auf die Rednerliste gesetzt.',
+  id: 'sa-teich', titel: 'Der Brief an Hanne',
+  beschreibung: 'Abends an der Hängematte am Teich sagt Moos, dass er Hanne geschrieben hat. Morgen im Dorfrat liest sie es vor: was er nachts auf dem Forstweg sieht.',
   t: 374.6, wer: ['moos', 'jorin'], ruhen: ['jorin'],
   zeilen: [
-    ['moos', 'Jorin. Morgen um drei bin ich auf der Rednerliste. Ich hab mich selbst eingetragen.', { tu: 'vorlesen' }],
-    ['jorin', 'Und was willst du denen sagen?'],
+    ['moos', 'Jorin. Ich hab Hanne geschrieben. Morgen um drei liest sie es im Dorfrat vor.', { tu: 'vorlesen' }],
+    ['jorin', 'Und was steht drin?'],
     ['moos', 'Was ich nachts sehe. Elf Fuhren seit Mai. Ohne Sturm.', { tu: 'vorlesen' }],
-    ['jorin', { denk: 'Er hat es also auch gesehen. Dann komm ich mit.' }],
+    ['jorin', { denk: 'Er hat es also auch gesehen. Und ich hab geschwiegen.' }],
   ],
 });
 
@@ -423,7 +423,7 @@ const soDorfrat = szene(SO, {
     ['aurel', 'Hain rechnet gut, und er meint es gut. Aber er hat Fehler gemacht und sie verschwiegen.', { tu: 'sitzreden' }],
     ['aurel', 'Und Sie sollen wissen: Ich bin hier nicht unbefangen. Das steht auch im Bericht.', { tu: 'sitzreden' }],
     ['gerold', 'Hain hat zwölf Jahre lang unser Holz gerettet. Ohne ihn gäbe es Lindmoor nicht mehr.', { tu: 'sitzreden' }],
-    ['hanne', 'Hain bittet ums Wort. Er sagt: „Elf Fuhren seit Mai. Ich habe Sturm gemeldet, wo keiner war.“', { tu: 'sitzreden' }],
+    ['hanne', 'Moos, der Forstroboter von Jorin Holt, hat mir geschrieben: „Elf Fuhren seit Mai. Ohne Sturm.“', { tu: 'sitzreden' }],
     ['pit', 'Das war ich. Ich habe Hains Gewichtung verstellt. Für die halbe Miete.', { tu: 'sitzreden' }],
     ['kalle', 'Und ich hab geladen. Elf Nächte, bar auf die Hand. Ich wollte das Sägewerk retten.', { tu: 'sitzreden' }],
     ['wiebke', 'Ich bin mitgelaufen. Ich hab nicht gefragt, wohin.', { tu: 'sitzreden' }],

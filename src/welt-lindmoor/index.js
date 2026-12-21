@@ -28,6 +28,7 @@ import { paul, sanne } from './figuren/gaeste.js';
 import { BAHN_FIGUREN } from './bahn.js';
 import { WOCHE_WETTER, FAELLT, TAGE, MO, DO, parzellenZustand, tagName, tagKurz, tobiBeiMira } from './woche.js';
 import { FAEDEN } from './faeden.js';
+import { mitWoche } from './gedanken.js';
 
 // Lichter: Laternen gehen morgens aus und abends an (wie am Jenaer Markt)
 const morgens = 38, abends = 432;
@@ -49,7 +50,8 @@ export default {
   // Jorins Hütte im Forst ist auch ein Haus: Dach abnehmbar, Wände werden niedrig, Figuren drinnen sichtbar
   haeuser: [HUETTE, ...HAEUSER],
   effekte: EFFEKTE,
-  figuren: [...FORST, ...DORF],
+  // Gedanken je Wochentag und „Heute, …“ im Steckbrief (gedanken.js)
+  figuren: [...FORST, ...DORF].map(mitWoche),
   // Montag geht Mira nach den Pilzen nicht zu Jorin, sondern ins Gasthaus (faeden.js: „Das Tablett“)
   begegnungen: [miraPilze, jorinKueche, { ...apfel, wenn: (ctx) => ctx.k !== MO && (!apfel.wenn || apfel.wenn(ctx)) }, funkeBrot,
     ...ALLTAG.filter(b => /^f-/.test(b.id)), ...FAEDEN],

@@ -189,6 +189,11 @@ Klein anfangen und nach jedem Schritt etwas Vorzeigbares haben, damit das Projek
 2. **Einrichtung:** Möbel, Geräte und Kleinkram in allen Räumen, Arbeitsplätze für Homeoffice und Handwerk.
 3. **Figuren und Grundtag:** 11 neue Figuren, alle mit Arbeitsplatz, Mahlzeiten, Pausen und Schlaf.
 4. **Woche und Abstimmung:** Wochentag statt Wettertag, Fadenszenen Montag bis Sonntag, Gedanken je Tag.
+   *Stand: gebaut.* Sieben Durchläufe mit Datum, Wetter und Wochenplan (`woche.js`), 28 Fadenszenen in `faeden.js`,
+   Paul und Sanne als Gäste (`figuren/gaeste.js`), Sonntag mit Lindenfest und Dorfrat (`sonntag.js`), Gedanken und
+   „Heute, …“ je Tag für elf Figuren (`gedanken.js`). Abweichungen von der Tabelle oben: Aurel kommt mit dem Zug um 7:58;
+   Moos ist am Sonntag nicht im Saal, Hanne liest seinen Brief vor, Jorin bleibt im Forst und fällt seinen Baum; Gerold
+   bricht nicht zusammen, er wird grau, und Selma bestellt ihn in die Praxis; im Saal sind 13 der 20 Stimmberechtigten (dazu Paul und Sanne als Gäste).
 5. **Entdecken:** Beziehungen, Fundstücke, Tagesanzeige.
 
 Jeder Schritt ist ein eigener Commit, und das Artefakt wird danach aktualisiert.
