@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Die neunte Stimme</title>
+<meta name="claude:search" content="Kleines Pixel-Lebensspiel auf Deutsch im isometrischen Hotel-Look: Du ziehst im August 2042 für eine Woche ins Dorf Lindmoor, freundest dich mit neun Menschen und ihren KIs an, gärtnerst, richtest deine Kammer ein und klärst auf, wer nachts Holz aus dem Wald bringt. Am Sonntag gibst du die neunte Stimme ab: Darf die Dorf-KI Hain mitstimmen? Sechs Enden.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="css/stil.css">
+</head>
+<body>
+<canvas id="welt" aria-label="Spielwelt Lindmoor"></canvas>
+<div id="nebel" aria-hidden="true"></div>
+<div id="tore" aria-hidden="true"></div>
+<div id="blasen" aria-live="polite"></div>
+<div id="tipp" hidden></div>
+<div class="hud links"><h1 id="ortsname"></h1><button id="ziel" type="button" hidden></button></div>
+<div class="hud rechts"><button id="uhr" type="button"></button><div id="geld"></div></div>
+<div id="hinweise"></div>
+<aside id="info" hidden></aside>
+<div id="fenster"></div>
+<footer id="leiste">
+  <nav id="knoepfe" aria-label="Spielmenü"></nav>
+  <form id="chat"><input type="text" maxlength="200" placeholder="Sag etwas …" aria-label="Etwas sagen" autocomplete="off"><button type="submit">Sagen</button></form>
+</footer>
+<section id="gespraech" aria-label="Gespräch" hidden></section>
+<div id="blende" aria-hidden="true"></div>
+<section id="tageskarte" hidden></section>
+<div id="teilen"><claude-comment></claude-comment><claude-share></claude-share></div>
+<main id="titel" hidden></main>
+<div id="lade"><b>Lindmoor wird aufgebaut</b><div id="balken"><i></i></div></div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

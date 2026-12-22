@@ -1,0 +1,8 @@
+<!doctype html><meta charset=utf-8><style>body{margin:0;background:#7f9a6b;font:11px sans-serif}div{display:inline-block;margin:4px;text-align:center;vertical-align:bottom}canvas{display:block;margin:auto}</style><body><script type=module>
+import { DINGE, pflanze } from '../src/gfx/moebel.js';
+import { alsCanvas, backe } from '../src/gfx/bake.js';
+const q=new URLSearchParams(location.search), F=+(q.get('f')||2), ab=+(q.get('ab')||0), bis=+(q.get('bis')||999); const zeit={};
+Object.entries(DINGE).slice(ab,bis).forEach(([id,d])=>{const t=performance.now(); const s=backe(d.bau(undefined,0)); zeit[id]=Math.round(performance.now()-t); const e=document.createElement('div'); e.append(alsCanvas(s,F),id); document.body.append(e)});
+if(bis>90) for(const p of ['radies','tomate','sonne','kuerbis']) for(let i=0;i<4;i++) document.body.append(alsCanvas(backe([...DINGE.beet.bau(),...pflanze(p,i)]),F));
+window.zeit=zeit;
+</script>

@@ -1,0 +1,13 @@
+<!doctype html><meta charset=utf-8><style>body{margin:0;background:#6f8f63;font:12px sans-serif}canvas{margin:3px}</style><body><script type=module>
+import { figurSprite, POSEN, FRISUREN, OBERTEILE, HUETE, HAUT, HAARE, STOFFE } from '../src/gfx/figur.js';
+import { alsCanvas } from '../src/gfx/bake.js';
+const F=3, t0=performance.now(); let n=0;
+const zeig=(l,p,i,d)=>{n++;document.body.append(alsCanvas(figurSprite(l,p,i,d),F,[-26,-84,52,96]))}, um=()=>document.body.append(document.createElement('br'));
+const A={haut:HAUT[1],haar:'kurz',haarF:HAARE[1],top:'jacke',topF:STOFFE[5],topF2:STOFFE[10],hose:0x3d4a78};
+for(let d=0;d<8;d++)zeig(A,'steh',0,d);um();
+for(let i=0;i<8;i++)zeig(A,'geh',i,0);um();
+FRISUREN.forEach((h,i)=>zeig({haut:HAUT[i%6],haar:h,haarF:HAARE[(i*3)%10],top:OBERTEILE[i%8],topF:STOFFE[(i*5)%16],topF2:STOFFE[10],hose:STOFFE[(i*7+6)%16],hut:null},'steh',0,i%3));um();
+['sitz','tipp','esse','werk','hack','gies','buck','wink','tanz','trag','denk','red'].forEach((p,i)=>zeig({...A,top:'karo',topF:STOFFE[0],bart:i%2?'voll':null},p,1,i%2*2));um();
+HUETE.concat('baecker','cowboy').forEach((h,i)=>zeig({...A,haar:'lang',hut:h,brille:i%2?0x333333:0,hutF:STOFFE[i*2]},'steh',0,i%3));
+window.fertig=[n,performance.now()-t0];
+</script>

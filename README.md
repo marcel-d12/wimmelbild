@@ -48,6 +48,10 @@ in drei Schauern, Tag 3 Morgennebel und danach heiter, Tag 4 windig mit ziehende
 Figuren richten sich danach: Regenjacken und Schirme, Planen auf dem Markt, Dorfrat im Lindenhaus, Sessel statt
 Hängematte, Drachen auf dem Windbuckel. Die Uhr zeigt „Tag 2 · Regen“.
 
+## Spiel „Die neunte Stimme“
+
+Im Ordner [`spiel/`](spiel/README.md) liegt ein eigenständiges kleines Lebensspiel in Lindmoor mit selbst gesteuerter Figur. Es teilt sich mit dem Wimmelbild nur die Geräusche.
+
 ## Ansehen
 
 Kein Build-Schritt. Irgendeinen statischen Server im Ordner starten:
