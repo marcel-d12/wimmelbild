@@ -2,7 +2,8 @@
 // Adomeit), Haus Okafor (Ines, Lene), Haus Haug-Demir und Praxis (Selma, Yusuf).
 
 import { vorlage } from '../../catalog/figuren.js';
-import { plan, sitz, steh, bett, KLO, g, L, S } from '../plan.js';
+import { plan, sitz, steh, bett, KLO, g, L, S, woche } from '../plan.js';
+import { MO, DI, MI, DO, FR, SA, SO, schultag, fuhrnacht, arbeitstag } from '../woche.js';
 import { im } from '../haeuser.js';
 import altTilde from '../../world/figuren/dorf-tilde.js';
 import altKrume from '../../world/figuren/dorf-krume.js';
@@ -11,6 +12,7 @@ import altHanne from '../../world/figuren/dorf-hanne.js';
 import altInes from '../../world/figuren/dorf-ines.js';
 import altLene from '../../world/figuren/dorf-lene.js';
 import { EINSTIEG, WARTEN, fahrtAn } from '../bahn.js';
+import { RAT, FEST } from '../sonntag.js';
 
 const A = (haus) => (x, y) => im(haus, x, y);
 const BS = A('backstube'), CA = A('cafe'), LH = A('lindenhaus'), OK = A('okafor'), HH = A('hainhaus'), HG = A('hain-glas'),
@@ -50,7 +52,7 @@ export const tilde = {
   tempo: 1.4,
   schirm: 'weiss',
   start: { pos: OTi.teig.pos, blick: OTi.teig.blick, tu: 'kneten', taetigkeit: 'Knetet Roggenteig' },
-  tagesablauf: () => plan(tilde, [
+  tagesablauf: ({ k }) => plan(tilde, woche(k, [
     ['5:30', null, { tu: 'kneten', taetigkeit: 'Knetet Roggenteig', welt: { item: 'backstube', zustand: 'licht' } }],
     ['6:00', OTi.ofen, { dauer: 6 }],
     ['6:20', OTi.teig, { tu: 'kneten' }],
@@ -72,7 +74,21 @@ export const tilde = {
     ['20:15', KLO.backstube, { taetigkeit: 'Geht schlafen' }],
     ['20:30', OTi.bett, { welt: [{ item: 'bett-tilde', zustand: 'belegt' }, { item: 'backstube', zustand: 'dunkel' }] }],
     ['3:50', OTi.teig, { taetigkeit: 'Steht auf und geht in die Backstube', welt: [{ item: 'bett-tilde', zustand: 'leer' }, { item: 'backstube', zustand: 'licht' }] }],
-  ]),
+  ], {
+    // Freitag: Gerold kommt in den Laden, und Tilde sagt ihm, was sie gesehen hat (faeden.js)
+    [FR]: [['12:30', '12:31', [['13:40', OTi.bett, { tu: 'schlafen', hoehe: 9, taetigkeit: 'Mittagsschlaf in ihrer Kammer', welt: { item: 'bett-tilde', zustand: 'belegt' } }]]]],
+    // Sonntag: Bienenstich auf dem Lindenfest (faeden.js), nach dem Mittagsschlaf in den Dorfrat
+    [SO]: [['9:30', '11:46', [
+      ['10:30', FEST.tilde, { traegt: 'brot', taetigkeit: 'Trägt Bienenstich zum Lindenfest' }],
+      ['10:32', null, { traegt: null }],
+      ['12:20', KLO.backstube, { los: true }],
+      ['12:28', OTi.theke],
+    ]], ['12:30', '18:00', [
+      ['12:30', OTi.bett, { tu: 'schlafen', hoehe: 9, taetigkeit: 'Mittagsschlaf in ihrer Kammer', welt: { item: 'bett-tilde', zustand: 'belegt' } }],
+      ['14:50', RAT.tilde, { taetigkeit: 'Geht zum Dorfrat', welt: { item: 'bett-tilde', zustand: 'leer' } }],
+      ['17:50', KLO.backstube, { los: true, taetigkeit: 'Geht zurück in die Backstube' }],
+    ]]],
+  })),
 };
 
 // ------------------------------------------------------------------ Krume (Bäckerroboter)
@@ -153,7 +169,7 @@ export const finn = {
   tempo: 1.8,
   schirm: 'anthrazit',
   start: { pos: OF.bett.pos, hoehe: 9, blick: 'S', tu: 'bettschlaf', taetigkeit: 'Schläft (bis elf)' },
-  tagesablauf: () => plan(finn, [
+  tagesablauf: ({ k }) => plan(finn, [
     ['11:00', null, { tu: 'doomscrollen', hoehe: 9, taetigkeit: 'Wacht auf und liest die Nachrichten aus Montréal' }],
     ['11:20', KLO.finn, { welt: { item: 'bett-finn', zustand: 'leer' } }],
     ['11:40', OF.kuehl, { dauer: 5 }],
@@ -169,11 +185,19 @@ export const finn = {
     ['19:30', OF.kuehl, { taetigkeit: 'Holt sich Abendessen' }],
     ['19:45', OF.pult, { tu: 'essen', dauer: 8, taetigkeit: 'Isst am Schreibtisch' }],
     ['20:15', null, { tu: 'sitzhandy', taetigkeit: 'Spielt online mit „tobi_baut“' }],
-    ['20:16', null, { sag: 'Haha! Zu langsam, tobi_baut!', blase: 3 }],
+    // Freitag: Finn schickt Tobi seine Simulation der Abstimmung
+    k === FR ? ['20:16', null, { ki: 'Simulation an tobi_baut gesendet. Hain: elf zu neun. Unsicherheit: eine Stimme.', blase: 4.5 }]
+      : ['20:16', null, { sag: 'Haha! Zu langsam, tobi_baut!', blase: 3 }],
+    k === FR ? ['20:30', null, { denk: 'Der Junge soll sehen, wie knapp das ist. Eine Stimme. Eine einzige.', blase: 4 }] : null,
     ['21:45', KLO.finn],
     ['22:00', OF.pult, { tu: 'lesen', taetigkeit: 'Baut an seiner Simulation von Lindmoor' }],
-    ['23:45', null, { tu: 'sitzen', denk: 'Minus 31 Festmeter. Um 23:41. Ohne Fuhre.', blase: 4 }],
-    ['0:00', null, { tu: 'lesen' }],
+    ...(fuhrnacht(k) ? [
+      ['0:40', null, { tu: 'sitzen', ki: 'Bestandsfunk: Holzhof minus 31 Festmeter. Keine Fuhre eingetragen.', blase: 4 }],
+      ['0:50', null, { tu: 'lesen', denk: 'Schon wieder. Jetzt gerade. Das ist kein Bug in meinem Code.', blase: 4 }],
+    ] : [
+      ['23:45', null, { tu: 'sitzen', denk: 'Holzhof stabil. Heute verschwindet nichts. Komisch, dass mich das beruhigt.', blase: 4 }],
+      ['0:00', null, { tu: 'lesen' }],
+    ]),
     ['2:30', KLO.finn],
     ['2:45', OF.pult, { tu: 'lesen' }],
     ['4:00', OF.bett, { taetigkeit: 'Geht schlafen', welt: { item: 'bett-finn', zustand: 'belegt' } }],
@@ -289,7 +313,7 @@ export const selma = {
   tempo: 1.8,
   schirm: 'petrol',
   start: { pos: OS.bett.pos, hoehe: 9, blick: 'S', tu: 'bettschlaf', taetigkeit: 'Schläft' },
-  tagesablauf: () => plan(selma, [
+  tagesablauf: ({ k }) => plan(selma, woche(k, [
     ['6:30', null, { tu: 'doomscrollen', hoehe: 9, ki: 'Guten Morgen, Selma. Zwei Termine, ein Hausbesuch bei Imke Sander. Herr Brack hat abgesagt.', blase: 5, welt: { item: 'haug', zustand: 'licht' } }],
     ['6:45', KLO.haug, { welt: { item: 'bett-selma', zustand: 'leer' } }],
     ['6:57', OS.tisch],
@@ -314,7 +338,27 @@ export const selma = {
     ['20:35', null, { tu: 'lesen', taetigkeit: 'Liest Fachliteratur' }],
     ['22:30', KLO.haug, { taetigkeit: 'Geht schlafen' }],
     ['22:45', OS.bett, { welt: [{ item: 'bett-selma', zustand: 'belegt' }, { item: 'haug', zustand: 'dunkel' }] }],
-  ]),
+  ], {
+    // Samstag: Pit ruft an. Imke hat Wehen, drei Wochen zu früh. Selma holt die Hebamme aus dem Gasthaus dazu (faeden.js).
+    [SA]: [['20:25', '5:29', [
+      ['20:50', null, { tu: 'sitzhandy', ki: 'Notruf von Pit Sander: Imke, Wehen alle zwölf Minuten.', blase: 4 }],
+      ['21:00', null, { tu: 'stehen', hoehe: 0, denk: 'Drei Wochen zu früh. Und die Hebamme aus Moorbach ist im Urlaub.', blase: 4 }],
+      ['22:20', steh(im('sander', 1, 4), im('sander', 1, 5), 'stehen', 'Hilft Imke bei der Geburt'), { traegt: 'koffer', taetigkeit: 'Läuft mit der Arzttasche zur Gärtnerei Sander' }],
+      ['22:22', null, { traegt: null }],
+      ['22:30', null, { tu: 'pruefen', sag: 'Imke, das dauert noch. Ich hol Verstärkung. Im Gasthaus schläft eine Hebamme.', blase: 4.5 }],
+      ['4:05', OS.bett, { los: true, taetigkeit: 'Geht nach Hause, schlafen', welt: [{ item: 'bett-selma', zustand: 'belegt' }, { item: 'haug', zustand: 'dunkel' }] }],
+    ]]],
+    // Sonntag: keine Sprechstunde. Morgens zu Imke und dem Kind, um drei in den Dorfrat (faeden.js)
+    [SO]: [['8:05', '18:30', [
+      ['9:30', steh(im('sander', 1, 4), im('sander', 1, 5), 'pruefen', 'Schaut nach Imke und der Kleinen'), { taetigkeit: 'Hausbesuch bei Imke und dem Kind' }],
+      ['9:45', null, { tu: 'pruefen', dauer: 6, sag: 'Alles dran, alles gesund. Und die Mutter lacht schon wieder.', blase: 4 }],
+      ['11:30', OS.tisch, { tu: 'essen', dauer: 8, taetigkeit: 'Spätes Frühstück mit Yusuf' }],
+      ['12:30', null, { tu: 'schlafen', taetigkeit: 'Holt den Schlaf von heute Nacht nach' }],
+      ['14:50', RAT.selma, { taetigkeit: 'Geht zum Dorfrat' }],
+      ['17:45', OS.tisch, { los: true, tu: 'sitzen', taetigkeit: 'Geht nach Hause' }],
+      ['18:20', null, { tu: 'sitzen', denk: 'Gerold. Ich hätte es früher sehen müssen. Er hat es gut versteckt.', blase: 4 }],
+    ]]],
+  })),
 };
 
 // ------------------------------------------------------------------ Hanne Voss (Lindenhaus)
@@ -352,7 +396,7 @@ export const hanne = {
   tempo: 1.4,
   schirm: 'lila',
   start: { pos: OH.bett.pos, hoehe: 9, blick: 'S', tu: 'bettschlaf', taetigkeit: 'Schläft' },
-  tagesablauf: () => plan(hanne, [
+  tagesablauf: ({ k }) => plan(hanne, woche(k, [
     ['6:15', null, { tu: 'strecken', hoehe: 9, dauer: 2, welt: { item: 'lindenhaus', zustand: 'licht' } }],
     ['6:25', KLO.lindenhaus, { welt: { item: 'bett-hanne', zustand: 'leer' } }],
     ['6:45', OH.kueche, { dauer: 6 }],
@@ -376,7 +420,29 @@ export const hanne = {
     ['19:00', null, { tu: 'lesen', taetigkeit: 'Strickt und hört Radio' }],
     ['21:10', KLO.lindenhaus, { taetigkeit: 'Geht schlafen' }],
     ['21:30', OH.bett, { welt: [{ item: 'bett-hanne', zustand: 'belegt' }, { item: 'lindenhaus', zustand: 'dunkel' }] }],
-  ]),
+  ], {
+    // Dienstag: Der Prüfer befragt sie im Saal, Bernd kommt mit seinem Heft dazu (faeden.js)
+    [DI]: [['10:30', '13:01', [
+      ['10:50', OH.rat, { taetigkeit: 'Der Prüfer befragt sie im Saal' }],
+      ['12:55', KLO.lindenhaus],
+      ['13:10', OH.sessel, { tu: 'essen', dauer: 6, taetigkeit: 'Spätes Mittagessen. Bernd war im Lindenhaus!' }],
+    ]]],
+    // Mittwoch: Mittagessen im Gasthaus, weil es regnet. Dort sitzt Tobi neben dem Prüfer.
+    [MI]: [['12:00', '16:20', [
+      ['13:45', sitz(GH(8, 8), GH(8, 9), 'sitzen', 'Muss sich setzen'), { taetigkeit: 'Geht im Regen zum Mittagessen ins Gasthaus' }],
+      ['14:05', null, { tu: 'sitzen', denk: 'Dieselbe Stirn. Dieselbe Art, den Kopf schief zu halten, wenn er zuhört.', blase: 4.5 }],
+      ['15:10', OH.anzeige, { los: true, taetigkeit: 'Geht zur Dorfanzeige, langsam' }],
+      ['15:50', null, { tu: 'stehen', ki: 'Noch vier Tage bis zur Abstimmung. Regen bis zum Abend.', blase: 3.5 }],
+    ]]],
+    // Sonntag: Lindenfest am Vormittag, um drei leitet sie den Dorfrat (faeden.js)
+    [SO]: [['10:00', '11:30', [
+      ['10:40', FEST.hanne, { taetigkeit: 'Geht zum Lindenfest' }],
+      ['11:10', null, { tu: 'stehen', denk: 'Heute bin ich neutral. Den ganzen Tag. Auch beim Kuchen.', blase: 3.5 }],
+    ]], ['14:00', '18:00', [
+      ['14:40', RAT.hanne, { taetigkeit: 'Bereitet den Dorfrat vor. Um drei geht es los.' }],
+      ['17:50', null, { tu: 'sitzen', denk: 'Elf zu neun. Mein Satz bleibt stehen. Ich hab „noch nicht“ gesagt. Das war nicht neutral.', blase: 4.5 }],
+    ]]],
+  })),
 };
 
 // ------------------------------------------------------------------ Ines Okafor
@@ -416,7 +482,7 @@ export const ines = {
   tempo: 1.8,
   schirm: 'tuerkis',
   start: { pos: OI.bett.pos, hoehe: 9, blick: 'S', tu: 'bettschlaf', taetigkeit: 'Schläft' },
-  tagesablauf: () => plan(ines, [
+  tagesablauf: ({ k }) => plan(ines, woche(k, [
     ['6:15', null, { tu: 'doomscrollen', hoehe: 9, ki: 'Guten Morgen, Ines. Speicher 81 Prozent. Der Prüfer kommt um halb zwei ins Hain-Haus.', blase: 4.5, welt: { item: 'okafor', zustand: 'licht' } }],
     ['6:30', KLO.okafor, { welt: { item: 'bett-ines', zustand: 'leer' } }],
     ['6:45', OI.kueche, { dauer: 6 }],
@@ -447,7 +513,25 @@ export const ines = {
     ['21:40', KLO.okafor, { taetigkeit: 'Geht schlafen' }],
     ['22:00', OI.bett, { tu: 'doomscrollen', welt: { item: 'bett-ines', zustand: 'belegt' } }],
     ['22:20', null, { tu: 'bettschlaf', taetigkeit: 'Schläft', welt: { item: 'okafor', zustand: 'dunkel' } }],
-  ]),
+  ], {
+    // Montag: Mittags fällt Mira das Tablett herunter, danach schließt Ines dem Prüfer die Schränke auf (faeden.js)
+    [MO]: [['13:10', '19:41', [
+      ['20:20', OI.kueche, { taetigkeit: 'Geht nach Hause und kocht', tu: 'kochen', dauer: 8, welt: { item: 'okafor', zustand: 'licht' } }],
+      ['20:40', OI.tisch, { tu: 'essen' }],
+      ['21:00', null, { tu: 'lesen' }],
+      ['16:40', OI.server, { taetigkeit: 'Schließt dem Prüfer die Serverschränke auf' }],
+      ['18:30', OI.hain, { tu: 'lesen' }],
+      ['18:35', null, { tu: 'sitzhandy', ki: 'Mira: „Nein. Nicht reden. Nicht diese Woche.“', blase: 3.5 }],
+      ['18:45', null, { tu: 'sitzen', denk: 'Sie hat ihn nie vergessen. Ich hab es immer gewusst.', blase: 3.5 }],
+    ]]],
+    // Mittwoch: Allein im Hain-Haus findet sie die Löschungen
+    [MI]: [['15:30', '16:30', [
+      ['15:30', OI.hain, { tu: 'lesen' }],
+      ['15:40', null, { tu: 'sitzen', ki: 'Protokoll Schrank 2: 14 Einträge gelöscht. Konto gb-verwaltung, freigegeben mit Schlüssel P.', blase: 5 }],
+      ['15:52', null, { tu: 'sitzen', denk: 'gb. Gut Brack. Gerold. Und P. ist Pit.', blase: 3.5 }],
+      ['16:05', null, { tu: 'lesen', denk: 'Wenn ich es zeige, verliert Pit alles. Und Imke kriegt in drei Wochen ein Kind.', blase: 4.5 }],
+    ]]],
+  })),
 };
 
 // ------------------------------------------------------------------ Lene Okafor
@@ -484,7 +568,7 @@ export const lene = {
   tempo: 2.1,
   schirm: 'gelb',
   start: { pos: OL.bett.pos, hoehe: 9, blick: 'SO', tu: 'bettschlaf', taetigkeit: 'Schläft' },
-  tagesablauf: () => plan(lene, [
+  tagesablauf: ({ k }) => plan(lene, woche(k, [
     ['6:45', null, { tu: 'strecken', hoehe: 9, dauer: 2 }],
     ['6:55', KLO.okafor, { welt: { item: 'bett-lene', zustand: 'leer' } }],
     ['7:10', OL.tisch, { tu: 'essen', dauer: 6 }],
@@ -507,8 +591,26 @@ export const lene = {
     ['20:05', KLO.okafor, { taetigkeit: 'Zähneputzen' }],
     ['20:20', OL.bett, { tu: 'liegen', welt: { item: 'bett-lene', zustand: 'belegt' } }],
     ['20:40', null, { tu: 'bettschlaf', taetigkeit: 'Schläft' }],
-  ]),
+  ], {
+    // Wochenende: keine Schule
+    // Freitag: Nach dem Gewächshaus sucht sie eine Geschichte für den Lindmoor-Funk und findet Wanda und Jonte (faeden.js)
+    [FR]: [['15:30', '19:36', [
+      ['16:35', steh([42, 81], [43, 80], 'stehen', 'Sucht eine Geschichte für den Lindmoor-Funk'), { taetigkeit: 'Sucht am Waldrand eine Geschichte für den Lindmoor-Funk' }],
+      ['19:30', OL.tisch, { taetigkeit: 'Kommt zu spät zum Abendessen' }],
+      ['19:50', null, { tu: 'sitzhandy', taetigkeit: 'Schreibt einen Artikel für den Lindmoor-Funk. Nicht den einen.' }],
+      ['19:35', null, { tu: 'essen', dauer: 6, denk: 'Die beste Geschichte der Woche. Und ich darf sie nicht senden.', blase: 4 }],
+    ]]],
+    [SA]: [['7:20', '13:15', lenesSamstag]],
+    [SO]: [['7:20', '13:15', lenesSamstag]],
+  })),
 };
+const lenesSamstag = [
+  ['7:20', null, { tu: 'sitzhandy', taetigkeit: 'Liest den Lindmoor-Funk von gestern, kritisch' }],
+  ['9:30', OL.anzeige, { taetigkeit: 'Zur Dorfanzeige: Zahlen für die Samstagsausgabe' }],
+  ['9:40', null, { tu: 'lesen', denk: 'Wochenende. Keine Schule. Nur Recherche.', blase: 3 }],
+  ['10:30', OL.tisch, { tu: 'sitzhandy', taetigkeit: 'Schreibt die Samstagsausgabe des Lindmoor-Funks' }],
+  ['12:10', null, { tu: 'essen', dauer: 8, taetigkeit: 'Mittagessen' }],
+];
 
 // ------------------------------------------------------------------ Frau Adomeit (Lehrerin aus Moorbach, kommt mit der Bahn)
 const OA = {
@@ -545,7 +647,7 @@ export const adomeit = {
   tempo: 1.8,
   schirm: 'rot',
   start: { pos: EINSTIEG[0], versteckt: true, taetigkeit: 'Zu Hause in Moorbach' },
-  tagesablauf: () => plan(adomeit, [
+  tagesablauf: ({ k }) => !schultag(k) ? [] : plan(adomeit, [
     [S(ANKUNFT + .5), null, { versteckt: false, taetigkeit: 'Steigt aus der Bahn aus Moorbach' }],
     ['6:50', OA.laden, { taetigkeit: 'Geht zur Backstube' }],
     ['7:40', OA.pult, { taetigkeit: 'Bereitet den Unterricht vor' }],

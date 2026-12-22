@@ -21,6 +21,7 @@ import { BAHN_ITEMS } from './bahn.js';
 import { STADT_ITEMS } from './stadt.js';
 import { STRASSEN_ITEMS } from './strasse.js';
 import { EINRICHTUNG } from './einrichtung.js';
+import { FUNDSACHEN } from './fundsachen.js';
 
 const SCH = F.schatten;
 
@@ -1456,6 +1457,8 @@ Object.assign(ITEMS, BAHN_ITEMS);
 Object.assign(ITEMS, STADT_ITEMS);
 Object.assign(ITEMS, STRASSEN_ITEMS);
 Object.assign(ITEMS, EINRICHTUNG);
+// Fundstücke für „Entdecken“ im neuen Lindmoor (siehe fundsachen.js)
+Object.assign(ITEMS, FUNDSACHEN);
 
 // Kategorien für den Katalog im Admin-Tool
 export const KATEGORIEN = [...new Set(Object.values(ITEMS).map(i => i.kategorie))];

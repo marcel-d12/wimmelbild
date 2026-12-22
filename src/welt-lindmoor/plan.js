@@ -146,5 +146,26 @@ export function plan(fig, liste) {
   return out;
 }
 
+// ---- Wochentage: Grundtag plus Änderungen für einzelne Tage (k = ctx.k, 0 = Montag, siehe woche.js)
+//   woche(k, grund, {
+//     2: [['12:00', '14:00', [ …neue Einträge… ]]],   // am Mittwoch: Einträge von 12:00 bis vor 14:00 ersetzen
+//     6: (grund) => [ … ],                              // am Sonntag: ein ganz eigener Tag
+//   })
+// Mehrere Fenster pro Tag gehen. Die neuen Einträge werden nach der Uhrzeit einsortiert; bei gleicher Uhrzeit
+// kommt der Grundtag zuerst. Achtung: Wer ein Fenster ersetzt, muss die Figur am Ende wieder dorthin bringen,
+// wo der Grundtag weitermacht (oder der nächste Eintrag mit Ort tut es).
+export const zeitBei = (u) => zeitVon(u);
+export function ersetze(liste, von, bis, neu = []) {
+  const a = zeitVon(von), b = zeitVon(bis);
+  const rest = liste.filter(e => { if (!e) return false; const t = zeitVon(e[0]); return t < a || t >= b; });
+  return [...rest, ...neu.filter(Boolean)].sort((p, q) => zeitVon(p[0]) - zeitVon(q[0]));
+}
+export function woche(k, grund, aenderungen = {}) {
+  const a = aenderungen[k];
+  if (!a) return grund;
+  if (typeof a === 'function') return a(grund);
+  return a.reduce((liste, [von, bis, neu]) => ersetze(liste, von, bis, neu), grund);
+}
+
 // Ein Wert je Wetter: je(wetter, { regen: 'Cape', sonst: null })
 export const je = (wetter, werte) => (wetter && wetter.id in werte) ? werte[wetter.id] : werte.sonst;

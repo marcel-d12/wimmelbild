@@ -105,6 +105,19 @@ export function zeichneTraglast(g, was, x, y) {
     case 'glas':
       rect(g, x - 2, y - 5, 5, 6, '#ffd14a'); rect(g, x - 2, y - 6, 5, 1, F.stein[3]); px(g, x - 1, y - 4, '#fff6b0');
       break;
+    case 'koffer': // Reisekoffer mit Griff (Aurel)
+      rect(g, x - 5, y - 6, 10, 8, '#4a5a7a'); rect(g, x - 5, y - 6, 10, 1, '#6a7a9a'); rect(g, x - 5, y + 1, 10, 1, '#2a3248');
+      rect(g, x - 2, y - 8, 4, 1, '#22202c'); px(g, x - 2, y - 7, '#22202c'); px(g, x + 1, y - 7, '#22202c'); px(g, x + 3, y - 4, '#e8c860');
+      break;
+    case 'tablett': // Tablett mit Suppenteller, Brot und Glas (Mittagstisch im Gasthaus)
+      rect(g, x - 6, y - 2, 12, 2, '#8a5a32'); rect(g, x - 6, y - 2, 12, 1, '#a8743e');
+      ellipse(g, x - 2, y - 3, 3, 1.4, '#f2f0f5'); ellipse(g, x - 2, y - 3, 2, .9, '#c98a3c');
+      ellipse(g, x + 3, y - 3, 1.6, 1, F.holzHell[3]); rect(g, x + 4, y - 6, 2, 4, '#d8eef6');
+      break;
+    case 'heft': // Bernds Wetterheft: Schulheft, Bleistift
+      rect(g, x - 3, y - 4, 6, 5, '#3f6b8a'); rect(g, x - 3, y - 4, 6, 1, '#5a8aaa'); rect(g, x - 2, y - 2, 4, 1, '#f6f2e4');
+      line(g, x + 3, y - 6, x + 5, y - 1, '#e0a128'); px(g, x + 5, y - 1, '#22202c');
+      break;
   }
 }
 

@@ -62,8 +62,9 @@ Läuft so auch auf GitHub Pages oder auf einer eigenen Domain (einfach die Datei
 **Bedienung:** ziehen = schwenken, Mausrad/Pinch = zoomen, klicken = Info (Figuren und Items),
 „Verfolgen“ = Kamera hängt an der Figur, Bäume vor ihr werden durchsichtig.
 **Dach**: nimmt das Hüttendach ab (auch: Maus über die Hütte halten oder eine Figur drinnen verfolgen).
-**Ton**: Alle Geräusche werden im Browser erzeugt. Beim Verfolgen hört man, was die Figur hört:
-Entferntes ist leiser, drinnen klingt draußen dumpf, wer schläft, hört fast nichts.
+**Ton**: Wald, Vögel, Bach, Wind, Regen, Grillen und Tierrufe sind echte Aufnahmen (CC0, `assets/ton/`, erst beim
+Einschalten geladen); Stimmen, Schritte, Werkzeuge und Maschinen werden im Browser erzeugt. Beim Verfolgen hört man,
+was die Figur hört: Entferntes ist leiser und dumpfer, drinnen klingt draußen gedämpft, wer schläft, hört fast nichts.
 **Admin** (Taste A): Zeit anhalten, spulen, Tempo, Tag wechseln, Zeitleiste mit allen Ereignissen,
 Gitter, Kachel unter der Maus, Wege, Prüfung des Drehbuchs.
 Link auf einen Zeitpunkt: `#t75` (= T+1:15), Link auf eine Figur: `#jorin`.
@@ -89,7 +90,7 @@ src/engine/
   gitter.js                     Item-Instanzen und Kollisionsgitter (läuft auch ohne Browser)
   welt.js                       Boden-Bild mit Schatten, Bild-Cache, Durchläufe (Tage)
   render.js                     Zeichnen, Häuser öffnen, Licht, Effekte, Sprechblasen, Anklicken
-  ton.js                        Geräusche (WebAudio), Hörer = verfolgte Figur, Regen/Wind/Dach
+  ton.js                        Ton: Aufnahmen aus assets/ton/ und erzeugte Geräusche, Hörer = verfolgte Figur
   wetter-render.js              Wetter-Effekte: Regen, Ringe, Nebel, Wolkenschatten, Blätter, Schirm, Drachen
 src/catalog/
   farben.js                     Palette, Hauttöne, Stoff- und Haarfarben

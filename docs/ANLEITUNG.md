@@ -16,6 +16,116 @@
   Solche Figuren sollten keine Items verändern und nicht in Begegnungen mit Tages-Figuren stecken.
 - Tageslicht und Uhrzeit: Liste `tag` in `src/world/index.js`.
 
+### Die Woche im neuen Lindmoor (`#neu`)
+
+Im neuen Lindmoor ist ein Durchlauf ein Wochentag: `varianten: 7`, `ctx.k = 0` ist Montag, 4. August 2042, `ctx.k = 6`
+Sonntag, 10. August, der Tag der Abstimmung. Alles, was vom Wochentag abhängt, steht in `src/welt-lindmoor/woche.js`:
+
+- `schultag(k)`, `fuhrnacht(k)` (Dienstag, Freitag), `tobiBeiMira(k)` (Montag bis Mittwoch), `stammtisch(k)`,
+  `geroldAmStammtisch(k)`, `kalleAmStammtisch(k)`, `arbeitstag(k)`, Konstanten `MO` bis `SO`.
+- `WOCHE_WETTER`: das Wetter der Woche (Mo Sonne, Di Sonne, Mi Regen, Do Wind, Fr Nebel, Sa Hitze, So Sonne), mit passenden
+  Übergängen zwischen den Tagen. `wetterFuer(k, TAG, WOCHE_WETTER)` nimmt diese Liste statt `WETTERTAGE`. Ein Wettertag kann
+  `hain: [{ von, bis, meldet: 'sturm' }]` haben: Dann meldet Hain Sturm (Dorfanzeige rot, `ctx.wetter.hainMeldet(t)`),
+  obwohl draußen alles still ist.
+- `FAELLT`: welche Fichte der Wechselparzelle Jorin an welchem Tag fällt; `parzellenZustand(i, k)` rechnet daraus, wie weit
+  jeder Baum am Morgen gewachsen ist (eine Stufe pro Nacht), damit die Woche ohne Sprünge in die nächste übergeht.
+- `tagName(k, wetter)`: die Tagesanzeige unter der Uhr („Mittwoch, 6. August 2042 · Regen · noch 4 Tage bis zur Abstimmung“).
+  Jede Szene kann `tagName` und `tagKurz` mitbringen, sonst bleibt es bei „Tag 2 · Regen“.
+
+Ein Grundtag mit Änderungen je Wochentag (`woche()` aus `src/welt-lindmoor/plan.js`):
+
+```js
+tagesablauf: ({ k }) => plan(kalle, woche(k, [ …Grundtag… ], {
+  [DI]: [['17:45', '5:29', [ …Stammtisch, dann Nachtfuhre… ]]],   // ersetzt alle Einträge von 17:45 bis vor 5:29
+  [SO]: (grund) => [ …ein ganz eigener Sonntag… ],
+}))
+```
+
+Wer an manchen Tagen woanders aufwacht (Tobi bei Ruben, Aurel kommt am Montag mit dem Zug), bekommt `startFuer(ctx)`;
+dann `plan({ ...figur, start: figur.startFuer(ctx) }, …)` aufrufen, damit der Planer vom richtigen Ort aus rechnet.
+
+**Gedanken und Steckbrief je Tag:** `g('8:00', '12:00', 'Text', { tag: 2 })` (oder `tag: [1, 4]`) gilt nur an diesem
+Wochentag und geht dann allen anderen Gedanken vor. `profil.woche = ['Montag …', 'Dienstag …', …]` zeigt im Figurenfenster
+einen Absatz „Heute, Mittwoch, 6. August 2042“.
+Für Lindmoor neu stehen diese Gedanken und Sätze gesammelt in `src/welt-lindmoor/gedanken.js` (`GEDANKEN`, `HEUTE`);
+`index.js` hängt sie mit `mitWoche(figur)` an, so bleiben die Figuren-Dateien und der alte Forst unberührt.
+
+**Fadenszenen** (`src/welt-lindmoor/faeden.js`): `szene(k, { id, titel, beschreibung, t: '13:36', wer, zeilen })` baut eine
+Baukasten-Begegnung (`plausch`), die nur am Wochentag `k` spielt, mit `pflicht: true` (passt sie nicht, warnt das Prüfskript).
+Die Figuren müssen schon dort stehen oder sitzen: Das erledigt ihr Tagesablauf am selben Tag mit einem `woche()`-Fenster.
+Faustregeln, damit die Prüfung sauber bleibt:
+
+- Jede Zeile kostet etwa 3,5 bis 4 Sekunden Loop. In den Arbeitsstunden (8 bis 17 Uhr) sind das rund sieben Minuten
+  Uhrzeit, abends deutlich mehr. Lange Gespräche (der Dorfrat hat 17 Zeilen) brauchen zweieinhalb Stunden Uhrzeit.
+- Alle Beteiligten kommen vor `t` an, und keiner geht vor dem Ende des Gesprächs los: Den nächsten Weg danach mit
+  `{ los: true }` und ein paar Minuten Abstand eintragen. Ein einziger zu früher Aufbruch macht die Szene für alle kaputt.
+- `ROH` (exportiert aus `faeden.js`) enthält alle Szenen als Beschreibung; damit lässt sich die Gesprächsdauer mit
+  `gespraech()` aus `engine/muster.js` nachrechnen, bevor man Zeiten verschiebt.
+- Gemeinsame Orte mehrerer Figuren (Sitzordnung im Saal, Plätze auf dem Lindenfest) stehen in `sonntag.js`.
+- Wer einen Tag absichtlich woanders beendet (Sanne bleibt nach der Geburt bei den Sanders, Aurel steigt am Montag aus dem
+  Zug), bekommt in `startFuer(ctx)` ein `anschluss: true`; dann prüft der Planer nicht, ob die Figur zum Start zurückkehrt.
+
+### Entdecken: Beziehungen, Fundstücke und Spurs Archiv (`#neu`)
+
+Im neuen Lindmoor gibt es die Knöpfe „Netz“ und „Archiv“ und im Figurenfenster den Reiter „Beziehungen“. Das alles spielt
+`src/entdecken.js`, aber nur, wenn die Szene `entdecken: { … }` mitbringt (`src/welt-lindmoor/index.js`); `#alt` und `#jena`
+bleiben, wie sie sind. Die Daten stehen in drei Dateien:
+
+- `beziehungen.js`: die Verbindungen (`BEZIEHUNGEN`), die Lage jeder Figur im Netz (`NETZ_LAGE`, Prozent von Breite und
+  Höhe) und wann Spur das Geheimnis einer Figur kennt (`GEHEIMNIS_DURCH`).
+- `fundstuecke.js`: die Fundstücke mit ihren Tagen und dem Dokument, das man beim Anklicken liest.
+- `spur.js`: was Spur, Hains Beobachtungs-KI, ins Archiv schreibt (`SPUR`, ein bis zwei Sätze je Szene) und wo eine Szene
+  spielt (`ORT`, als Hinweis, solange man sie nicht gesehen hat).
+
+**Wie entdeckt wird:** Viermal pro Sekunde (nicht in jedem Bild) schaut `tick()`, welche Fadenszenen gerade laufen. Eine
+Szene gilt als gesehen, wenn man eine ihrer Figuren verfolgt oder eine ihrer Figuren im Bild ist, und das acht Sekunden
+Spielzeit lang (oder 40 % der Szene), während die Zeit läuft. Springen auf der Zeitleiste zählt nicht. Wer eine Figur
+verfolgt und eine mit ihr verbundene Figur sechs Sekunden lang in der Nähe (unter 4,5 Kacheln) sieht, hat die beiden
+„zusammen gesehen“. Fundstücke zählen beim Anklicken. Gespeichert wird im `speicher` (localStorage, Schlüssel
+`wimmel.entdecken`); ist der gesperrt, bleibt alles für die Sitzung im Speicher der Seite.
+
+**Eine Beziehung hinzufügen** (`BEZIEHUNGEN` in `beziehungen.js`):
+
+```js
+V('kalle', 'jonte', 'arbeit', ['Kranlehrer', 'Lehrling'], 'Kalle bringt Jonte das Kranfahren bei.', {
+  quellen: ['do-skat', 'wetterheft'],      // Szenen-ids (faeden.js) und Fundstück-ids, die dazu gehören
+  geheim: { text: 'Was nicht jeder weiß.', durch: ['fr-fuhre'], hinweis: 'Freitag kurz vor Mitternacht am Holzhof' },
+  // verborgen: true   die ganze Verbindung ist geheim, bis eine Quelle aus geheim.durch gesehen ist
+  // nah: true         eine verborgene Verbindung darf auch durch „zusammen gesehen“ auffliegen
+}),
+```
+
+`als` ist [was a für b ist, was b für a ist]. Arten (`ART`): familie, liebe, freund, arbeit, streit; „Geheimnis“ ist ein
+eigener Filter im Netz für alle Verbindungen mit gelüftetem `geheim`. Szenen, in denen beide mitspielen, zählen von selbst
+als Quelle. Die Stufe (0 verborgen, 1 bekannt, 2 gesehen, 3 verstanden, 4 durchschaut) wächst mit dem Anteil der
+gesehenen Quellen; „durchschaut“ erst, wenn das Geheimnis offen ist und mindestens eine Szene oder ein Fundstück gesehen
+ist. Neue Figur im Netz: in `NETZ_LAGE` einen Platz geben, sonst fehlt sie in der Zeichnung (nicht im Figurenfenster).
+
+**Ein Fundstück hinzufügen** (`FUNDSTUECKE` in `fundstuecke.js`):
+
+```js
+{
+  id: 'brotliste', name: 'Tildes Brotliste', tage: [DI, FR],     // nur an diesen Wochentagen (0 = Montag)
+  neu: { pos: im('backstube', 4, 6), variante: 1, daten: { z: 20 }, innen: true },   // neues kleines Ding …
+  // item: 'hain-2',                                              // … oder ein Ding, das schon da ist (seine id)
+  hinweis: 'Dienstag und Freitag, auf der Ladentheke der Backstube',
+  dok: { stil: 'liste', kopf: '…', unter: '…', tabelle: [['Wer', 'Was'], ['Holzhof', '200 Roggen']], zeilen: ['…', { t: '…', art: 'hand' }] },
+  spur: 'Was Spur ins Archiv schreibt.',
+}
+```
+
+Neue Dinge sind der Katalog-Eintrag `fundsache` (`src/catalog/fundsachen.js`, Varianten: 0 Heft, 1 Zettel, 2 gelber
+Zettel, 3 Zählstreifen; `daten.z` ist die Höhe in Pixeln, auf der es liegt: Bank 9, Tisch 14, Theke 20). Sie sind nur an
+ihren Tagen zu sehen (`fundStart(k)` in den `startZustaende`), blinken kurz auf, bis man sie gefunden hat, und liegen danach
+still da. Ein vorhandenes Ding zeigt an seinen Tagen unter seiner Beschreibung das Dokument. Dokument-Stile
+(`.dok-…` in `css/stil.css`): heft, log, sim, zettel, liste, vertrag, akte, umschlag, funk, bericht, album, zaehler.
+Zeilen-Arten: `durch` (gestrichen), `hand` (Handschrift), `rot`, `klein`, `stempel`. Damit das Stück eine Verbindung
+verrät, seine id in deren `quellen` oder `geheim.durch` eintragen.
+
+**Testen:** Im Admin-Tool zeigt „Entdecken: alles zeigen“ alles auf einmal (ohne den Stand zu löschen), „Entdeckungen
+löschen“ fängt von vorn an (zweimal klicken). `#neu,netz` oder `#neu,archiv` öffnet das Fenster gleich. In der Konsole:
+`WIMMEL.entdecken.stand()`, `.zaehle()`, `.springeSzene('sa-linde')`.
+
 ## 2. Figuren
 
 Eine Datei pro Figur in `src/world/figuren/`. Pflichtfelder:
@@ -308,8 +418,8 @@ tagesablauf: ({ wetter }) => {
   Spritzer und Ringe auf Wasser und Pfützen, nasser Boden mit Pfützen, Nebelschwaden über Teich, Bach und Wiesen,
   Dunst in der Ferne, Wolkenschatten, fliegende Blätter (höchstens 46), Bäume und Gras neigen sich in Böen.
   Nach dem Regen kommen Frösche, Schnecken und Würmer heraus (`froesche`, `schnecken`, `wuermer` in `EFFEKTE`).
-- **Ton** (`src/engine/ton.js`): Regenrauschen draußen, Prasseln aufs Dach (nur wenn der Hörer drinnen ist),
-  Tropfen, Wind und Laub nach den Böen, Frösche bei nassem Boden, Vögel schweigen im Regen.
+- **Ton** (`src/engine/ton.js`, siehe Abschnitt 8): Regenaufnahme draußen, Prasseln aufs Dach (nur wenn der Hörer
+  drinnen ist), Tropfen, Wind nach den Böen, Frösche und Kröten am Wasser bei nassem Boden, Vögel schweigen im Regen.
 
 Ein neues Wetter (zum Beispiel Gewitter) ist ein weiterer Eintrag in `WETTERTAGE` und, falls es neue Arten braucht,
 ein Effekt in `wetter-render.js`. Tag k bekommt `WETTERTAGE[k % WETTERTAGE.length]`; die Zahl der Tage im Loop steht in
@@ -347,7 +457,55 @@ und `art: 'hain'` (Hains E-Papier in Lindmoor). Neue Geräte: Daten zurückgeben
 
 Das Gleiche zeigt das Admin-Tool unter „Prüfung“.
 
-## 8. So beschreibst du mir Änderungen
+## 8. Ton
+
+Alles steht in `src/engine/ton.js`. Es gibt zwei Sorten:
+
+- **Aufnahmen** (CC0) in `assets/ton/`: `atmo/` Hintergrund-Schleifen, `tiere/` und `alltag/` Einzellaute.
+  Urheber und Quelle jeder Datei stehen in `assets/ton/QUELLEN.md`, die Regeln in `assets/README.md` (nur CC0).
+  Geladen wird erst, wenn jemand auf „Ton aus“ klickt (zusammen etwa 17 MB, entpackt etwa 70 MB im Speicher).
+  Was noch lädt oder fehlt, wird durch das alte, im Browser erzeugte Geräusch ersetzt.
+- **Erzeugt** (WebAudio) wird, wofür es keine Aufnahme gibt: Stimmen, Schritte, Axt, Säge, Feuer, Kochen, Drohne,
+  Roboter, Mundharmonika, Prasseln aufs Dach, Tropfen.
+
+Was wann zu hören ist (gesteuert in `update()`, einmal pro Bild):
+
+| Aufnahme | wann und wo |
+|---|---|
+| `wald` (Vögel) | tagsüber, im Wald voll, im Dorf leiser, in der Stadt kaum; still bei Regen, gedämpft im Nebel |
+| `chor` (Vogelchor) | Morgendämmerung, etwa 5 bis 8 Uhr |
+| `grillen` | nachts, auf Wiesen mehr als im Wald, still bei Regen |
+| `bach` | je näher am Wasser (Bodenart `wasser`), desto lauter |
+| `froesche` | am Wasser abends, nachts und bei nassem Boden |
+| `wind` | folgt den Böen aus dem Wetterplan, im Wald etwas mehr |
+| `regen` | folgt der Regenstärke |
+| `markt` (Stimmen) | nach der Zahl der Menschen draußen in der Nähe; am Jenaer Markt zur Marktzeit immer ein wenig |
+| `stadt` | nur am Jenaer Markt (`#jena`) |
+| Tierrufe | an echten Figuren: Fuchs (bellt, nachts Schrei), Reh (schreckt), Wildschwein (grunzt, Frischlinge höher), Waldkauz (ruft nachts im Sitzen), Storch (klappert), Huhn, Katze (miaut, schnurrt aus der Nähe), Flügelschlag beim Losfliegen von Storch, Reiher und Eule |
+| Zufallsereignisse | `UMGEBUNG`: Specht und Kuckuck im Wald, Amsel morgens, abends und nach dem Regen, Krähen über Wiesen, Waldkauz nachts, Fuchsschrei und Reh am Waldrand, Kröten am Ufer, Huhn und Küken am Hühnermobil |
+| Alltag | Baum fällt (wenn Jorins Baum auf `gefaellt` springt), Fahrradklingel (wer mit `Lastenrad`/`Fahrrad` in der Tätigkeit unterwegs ist), Bahn fährt vorbei |
+
+Regeln: Einzellaute nur, wenn die Welt läuft und höchstens mit 4× Tempo; angehalten läuft der Hintergrund halb so
+laut weiter. Höchstens 4 Einzellaute gleichzeitig, jeder Laut hat eine Mindestpause (`ruhe`), Tonhöhe und Lautstärke
+schwanken leicht. Was weiter weg ist, ist leiser, dumpfer und kommt von links oder rechts.
+
+**Neue Aufnahme einbauen:**
+
+1. Datei als MP3 nach `assets/ton/<ordner>/`, Zeile mit Urheber, Quelle und Lizenz in `assets/ton/QUELLEN.md`.
+2. Eintrag in `AUFNAHMEN` oben in `ton.js`, z. B.
+   `eichelhaeher: { datei: 'tiere/eichelhaeher.mp3', laut: .3, ruhe: 30, stellen: [[1.2, 2.0], [5.5, 6.4]] }`.
+   `stellen` sind die Sekunden mit Rufen (sonst wird die ganze Datei gespielt), `wdh`/`abstand` lassen einen Ruf
+   mehrmals kommen, `bis` schneidet lange Dateien ab (spart Speicher). Lautheit wird beim Laden angeglichen.
+3. Auslösen:
+   - an einer Figur: im Abschnitt „Figuren“ von `update()`, z. B.
+     `if (f.art === 'haeher') einmal('raetsch', Math.floor(f.at / 10), () => this.spiele('eichelhaeher', f.x, f.y, { reich: 20 }));`
+   - als Zufallsereignis: Zeile in `UMGEBUNG` (`pro` = Ereignisse pro Minute, `wo` = Art des Orts, `wann` = Bedingung).
+   - als Schleife: `bett: true` im Eintrag und in `update()` bei „Hintergrund“ `this.bett('name', pegel)`.
+
+Prüfen ohne Ohren: In der Konsole zeigt `WIMMEL.ton.statistik` die gespielten Einzellaute, `WIMMEL.ton.pegel` die
+aktuellen Lautstärken, `WIMMEL.ton.fehler` Dateien, die nicht geladen werden konnten.
+
+## 9. So beschreibst du mir Änderungen
 
 Beispiele, die ich direkt umsetzen kann:
 

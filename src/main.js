@@ -8,6 +8,7 @@ import { Ton } from './engine/ton.js';
 import { SUCHAUFTRAEGE as SUCH_LINDMOOR } from './world/suchen.js';
 import { sampleHolen, frageBereich, frageGesperrt, setzeOrt } from './frage.js';
 import { anzeigeHTML } from './anzeigen.js';
+import { starteEntdecken } from './entdecken.js';
 
 // Szenen: Lindmoor (Forst, Dorf, Halt Lindmoor Süd), der Jenaer Markt und das neu gebaute Lindmoor (im Aufbau).
 // Gewählt über die Adresse (#jena, #neu).
@@ -59,6 +60,8 @@ const S = {
   auswahl: null, hover: null, folge: null, maus: null,
   o: { gitter: false, koordinaten: true, wege: true, namen: false, blasen: true, licht: true, ...speicher.get('optionen', {}), dach: false },
 };
+// Abschnitt 5 „Entdecken“ (src/entdecken.js): nur wenn die Szene es mitbringt (neues Lindmoor), sonst null
+let ENT = null;
 
 // Start-Zeit aus dem Link (#t75) oder Figur (#jorin)
 function ausHash() {
@@ -97,10 +100,15 @@ function setzeZeit(T) {
     tagAnzeige();
   }
 }
+// Welcher Tag des Zyklus (0 bis varianten - 1) gerade läuft; im neuen Lindmoor der Wochentag (0 = Montag)
+const tagIndex = () => { const N = WELT.varianten || 1; return ((welt.durchlauf % N) + N) % N; };
+// Eine Szene kann die Tagesanzeige selbst bauen (tagName, tagKurz), sonst „Tag 2 · Regen“
+const tagLang = () => WELT.tagName ? WELT.tagName(tagIndex(), welt.ctx.wetter) : `Tag ${welt.durchlauf + 1}${welt.ctx.wetter ? ' · ' + welt.ctx.wetter.kurz : ''}`;
+const tagKurzText = () => WELT.tagKurz ? WELT.tagKurz(tagIndex(), welt.ctx.wetter) : `Tag ${welt.durchlauf + 1}${welt.ctx.wetter ? ' · ' + welt.ctx.wetter.kurz : ''}`;
 function tagAnzeige() {
   const w = welt.ctx.wetter;
-  $('tag-nr').textContent = 'Tag ' + (welt.durchlauf + 1) + (w ? ' · ' + w.kurz : '');
-  $('tag-nr').title = w ? w.name + ': ' + w.beschreibung : '';
+  $('tag-nr').textContent = tagKurzText();
+  $('tag-nr').title = (WELT.tagName ? tagLang() + '. ' : '') + (w ? w.name + ': ' + w.beschreibung : '');
 }
 tagAnzeige();
 
@@ -148,6 +156,7 @@ function tick(now) {
   const wegeVon = S.o.wege && S.auswahl?.kind === 'fig' ? S.auswahl.ref : null;
   R.frame(S.t, { ...S.o, t: S.t, T: S.T, auswahl: S.auswahl, hover: S.hover, maus: S.maus, wegeVon, folge: S.folge, dachWeg: S.o.dach, zusatzBlasen });
   if (ton.an) vertone();
+  ENT?.tick(now);
   hud(now);
   infoTimer += dt;
   if (infoTimer > 0.25) { infoTimer = 0; if (!$('info').hidden) aktualisiereInfo(); }
@@ -175,8 +184,14 @@ function hud() {
   const h = Math.floor(l.uhr), m = Math.floor((l.uhr - h) * 60);
   setzeWenn('uhrzeit', 'textContent', `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`);
   const wt = welt.ctx.wetter;
-  setzeWenn('loopzeit', 'textContent', `Tag ${welt.durchlauf + 1}${wt ? ' · ' + wt.kurz : ''} · T+${fmt(S.t)}`);
-  setzeWenn('loopzeit', 'title', wt ? wt.name + ': ' + wt.beschreibung : '');
+  if (WELT.tagName) {
+    // Neues Lindmoor: der Wochentag mit Datum steht unter der Uhr, die Loop-Zeit im Hinweis
+    setzeWenn('loopzeit', 'textContent', tagLang());
+    setzeWenn('loopzeit', 'title', `T+${fmt(S.t)}${wt ? ' · ' + wt.name + ': ' + wt.beschreibung : ''}`);
+  } else {
+    setzeWenn('loopzeit', 'textContent', `Tag ${welt.durchlauf + 1}${wt ? ' · ' + wt.kurz : ''} · T+${fmt(S.t)}`);
+    setzeWenn('loopzeit', 'title', wt ? wt.name + ': ' + wt.beschreibung : '');
+  }
   if (!$('admin').hidden) {
     setzeWenn('kopfzeiger', 'left', (Math.round(S.t / L * 4000) / 40) + '%');
     if (document.activeElement !== $('regler')) setzeWenn('regler', 'value', String(Math.round(S.t * 10) / 10));
@@ -224,6 +239,7 @@ const ende = (e) => {
   if (zeiger.size < 2) pinch = null;
   if (zug && !zug.bewegt && e.type === 'pointerup') {
     const p = R.pick(e.clientX, e.clientY);
+    ENT?.klick(p);
     waehle(p);
     suchFund(p);
   }
@@ -304,10 +320,12 @@ const zusatzBlasen = new Map();
 sampleHolen();
 const wetterJetzt = () => { const W = welt.wetterBei(S.t); return !W ? 'Wetter unbekannt' : W.regen > .15 ? 'es regnet' : W.nebel > .3 ? 'Nebel' : W.wind > .5 ? 'windig' : W.wolken > .4 ? 'bewölkt' : 'sonnig'; };
 // Gedanken können an ein Wetter gebunden sein (wetter: 'regen') oder bei einem Wetter fehlen (ohne: 'regen')
+// Und an einen Tag der Woche (tag: 2 oder tag: [1, 4], 0 = Montag): Dann gehen sie an diesem Tag allen anderen vor.
 function gedankeJetzt(p) {
-  const wid = welt.ctx.wetter?.id;
-  const passt = (g) => S.t >= g.von && S.t < g.bis && (!g.ohne || g.ohne !== wid);
-  return ((p.gedanken || []).find(g => g.wetter === wid && passt(g)) || (p.gedanken || []).find(g => !g.wetter && passt(g)))?.text || '';
+  const wid = welt.ctx.wetter?.id, k = tagIndex();
+  const passt = (g) => S.t >= g.von && S.t < g.bis && (!g.ohne || g.ohne !== wid) && (g.tag == null || [].concat(g.tag).includes(k));
+  const alle = (p.gedanken || []).filter(passt);
+  return (alle.find(g => g.tag != null) || alle.find(g => g.wetter === wid) || alle.find(g => !g.wetter))?.text || '';
 }
 
 function zeigeInfo() {
@@ -341,10 +359,11 @@ function aktualisiereInfo(neu) {
         <div id="frage-platz"></div>
         <h3>Aussehen</h3><p>${esc(p.aussehen || '')}</p>
         <h3>Was ${esc(f.name.split(' ')[0])} so tut</h3><ul class="punkte">${(p.taetigkeiten || []).map(x => `<li>${esc(x)}</li>`).join('')}</ul>
-        <h3>Geschichte</h3><p>${esc(p.lore || '')}</p>
+        <h3>Geschichte</h3><p>${esc(p.lore || '')}</p>${p.woche?.[tagIndex()] ? `<h3>${esc(WELT.tagName ? 'Heute, ' + WELT.tagName(tagIndex()).split(' · ')[0] : 'Heute')}</h3><p>${esc(p.woche[tagIndex()])}</p>` : ''}
         <h3>Tagesablauf</h3><ul class="ablauf" id="info-ablauf">${evs.map(e => `<li data-t="${e.t}" class="${e.begegnung ? 'beg' : ''}"><span class="z">${fmt(e.t)}</span><span>${esc(e.text)}</span></li>`).join('')}</ul>`;
       $('btn-folge').onclick = () => { S.folge = S.folge === f.id ? null : f.id; aktualisiereFolgeKnopf(); };
       box.querySelectorAll('#info-ablauf li').forEach(li => li.onclick = () => springe(+li.dataset.t));
+      ENT?.figurFenster(box, f);
       sampleHolen().then(sample => {
         if (!sample || frageGesperrt() || box.dataset.id !== f.id) return;
         const platz = box.querySelector('#frage-platz');
@@ -372,7 +391,8 @@ function aktualisiereInfo(neu) {
     const tafel = it.def.anzeige ? anzeigeHTML(it.def.anzeige(welt.wetterBei(S.t), welt.ctx.wetter, S.t, $('uhrzeit').textContent)) : '';
     // Die Laufschrift-Verzögerung (animation-delay) ändert sich mit jeder Abfrage, gehört aber nicht zum Inhalt:
     // ohne sie im Vergleich wird das Fenster nur neu gebaut, wenn sich wirklich etwas ändert
-    const sig = it.uid + '|' + zst + '|' + jetztText + '|' + tafel.replace(/animation-delay:[^;"]*/g, '');
+    const fund = ENT?.itemHTML(it) || '';   // Fundstück, das heute hier liegt (entdecken.js)
+    const sig = it.uid + '|' + zst + '|' + jetztText + '|' + tafel.replace(/animation-delay:[^;"]*/g, '') + '|' + fund;
     if (!neu && sig === infoSig) return;
     infoSig = sig;
     box.dataset.id = '';
@@ -383,6 +403,7 @@ function aktualisiereInfo(neu) {
       <p style="margin-top:12px">${esc(it.beschreibung)}</p>
       ${!tafel && extra ? `<div class="jetzt">${esc(extra)}</div>` : ''}
       ${tafelNotiz && tafelNotiz.uid === it.uid ? `<div class="jetzt">${esc(tafelNotiz.text)}</div>` : ''}
+      ${fund}
       ${it.def.zustaende ? `<p class="typ">Zustand: ${esc(zst)}</p>` : ''}
       <p class="typ">Katalog-Name: <code>${esc(it.typ)}</code>${it.id.includes('@') ? '' : ` · ID: <code>${esc(it.id)}</code>`}</p>`;
     const sp = itemSprite(it, zst, 0);
@@ -505,6 +526,8 @@ $('btn-ui').onclick = () => setzeUI(true);
 $('btn-ui-an').onclick = () => setzeUI(false);
 $('btn-dach').onclick = () => { S.o.dach = !S.o.dach; $('btn-dach').classList.toggle('an', S.o.dach); $('btn-dach').setAttribute('aria-pressed', S.o.dach); $('btn-dach').textContent = S.o.dach ? 'Dach ab' : 'Dach'; };
 $('btn-ton').onclick = () => {
+  // Beim ersten Einschalten liest der Ton die Karte (Wasser, Wald, Hühnermobil) und lädt die Aufnahmen (assets/ton/)
+  if (!ton.karte) ton.kennen({ W: welt.W, H: welt.H, art: welt.bodenArt, items: welt.items });
   if (ton.an) ton.ausschalten(); else ton.einschalten();
   $('btn-ton').classList.toggle('an', ton.an); $('btn-ton').setAttribute('aria-pressed', ton.an); $('btn-ton').textContent = ton.an ? 'Ton an' : 'Ton aus';
 };
@@ -521,11 +544,16 @@ function vertone() {
   const ereignisse = [];
   const b = zst(welt.ctx.baum);
   if (baumVorher && baumVorher[0] === welt.ctx.baum && baumVorher[1] !== 'gefaellt' && b === 'gefaellt') ereignisse.push({ art: 'krach', x: welt.ctx.baumPos[0], y: welt.ctx.baumPos[1] });
-  baumVorher = [welt.ctx.baum, b];
+  // Die Aufnahme „Baum fällt“ braucht 1,65 s bis zum Aufprall: so früh vorher melden (Weltzeit, nach Tempo)
+  const it = welt.ctx.baum && welt.byId.get(welt.ctx.baum);
+  const bald = it && S.play && b !== 'gefaellt' ? welt.zustand(it, Math.min(L - .01, S.t + 1.65 * S.tempo)) : null;
+  if (bald === 'gefaellt' && baumVorher && baumVorher[0] === welt.ctx.baum && baumVorher[2] !== 'gefaellt') ereignisse.push({ art: 'faellt', x: welt.ctx.baumPos[0], y: welt.ctx.baumPos[1] });
+  baumVorher = [welt.ctx.baum, b, b === 'gefaellt' ? 'gefaellt' : bald];
   const kocht = figs.find(e => e.st.anim === 'kochen');
+  const licht = R.tageslicht(S.t);
   ton.update({
-    hoerer, hoererInnen, schlaeft, zoom, dunkel: R.tageslicht(S.t).dunkel, laeuft: S.play, tempo: S.tempo,
-    figuren: figs.map(e => ({ id: e.ref.id, art: e.ref.fig.art, anim: e.st.anim, at: e.st.at, x: e.gx, y: e.gy, moving: !!e.st.moving, blase: e.st.blase, innen: !!welt.inHaus(e.gx, e.gy), fliegt: (e.st.hoehe || 0) > 30 })),
+    hoerer, hoererInnen, schlaeft, zoom, dunkel: licht.dunkel, uhr: licht.uhr, stadt: SZENE === 'jena', laeuft: S.play, tempo: S.tempo,
+    figuren: figs.map(e => ({ id: e.ref.id, art: e.ref.fig.art, anim: e.st.anim, at: e.st.at, x: e.gx, y: e.gy, moving: !!e.st.moving, blase: e.st.blase, innen: !!e.inH, fliegt: (e.st.hoehe || 0) > 30, klein: !!(e.ref.fig.aussehen?.frischling || e.ref.fig.aussehen?.kitz), taetigkeit: e.st.taetigkeit })),
     feuer: zst('feuer') === 'brennt' ? pos('feuer') : null, kocht: kocht ? [kocht.gx, kocht.gy] : null,
     teich: WELT.effekte?.libellen?.[0] || [0, 0], ereignisse, wetter: welt.wetterBei(S.t),
   });
@@ -787,6 +815,7 @@ window.WIMMEL.such = { SUCH, trifft: suchTrifft, springe, S }; // für Tests und
 suchZeige();
 
 // ---------------- Start ----------------
+ENT = starteEntdecken({ WELT, welt, S, R, speicher, esc, $, jetzt, setzeZeit, setzePlay, zeigeInfo, tagIndex, schmal, knoepfeHoehe });
 ausHash();
 window.addEventListener('hashchange', ausHash);
 toggleAdmin(speicher.get('admin', window.innerWidth >= 700));

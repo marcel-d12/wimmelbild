@@ -142,7 +142,7 @@ body.admin-offen .fenster { max-height: calc(100% - 84px - var(--admin-h, 180px)
 .marken b { font-size: 12px; font-weight: 600; }
 
 /* Nur das Bild: Oberfläche ausgeblendet (Taste H) */
-body.ohne-ui .kopf, body.ohne-ui .knoepfe, body.ohne-ui .fenster, body.ohne-ui .admin, body.ohne-ui .tip, body.ohne-ui .such-abzeichen, body.ohne-ui .such-toast { display: none !important; }
+body.ohne-ui .kopf, body.ohne-ui .knoepfe, body.ohne-ui .fenster, body.ohne-ui .admin, body.ohne-ui .tip, body.ohne-ui .such-abzeichen, body.ohne-ui .such-toast, body.ohne-ui .ent-toast { display: none !important; }
 #btn-ui-an { position: fixed; right: 12px; bottom: 12px; width: 44px; height: 44px; border: 2px solid var(--ink); border-radius: 50%; background: var(--papier); font-size: 20px; opacity: .35; transition: opacity .2s; }
 #btn-ui-an:hover, #btn-ui-an:focus-visible { opacity: 1; }
 
@@ -313,3 +313,146 @@ button.tafel-zeile:hover, button.tafel-zeile:focus-visible { background-color: #
 .pm-tasten button:focus-visible { outline: 3px solid #2f86d0; outline-offset: 2px; }
 .pm-tasten .pm-test { background: linear-gradient(#d8484c, #a82c30); padding: 8px 12px; }
 @media (prefers-reduced-motion: reduce) { .tafel-preis.nacht .pm-zeile.alt .pm-z i.an, .tafel-preis.nacht .pm-zeile.alt .pm-komma { animation: none; } }
+
+/* ---------- Entdecken: Beziehungen, Netz, Fundstücke, Spurs Archiv (src/entdecken.js) ---------- */
+.ent-reiter { display: flex; gap: 6px; margin: 14px 0 4px; border-bottom: 2px solid var(--ink); }
+.ent-reiter button { min-height: 40px; padding: 0 12px; border: 2px solid var(--ink); border-bottom: 0; border-radius: 8px 8px 0 0; background: var(--papier2); font-weight: 700; font-size: 15px; margin-bottom: -2px; }
+.ent-reiter button.an { background: var(--papier); box-shadow: inset 0 3px 0 var(--tuerkis); }
+.ent-zahl { font-size: 12px; font-weight: 700; color: #1d5f66; font-variant-numeric: tabular-nums; }
+.ent-kopfzeile { font-size: 14px; color: #5a4a6a; margin: 10px 0 6px !important; }
+.ent-liste { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.ent-zeile { display: grid; grid-template-columns: 52px 1fr; gap: 10px; align-items: start; padding: 6px; border: 2px solid #e2d6b8; border-radius: 8px; background: #fffaf0; font-size: 14px; }
+.ent-zeile.geheim { border-color: #b9a8ff; background: #f6f2ff; }
+.ent-zeile.ungesehen { border-style: dashed; background: transparent; }
+.ent-zeile b { font-size: 15px; }
+.ent-zeile p { margin: 4px 0 0 !important; font-size: 14px !important; line-height: 1.4; }
+.ent-knopf { padding: 0; border: 2px solid var(--ink); border-radius: 8px; background: none; line-height: 0; overflow: hidden; }
+.ent-knopf:hover { box-shadow: 0 0 0 2px var(--gold); }
+.ent-knopf.stumm { display: inline-block; border-style: dashed; cursor: default; }
+.ent-bild { width: 48px; height: 48px; object-fit: contain; object-position: center bottom; image-rendering: pixelated; background: linear-gradient(#bfe6c0, #7cc07a); display: block; }
+.ent-knopf.stumm .ent-bild { background: linear-gradient(#d8d0e0, #b0a8c0); }
+.ent-bild.gross { width: 52px; height: 52px; }
+.ent-als { color: #5a4a6a; }
+.ent-art { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 700; border: 2px solid var(--f); border-radius: 99px; padding: 0 7px; line-height: 1.5; white-space: nowrap; }
+.ent-art::before { content: ''; width: 7px; height: 7px; border-radius: 2px; background: var(--f); }
+.ent-stufe { display: flex; align-items: center; gap: 8px; margin-top: 3px; }
+.ent-stufe small { font-size: 12px; color: #1d5f66; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
+/* Stufe als kleine Signalanzeige: vier schräge Segmente, die aufleuchten */
+.ent-meter { display: inline-flex; gap: 3px; padding: 3px 5px; background: #15161d; border-radius: 4px; }
+.ent-meter i { width: 11px; height: 8px; transform: skewX(-18deg); background: #2a3240; box-shadow: inset 0 0 0 1px #3a4656; }
+.ent-meter i.an { background: #3fe0cf; box-shadow: 0 0 5px #3fe0cf, inset 0 -2px 0 #1fa69a; }
+.ent-raetsel { color: #5a4a6a; font-style: italic; }
+.ent-raetsel b { font-style: normal; font-family: ui-monospace, Consolas, monospace; letter-spacing: .12em; color: #8a6bff; }
+.ent-geheim-text { background: #efe8ff; border-left: 4px solid #8a6bff; padding: 4px 8px; border-radius: 0 6px 6px 0; }
+
+/* Spur spricht: dunkles Terminal mit türkiser Schrift */
+.ent-spurbox { margin: 10px 0 6px; padding: 8px 10px; background: #15161d; color: #a8f2e8; border: 2px solid var(--tuerkis); border-radius: 8px; font: 13px/1.45 ui-monospace, 'Cascadia Mono', Consolas, monospace; }
+.ent-spurbox.gross { font-size: 13.5px; }
+.ent-spur-name { display: inline-block; margin-right: 6px; padding: 0 6px; border-radius: 4px; background: #3fe0cf; color: #15161d; font: 800 11px/1.6 ui-monospace, Consolas, monospace; letter-spacing: .12em; text-transform: uppercase; vertical-align: 1px; }
+.ent-spur { margin: 3px 0 0 !important; font: 13px/1.4 ui-monospace, 'Cascadia Mono', Consolas, monospace !important; color: #1d5f66; }
+.ent-spur::before { content: '› '; color: var(--tuerkis); font-weight: 700; }
+.ent-toast { position: fixed; left: 50%; top: 96px; transform: translateX(-50%); z-index: 7; max-width: min(460px, calc(100% - 24px)); min-height: 44px; padding: 8px 14px; text-align: left; background: #15161d; color: #e8fffb; border: 2px solid #3fe0cf; border-radius: 10px; box-shadow: 0 3px 0 #1b1030, 0 0 14px rgba(63, 224, 207, .45); font: 600 14px/1.4 ui-monospace, 'Cascadia Mono', Consolas, monospace; }
+.ent-toast.rein { animation: ent-rein .35s ease-out; }
+@keyframes ent-rein { from { opacity: 0; transform: translate(-50%, -10px); } to { opacity: 1; transform: translate(-50%, 0); } }
+.ent-neu { display: inline-block; min-width: 20px; margin-left: 4px; padding: 0 6px; border-radius: 99px; background: var(--rot); color: #fff; font-size: 12px; line-height: 20px; vertical-align: 1px; }
+
+/* Netz */
+.ent-netz-fenster h2 { margin-right: 44px; }
+.ent-stand { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; font-weight: 700; margin-bottom: 8px; }
+.ent-stand .ent-balken { flex: 1 1 200px; }
+.ent-balken { display: block; height: 12px; border: 2px solid var(--ink); border-radius: 99px; background: var(--papier2); overflow: hidden; margin: 6px 0 10px; }
+.ent-balken i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--tuerkis), #3fe0cf); transition: width .4s; }
+.ent-filter { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.ent-filter button { min-height: 36px; padding: 0 10px; border: 2px solid var(--ink); border-radius: 99px; background: var(--papier); font-weight: 700; font-size: 14px; display: inline-flex; align-items: center; gap: 6px; }
+.ent-filter button[style]::before { content: ''; width: 10px; height: 10px; border-radius: 3px; background: var(--f); }
+.ent-filter button.an { background: var(--gold); }
+.ent-flaeche { position: relative; width: 100%; aspect-ratio: 1000 / 620; min-height: 360px; border: 2px solid var(--ink); border-radius: 10px; overflow: hidden;
+  background: radial-gradient(circle at 50% 46%, #22304a 0, #15161d 70%), #15161d; background-image: linear-gradient(rgba(63, 224, 207, .07) 1px, transparent 1px), linear-gradient(90deg, rgba(63, 224, 207, .07) 1px, transparent 1px), radial-gradient(circle at 50% 46%, #22304a 0, #15161d 70%); background-size: 24px 24px, 24px 24px, auto; }
+.ent-flaeche svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.ent-linie { transition: opacity .2s; }
+.ent-linie.blass { opacity: .5; }
+.ent-linie.aus { opacity: .07; }
+.ent-knoten { position: absolute; transform: translate(-50%, -38%); display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 0; border: 0; background: none; color: #fffdf6; transition: opacity .2s; }
+.ent-knoten .ent-bild { width: 42px; height: 42px; border: 2px solid #9ff2e6; border-radius: 8px; background: linear-gradient(#3a5a4a, #24443a); box-shadow: 0 2px 0 #000; }
+.ent-knoten span { font-size: 12px; font-weight: 700; line-height: 1.3; padding: 0 5px; border-radius: 4px; background: rgba(21, 22, 29, .85); white-space: nowrap; }
+.ent-knoten:hover .ent-bild { border-color: var(--gold); }
+.ent-knoten.an .ent-bild { border-color: var(--gold); box-shadow: 0 0 0 2px var(--gold), 0 0 14px var(--gold); }
+.ent-knoten.aus { opacity: .3; }
+.ent-netz-info { margin-top: 12px; }
+.ent-info-kopf { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; }
+.ent-info-kopf h3 { margin: 0; font-size: 20px; color: var(--rot); }
+.ent-info-kopf .aktion { margin-left: auto; min-height: 44px; padding: 0 14px; border: 2px solid var(--ink); border-radius: 8px; background: var(--gold); box-shadow: var(--schatten); font-weight: 700; }
+.ent-netz-info .ent-liste { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+
+/* Archiv */
+.fenster.ent-archiv { left: 12px; right: auto; top: 96px; width: min(420px, calc(100% - 24px)); }
+.ent-archiv-kopf { display: flex; align-items: center; gap: 12px; margin-right: 44px; }
+.ent-archiv-kopf h2 { font-size: 24px; color: var(--rot); }
+.ent-auge { flex: none; width: 36px; height: 36px; border-radius: 8px; background: #15161d; border: 2px solid var(--ink); box-shadow: inset 0 0 0 7px #15161d, inset 0 0 0 11px #3fe0cf, inset 0 0 0 14px #15161d, inset 0 0 0 18px #a8f2e8; }
+.ent-stand-zeile { margin: 8px 0 0 !important; font-size: 14px !important; }
+.ent-archiv details { border: 2px solid #e2d6b8; border-radius: 8px; margin: 6px 0; background: #fffaf0; }
+.ent-archiv summary { cursor: pointer; padding: 8px 10px; display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.ent-mini { font-size: 13px; color: #5a4a6a; font-variant-numeric: tabular-nums; }
+.ent-eintraege { list-style: none; margin: 0; padding: 0 8px 8px; display: flex; flex-direction: column; gap: 4px; }
+.ent-eintrag { display: grid; grid-template-columns: 46px 1fr auto; gap: 8px; align-items: start; padding: 6px; border-radius: 6px; background: var(--papier); font-size: 14px; }
+.ent-eintrag .z { font-variant-numeric: tabular-nums; color: #5a4a6a; padding-top: 1px; }
+.ent-eintrag.ungesehen { background: transparent; border: 2px dashed #e2d6b8; }
+.ent-eintrag.ungesehen b { font-family: ui-monospace, Consolas, monospace; color: #8a6bff; letter-spacing: .12em; }
+.ent-eintrag p, .ent-fund p { margin: 2px 0 0 !important; font-size: 13px !important; }
+.ent-spring { min-height: 34px; padding: 0 10px; border: 2px solid var(--ink); border-radius: 6px; background: var(--papier); box-shadow: 0 2px 0 var(--ink); font-weight: 700; font-size: 13px; }
+.ent-spring:hover { background: var(--gold); }
+.ent-funde { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.ent-fund { padding: 8px; border: 2px solid var(--ink); border-radius: 8px; background: #fffaf0; display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; align-items: start; font-size: 14px; }
+.ent-fund p { grid-column: 1; }
+.ent-fund .ent-spring { grid-column: 2; grid-row: 1 / span 2; }
+.ent-fund.ungesehen { border: 2px dashed #d8ccb0; background: transparent; }
+.ent-fund.ungesehen b { font-family: ui-monospace, Consolas, monospace; color: #8a6bff; letter-spacing: .12em; }
+.admin button.klein.warn { background: var(--rot); color: #fff; }
+
+/* Dokumente der Fundstücke: sehen aus wie das echte Papier */
+.dok { margin: 8px 0; padding: 12px 14px; border-radius: 3px; box-shadow: 0 3px 0 rgba(27, 16, 48, .35); font-size: 14px; line-height: 1.45; color: #2a2438; }
+.dok p { margin: 4px 0 !important; font-size: inherit !important; }
+.dok-kopf { font-weight: 800; font-size: 15px; }
+.dok-unter { font-size: 12px; opacity: .75; margin-bottom: 6px; }
+.dok table { width: 100%; border-collapse: collapse; margin: 6px 0; font-size: 13px; }
+.dok th { text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; opacity: .7; border-bottom: 1px solid currentColor; padding: 2px 4px; }
+.dok td { padding: 3px 4px; vertical-align: top; border-bottom: 1px dotted rgba(0, 0, 0, .18); }
+.dz-durch { text-decoration: line-through; text-decoration-thickness: 2px; opacity: .65; }
+.dz-hand { font-family: 'Segoe Print', 'Bradley Hand', 'Comic Sans MS', 'Comic Neue', cursive; color: #2a3a8a; }
+.dz-rot { color: #e2574c; }
+.dz-klein { font-size: 12px !important; opacity: .72; }
+.dz-stempel { display: inline-block; margin: 6px 0 !important; padding: 0 8px; border: 3px solid #c43f3a; border-radius: 4px; color: #c43f3a; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; transform: rotate(-5deg); }
+.dok-heft { background: repeating-linear-gradient(#fffdf6 0 22px, #b8d0e8 22px 23px); border-left: 4px double #e0a0a0; color: #4a4a5a; font-family: 'Segoe Print', 'Bradley Hand', 'Comic Sans MS', cursive; }
+.dok-heft .dok-kopf { font-family: inherit; }
+.dok-log, .dok-sim, .dok-zaehler, .dok-zettel { font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace; font-size: 12.5px; }
+.dok-log { background: #10141a; color: #b6f5c8; border: 2px solid #2f6e3c; white-space: pre-wrap; }
+.dok-sim { background: #0e1630; color: #9fd4ff; border: 2px solid #3a5a9a; }
+.dok-zaehler { background: #b8c8a0; color: #1e2a14; border: 4px solid #3a4a5e; border-radius: 8px; box-shadow: inset 0 0 0 2px #9aae80, 0 3px 0 #1b1030; }
+.dok-zettel { background: #fff7c8; border: 2px dashed #c8b060; }
+.dok-liste { background: #f0deb8; color: #4a3220; font-family: 'Segoe Print', 'Bradley Hand', 'Comic Sans MS', cursive; }
+.dok-vertrag { background: #fffdf6; border: 1px solid #c8c0b0; font-family: Georgia, 'Times New Roman', serif; }
+.dok-akte { background: #e8c88a; border-top: 14px solid #d4b070; color: #3a2a10; text-align: center; }
+.dok-umschlag { background: #f2ecd8; border: 2px solid #c8b890; text-align: center; font-family: 'Segoe Print', 'Bradley Hand', 'Comic Sans MS', cursive; }
+.dok-umschlag p:first-of-type { font-size: 28px !important; font-weight: 800; letter-spacing: .1em; }
+.dok-funk { background: #fff; border: 2px solid #e57ab0; color: #3a3a8a; font-family: 'Segoe Print', 'Bradley Hand', 'Comic Sans MS', cursive; }
+.dok-funk .dok-unter { color: #c43f3a; opacity: 1; font-weight: 800; }
+.dok-bericht { background: #fff; border-top: 8px solid #2a5aa0; font-family: Georgia, 'Times New Roman', serif; }
+.dok-album { background: #2a2a34; color: #f2ecd8; border: 6px solid #3a3a48; }
+.dok-album p { background: #f2ecd8; color: #2a2438; padding: 6px 8px; border-radius: 2px; }
+.dok-album .dz-hand, .dok-album .dz-klein { background: none; color: #f2ecd8; padding: 0 2px; }
+
+@media (max-width: 700px) {
+  .fenster.ent-archiv { left: 8px; right: 8px; width: auto; top: auto; }
+  .ent-toast { top: 64px; }
+  .ent-flaeche { min-height: 300px; }
+  .ent-knoten .ent-bild { width: 26px; height: 26px; border-radius: 6px; }
+  .ent-knoten span { font-size: 10px; }
+  .ent-netz-info .ent-liste { grid-template-columns: 1fr; }
+}
+/* Mit Netz und Archiv hat die Knopfleiste zwei Knöpfe mehr: auf mittleren Bildschirmen den Untertitel weglassen
+   und die Knöpfe etwas schmaler machen, damit Titel, Uhr und Knöpfe sich weniger überdecken */
+@media (min-width: 701px) and (max-width: 1800px) {
+  body.mit-entdecken .titel p { display: none; }
+  body.mit-entdecken .knoepfe { gap: 6px; }
+  body.mit-entdecken .knoepfe button { padding: 0 10px; font-size: 15px; }
+}

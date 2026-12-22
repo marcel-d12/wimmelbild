@@ -109,16 +109,18 @@ function rohwerte(tag, t) {
 
 // Alles, was sich aufsummiert (Nässe, Tankstand, Drehwinkel der Windräder), wird einmal pro Sekunde
 // vorberechnet. Nässe und Tank laufen über die Tagesgrenze weiter: Tag k beginnt, wie Tag k-1 aufgehört hat.
+// Eine Szene darf eine eigene Liste von Wettertagen mitbringen (das neue Lindmoor: eine Woche mit sieben Tagen);
+// die Tabellen werden je Liste einmal berechnet.
 const L = 600;
-let TABELLEN = null;
-function tabellen() {
-  if (TABELLEN) return TABELLEN;
-  const N = WETTERTAGE.length;
-  const out = WETTERTAGE.map(() => ({ nass: new Float32Array(L + 1), tank: new Float32Array(L + 1), phase: new Float32Array(L + 1), roh: [] }));
+const TABELLEN = new WeakMap();
+function tabellen(TAGE) {
+  if (TABELLEN.has(TAGE)) return TABELLEN.get(TAGE);
+  const N = TAGE.length;
+  const out = TAGE.map(() => ({ nass: new Float32Array(L + 1), tank: new Float32Array(L + 1), phase: new Float32Array(L + 1), roh: [] }));
   let nass = 0, tank = .45;
   for (let runde = 0; runde < 3; runde++) {
     for (let k = 0; k < N; k++) {
-      const tag = WETTERTAGE[k], o = out[k];
+      const tag = TAGE[k], o = out[k];
       let phase = 0;
       for (let t = 0; t <= L; t++) {
         const w = rohwerte(tag, t);
@@ -132,7 +134,8 @@ function tabellen() {
       }
     }
   }
-  return (TABELLEN = out);
+  TABELLEN.set(TAGE, out);
+  return out;
 }
 
 const lerp = (arr, t) => { const i = Math.max(0, Math.min(L - 1, Math.floor(t))), f = Math.max(0, Math.min(1, t - i)); return arr[i] + (arr[i + 1] - arr[i]) * f; };
@@ -147,11 +150,15 @@ export function uhrzeit(t, tabelle) {
   return `${h}:${String(m).padStart(2, '0')}`;
 }
 
-// Wetter für Durchlauf k (wird in ctx.wetter gesteckt)
-export function wetterFuer(k, tageslicht) {
-  const N = WETTERTAGE.length;
+// Wetter für Durchlauf k (wird in ctx.wetter gesteckt). tage: eigene Liste der Szene, sonst WETTERTAGE.
+// Ein Wettertag kann außerdem `hain: [{ von, bis, meldet: 'sturm' }]` haben: Dann meldet Hain in diesem Fenster
+// Sturm, egal wie das echte Wetter ist (bei(t).hain === 'sturm', die Dorfanzeige zeigt es), und `vorhersage: '…'`
+// ersetzt den Satz, den wetter.vorhersage() sonst bildet.
+export function wetterFuer(k, tageslicht, tage = WETTERTAGE) {
+  const N = tage.length;
   const v = ((k % N) + N) % N;
-  const tag = WETTERTAGE[v], tab = tabellen()[v];
+  const tag = tage[v], tab = tabellen(tage)[v];
+  const hain = (tag.hain || []).map(h => [zeit(h.von), zeit(h.bis), h.meldet]);
   const bei = (t) => {
     t = Math.max(0, Math.min(L, zeit(t)));
     const i = Math.floor(t), f = t - i, a = tab.roh[i], b = tab.roh[Math.min(L, i + 1)];
@@ -162,6 +169,7 @@ export function wetterFuer(k, tageslicht) {
       nass: lerp(tab.nass, t), tank: lerp(tab.tank, t), phase: lerp(tab.phase, t),
       // Böen: wind schwankt um bis zu ±25 %, gleichmäßig und vorhersagbar
       boe: wind * (.82 + .14 * Math.sin(t * .63) + .1 * Math.sin(t * 1.71 + 1.3) + .06 * Math.sin(t * 3.1)),
+      hain: hain.length ? hain.find(([a, b]) => t >= a && t < b)?.[2] || null : null,
     };
   };
   const schauer = tag.abschnitte.filter(a => a.art === 'regen').map(a => [zeit(a.von), zeit(a.bis)]);
@@ -174,11 +182,14 @@ export function wetterFuer(k, tageslicht) {
     windig: (t, schwelle = .5) => bei(t).wind > schwelle,
     schauer, uhr,
     // Das Wetter von morgen (für Vorhersagen: „morgen ab 8:28 Regen“)
-    morgen: () => wetterFuer(k + 1, tageslicht),
+    morgen: () => wetterFuer(k + 1, tageslicht, tage),
     // Das Wetter von gestern (für Figuren, deren Nacht in den nächsten Tag hineinreicht, z.B. die Karawane)
-    gestern: () => wetterFuer(k - 1, tageslicht),
+    gestern: () => wetterFuer(k - 1, tageslicht, tage),
+    // Meldet Hain zur Zeit t etwas anderes als das echte Wetter? ('sturm' oder null)
+    hainMeldet: (t) => bei(t).hain,
     // Kurze Vorhersage in Worten, wie sie Bernd und die KIs ansagen
     vorhersage: () => {
+      if (tag.vorhersage) return tag.vorhersage;
       const nb = tag.abschnitte.find(x => x.art === 'nebel');
       if (schauer.length) return `Regen ${ansage()}`;
       if (nb) return `Nebel bis ${uhr(nb.bis)}, danach Sonne`;
