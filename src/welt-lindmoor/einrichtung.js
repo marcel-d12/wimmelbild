@@ -87,7 +87,7 @@ M('cafe', 'nasszelle', 2, 7, { id: 'bad-cafe', r: 2, zustand: 'frei', beschreibu
 
 // ------------------------------------------------ Lindenhaus mit Dorfschule
 M('lindenhaus', 'bett', 1, 1, { id: 'bett-hanne', zustand: 'belegt', name: 'Hannes Bett', beschreibung: 'Mit einer Decke aus 64 Strickquadraten, jedes von jemand anderem aus dem Dorf.' });
-M('lindenhaus', 'schrank', 2, 1, { name: 'Hannes Schrank', beschreibung: 'Darin der Schlüsselbund für alles in Lindmoor, was noch einen Schlüssel hat (drei Dinge), und ein Fotoalbum. Auf der letzten Seite: Tobi mit vier, daneben ein Zeitungsfoto von 2019, ein Junge aus Zürich bei einem Mathewettbewerb. Hanne hat es aus der Zeitung geschnitten und weiß selbst nicht genau, warum.' });
+M('lindenhaus', 'schrank', 2, 1, { id: 'schrank-hanne', name: 'Hannes Schrank', beschreibung: 'Darin der Schlüsselbund für alles in Lindmoor, was noch einen Schlüssel hat (drei Dinge), und ein Fotoalbum. Auf der letzten Seite: Tobi mit vier, daneben ein Zeitungsfoto von 2019, ein Junge aus Zürich bei einem Mathewettbewerb. Hanne hat es aus der Zeitung geschnitten und weiß selbst nicht genau, warum.' });
 M('lindenhaus', 'sessel', 4, 1, { r: 2 });
 M('lindenhaus', 'tisch', 3, 2, { name: 'Hannes Tisch', beschreibung: 'Darauf die Tagesordnung für Sonntag, mit der Hand geschrieben. Punkt 1: „Stimmrecht für Hain“. Punkt 2: „Verschiedenes“. Bei Punkt 2 hat sie ein Fragezeichen gemalt und wieder ausradiert.' });
 M('lindenhaus', 'kueche', 2, 4, { r: 2 });
@@ -123,7 +123,7 @@ M('kalle', 'nasszelle', 2, 2, { id: 'bad-kalle', r: 1, zustand: 'frei' });
 M('kalle', 'werkbank', 4, 1, { r: 0, name: 'Kalles Werkbank', beschreibung: 'Ein Modell des Sägewerks Moorbach, Maßstab 1:87, wie es 2030 aussah. Mit Menschen. Kalle baut seit acht Jahren daran.' });
 M('kalle', 'kuehlschrank', 1, 5, { name: 'Kalles Kühlschrank', beschreibung: 'Darin: Bier, Leberwurst und ein halbes Brot von Krume & Korn. Er kauft es nicht, sagt er. Es liegt einfach da.' });
 M('kalle', 'ofen', 3, 5);
-M('kalle', 'tisch', 4, 5, { name: 'Kalles Küchentisch', beschreibung: 'Ein Skatblock, zwei Spiele Karten, ein Umschlag mit Bargeld. Bargeld gibt es seit 2038 fast nicht mehr. Kalle bekommt seins trotzdem.' });
+M('kalle', 'tisch', 4, 5, { id: 'tisch-kalle', name: 'Kalles Küchentisch', beschreibung: 'Ein Skatblock, zwei Spiele Karten, ein Umschlag mit Bargeld. Bargeld gibt es seit 2038 fast nicht mehr. Kalle bekommt seins trotzdem.' });
 M('kalle', 'sessel', 5, 5, { r: 1 });
 
 // ------------------------------------------------ Wiebkes Haus
@@ -184,7 +184,7 @@ M('gesundheit', 'stuhl', 5, 1, { r: 3, name: 'Patientenstuhl' });
 M('gesundheit', 'aktenschrank', 5, 3, { name: 'Patientenakten', beschreibung: 'Abgeschlossen. Den Schlüssel trägt Selma an einer Kette. In der Schublade B liegt eine Akte, die sie seit Juni jeden Abend wieder hineinlegt.' });
 M('gesundheit', 'mikroskop', 1, 5);
 M('gesundheit', 'kuehlschrank', 3, 5, { name: 'Probenkühlschrank' });
-M('gesundheit', 'aktenschrank', 1, 6, { name: 'Selmas verschlossener Schrank', beschreibung: 'Ein zweiter Aktenschrank, nur für Befunde aus Jena. Auf einem Ordnerrücken steht „B.“' });
+M('gesundheit', 'aktenschrank', 1, 6, { id: 'schrank-selma', name: 'Selmas verschlossener Schrank', beschreibung: 'Ein zweiter Aktenschrank, nur für Befunde aus Jena. Auf einem Ordnerrücken steht „B.“' });
 M('gesundheit', 'liege', 5, 5, { r: 0 });
 M('gesundheit', 'waschtisch', 5, 6);
 
@@ -204,7 +204,7 @@ M('okafor', 'bett', 1, 1, { id: 'bett-ines', zustand: 'belegt', name: 'Ines’ B
 M('okafor', 'nachttisch', 2, 1);
 M('okafor', 'kueche', 6, 1, { r: 1, name: 'Küche', beschreibung: 'Kocht mit Strom vom eigenen Dach. Auf dem Kühlschrank: der Gartendienst-Plan, ein Bild von Krume mit Schnupfen und eine Einladung zum Lindenfest, auf der Ines „Mira + J.?“ notiert hat.' });
 M('okafor', 'stuhl', 4, 2, { r: 2 });
-M('okafor', 'tisch', 4, 1, { name: 'Küchentisch', beschreibung: 'Hier macht Lene Hausaufgaben und schreibt Artikel für den Lindmoor-Funk. Heute: „Wer hat das Holz?“' });
+M('okafor', 'tisch', 4, 1, { id: 'tisch-okafor', name: 'Küchentisch', beschreibung: 'Hier macht Lene Hausaufgaben und schreibt Artikel für den Lindmoor-Funk. Heute: „Wer hat das Holz?“' });
 M('okafor', 'nasszelle', 1, 5, { id: 'bad-okafor', r: 3, zustand: 'frei' });
 M('okafor', 'bett', 3, 5, { id: 'bett-lene', r: 1, zustand: 'belegt', name: 'Lenes Bett', beschreibung: 'Voller Kuscheltiere. Eins davon ist ein gestrickter Bäckerroboter.' });
 M('okafor', 'buecherregal', 6, 5, { r: 1, variante: 1, name: 'Lenes Regal', beschreibung: 'Steine, Federn, ein Storchenei (leer, offiziell gefunden) und 31 Bücher über Tiere.' });
