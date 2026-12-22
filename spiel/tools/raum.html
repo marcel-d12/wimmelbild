@@ -1,0 +1,10 @@
+<!doctype html><meta charset=utf-8><style>body{margin:0;background:#12222b}canvas{image-rendering:pixelated}</style><body><script type=module>
+import { Raum, weg } from '../src/gfx/raum.js'; import { RAEUME } from '../src/welt/raeume.js';
+import { figurSprite } from '../src/gfx/figur.js'; import { wesenSprite } from '../src/gfx/wesen.js'; import { dingSprite } from '../src/gfx/raum.js';
+const id=location.search.slice(1)||'platz', R=new Raum(RAEUME[id]); const t=performance.now(); R.backe(); const t2=performance.now();
+for(const a of R.anim) R.lege(dingSprite(a.d.id,a.d.dr,a.d.f,1),a.d.x*32,a.d.y*32,a.d.z||0,a.di+1);
+const c=document.createElement('canvas');c.width=R.w;c.height=R.h;const g=c.getContext('2d'),im=g.createImageData(R.w,R.h);new Uint32Array(im.data.buffer).set(R.px);g.putImageData(im,0,0);document.body.append(c);
+// Prüfen: unerreichbare Kacheln
+let un=[];const s=R.def.tore[0].t[0]; for(let y=0;y<R.H;y++)for(let x=0;x<R.B;x++) if(R.frei(x,y)&&!(x===s[0]&&y===s[1])&&!weg(R,s[0],s[1],x,y)) un.push(x+','+y);
+window.info=[R.w,R.h,Math.round(t2-t),'unerreichbar '+un.join(' ')];
+</script>
