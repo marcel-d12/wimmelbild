@@ -8,6 +8,7 @@ import { Ton } from './engine/ton.js';
 import { SUCHAUFTRAEGE as SUCH_LINDMOOR } from './world/suchen.js';
 import { sampleHolen, frageBereich, frageGesperrt, setzeOrt } from './frage.js';
 import { anzeigeHTML } from './anzeigen.js';
+import { starteEntdecken } from './entdecken.js';
 
 // Szenen: Lindmoor (Forst, Dorf, Halt Lindmoor Süd), der Jenaer Markt und das neu gebaute Lindmoor (im Aufbau).
 // Gewählt über die Adresse (#jena, #neu).
@@ -59,6 +60,8 @@ const S = {
   auswahl: null, hover: null, folge: null, maus: null,
   o: { gitter: false, koordinaten: true, wege: true, namen: false, blasen: true, licht: true, ...speicher.get('optionen', {}), dach: false },
 };
+// Abschnitt 5 „Entdecken“ (src/entdecken.js): nur wenn die Szene es mitbringt (neues Lindmoor), sonst null
+let ENT = null;
 
 // Start-Zeit aus dem Link (#t75) oder Figur (#jorin)
 function ausHash() {
@@ -153,6 +156,7 @@ function tick(now) {
   const wegeVon = S.o.wege && S.auswahl?.kind === 'fig' ? S.auswahl.ref : null;
   R.frame(S.t, { ...S.o, t: S.t, T: S.T, auswahl: S.auswahl, hover: S.hover, maus: S.maus, wegeVon, folge: S.folge, dachWeg: S.o.dach, zusatzBlasen });
   if (ton.an) vertone();
+  ENT?.tick(now);
   hud(now);
   infoTimer += dt;
   if (infoTimer > 0.25) { infoTimer = 0; if (!$('info').hidden) aktualisiereInfo(); }
@@ -235,6 +239,7 @@ const ende = (e) => {
   if (zeiger.size < 2) pinch = null;
   if (zug && !zug.bewegt && e.type === 'pointerup') {
     const p = R.pick(e.clientX, e.clientY);
+    ENT?.klick(p);
     waehle(p);
     suchFund(p);
   }
@@ -358,6 +363,7 @@ function aktualisiereInfo(neu) {
         <h3>Tagesablauf</h3><ul class="ablauf" id="info-ablauf">${evs.map(e => `<li data-t="${e.t}" class="${e.begegnung ? 'beg' : ''}"><span class="z">${fmt(e.t)}</span><span>${esc(e.text)}</span></li>`).join('')}</ul>`;
       $('btn-folge').onclick = () => { S.folge = S.folge === f.id ? null : f.id; aktualisiereFolgeKnopf(); };
       box.querySelectorAll('#info-ablauf li').forEach(li => li.onclick = () => springe(+li.dataset.t));
+      ENT?.figurFenster(box, f);
       sampleHolen().then(sample => {
         if (!sample || frageGesperrt() || box.dataset.id !== f.id) return;
         const platz = box.querySelector('#frage-platz');
@@ -385,7 +391,8 @@ function aktualisiereInfo(neu) {
     const tafel = it.def.anzeige ? anzeigeHTML(it.def.anzeige(welt.wetterBei(S.t), welt.ctx.wetter, S.t, $('uhrzeit').textContent)) : '';
     // Die Laufschrift-Verzögerung (animation-delay) ändert sich mit jeder Abfrage, gehört aber nicht zum Inhalt:
     // ohne sie im Vergleich wird das Fenster nur neu gebaut, wenn sich wirklich etwas ändert
-    const sig = it.uid + '|' + zst + '|' + jetztText + '|' + tafel.replace(/animation-delay:[^;"]*/g, '');
+    const fund = ENT?.itemHTML(it) || '';   // Fundstück, das heute hier liegt (entdecken.js)
+    const sig = it.uid + '|' + zst + '|' + jetztText + '|' + tafel.replace(/animation-delay:[^;"]*/g, '') + '|' + fund;
     if (!neu && sig === infoSig) return;
     infoSig = sig;
     box.dataset.id = '';
@@ -396,6 +403,7 @@ function aktualisiereInfo(neu) {
       <p style="margin-top:12px">${esc(it.beschreibung)}</p>
       ${!tafel && extra ? `<div class="jetzt">${esc(extra)}</div>` : ''}
       ${tafelNotiz && tafelNotiz.uid === it.uid ? `<div class="jetzt">${esc(tafelNotiz.text)}</div>` : ''}
+      ${fund}
       ${it.def.zustaende ? `<p class="typ">Zustand: ${esc(zst)}</p>` : ''}
       <p class="typ">Katalog-Name: <code>${esc(it.typ)}</code>${it.id.includes('@') ? '' : ` · ID: <code>${esc(it.id)}</code>`}</p>`;
     const sp = itemSprite(it, zst, 0);
@@ -807,6 +815,7 @@ window.WIMMEL.such = { SUCH, trifft: suchTrifft, springe, S }; // für Tests und
 suchZeige();
 
 // ---------------- Start ----------------
+ENT = starteEntdecken({ WELT, welt, S, R, speicher, esc, $, jetzt, setzeZeit, setzePlay, zeigeInfo, tagIndex, schmal, knoepfeHoehe });
 ausHash();
 window.addEventListener('hashchange', ausHash);
 toggleAdmin(speicher.get('admin', window.innerWidth >= 700));
