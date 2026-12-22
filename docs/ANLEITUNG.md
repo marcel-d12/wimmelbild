@@ -65,6 +65,67 @@ Faustregeln, damit die Prüfung sauber bleibt:
 - Wer einen Tag absichtlich woanders beendet (Sanne bleibt nach der Geburt bei den Sanders, Aurel steigt am Montag aus dem
   Zug), bekommt in `startFuer(ctx)` ein `anschluss: true`; dann prüft der Planer nicht, ob die Figur zum Start zurückkehrt.
 
+### Entdecken: Beziehungen, Fundstücke und Spurs Archiv (`#neu`)
+
+Im neuen Lindmoor gibt es die Knöpfe „Netz“ und „Archiv“ und im Figurenfenster den Reiter „Beziehungen“. Das alles spielt
+`src/entdecken.js`, aber nur, wenn die Szene `entdecken: { … }` mitbringt (`src/welt-lindmoor/index.js`); `#alt` und `#jena`
+bleiben, wie sie sind. Die Daten stehen in drei Dateien:
+
+- `beziehungen.js`: die Verbindungen (`BEZIEHUNGEN`), die Lage jeder Figur im Netz (`NETZ_LAGE`, Prozent von Breite und
+  Höhe) und wann Spur das Geheimnis einer Figur kennt (`GEHEIMNIS_DURCH`).
+- `fundstuecke.js`: die Fundstücke mit ihren Tagen und dem Dokument, das man beim Anklicken liest.
+- `spur.js`: was Spur, Hains Beobachtungs-KI, ins Archiv schreibt (`SPUR`, ein bis zwei Sätze je Szene) und wo eine Szene
+  spielt (`ORT`, als Hinweis, solange man sie nicht gesehen hat).
+
+**Wie entdeckt wird:** Viermal pro Sekunde (nicht in jedem Bild) schaut `tick()`, welche Fadenszenen gerade laufen. Eine
+Szene gilt als gesehen, wenn man eine ihrer Figuren verfolgt oder eine ihrer Figuren im Bild ist, und das acht Sekunden
+Spielzeit lang (oder 40 % der Szene), während die Zeit läuft. Springen auf der Zeitleiste zählt nicht. Wer eine Figur
+verfolgt und eine mit ihr verbundene Figur sechs Sekunden lang in der Nähe (unter 4,5 Kacheln) sieht, hat die beiden
+„zusammen gesehen“. Fundstücke zählen beim Anklicken. Gespeichert wird im `speicher` (localStorage, Schlüssel
+`wimmel.entdecken`); ist der gesperrt, bleibt alles für die Sitzung im Speicher der Seite.
+
+**Eine Beziehung hinzufügen** (`BEZIEHUNGEN` in `beziehungen.js`):
+
+```js
+V('kalle', 'jonte', 'arbeit', ['Kranlehrer', 'Lehrling'], 'Kalle bringt Jonte das Kranfahren bei.', {
+  quellen: ['do-skat', 'wetterheft'],      // Szenen-ids (faeden.js) und Fundstück-ids, die dazu gehören
+  geheim: { text: 'Was nicht jeder weiß.', durch: ['fr-fuhre'], hinweis: 'Freitag kurz vor Mitternacht am Holzhof' },
+  // verborgen: true   die ganze Verbindung ist geheim, bis eine Quelle aus geheim.durch gesehen ist
+  // nah: true         eine verborgene Verbindung darf auch durch „zusammen gesehen“ auffliegen
+}),
+```
+
+`als` ist [was a für b ist, was b für a ist]. Arten (`ART`): familie, liebe, freund, arbeit, streit; „Geheimnis“ ist ein
+eigener Filter im Netz für alle Verbindungen mit gelüftetem `geheim`. Szenen, in denen beide mitspielen, zählen von selbst
+als Quelle. Die Stufe (0 verborgen, 1 bekannt, 2 gesehen, 3 verstanden, 4 durchschaut) wächst mit dem Anteil der
+gesehenen Quellen; „durchschaut“ erst, wenn das Geheimnis offen ist und mindestens eine Szene oder ein Fundstück gesehen
+ist. Neue Figur im Netz: in `NETZ_LAGE` einen Platz geben, sonst fehlt sie in der Zeichnung (nicht im Figurenfenster).
+
+**Ein Fundstück hinzufügen** (`FUNDSTUECKE` in `fundstuecke.js`):
+
+```js
+{
+  id: 'brotliste', name: 'Tildes Brotliste', tage: [DI, FR],     // nur an diesen Wochentagen (0 = Montag)
+  neu: { pos: im('backstube', 4, 6), variante: 1, daten: { z: 20 }, innen: true },   // neues kleines Ding …
+  // item: 'hain-2',                                              // … oder ein Ding, das schon da ist (seine id)
+  hinweis: 'Dienstag und Freitag, auf der Ladentheke der Backstube',
+  dok: { stil: 'liste', kopf: '…', unter: '…', tabelle: [['Wer', 'Was'], ['Holzhof', '200 Roggen']], zeilen: ['…', { t: '…', art: 'hand' }] },
+  spur: 'Was Spur ins Archiv schreibt.',
+}
+```
+
+Neue Dinge sind der Katalog-Eintrag `fundsache` (`src/catalog/fundsachen.js`, Varianten: 0 Heft, 1 Zettel, 2 gelber
+Zettel, 3 Zählstreifen; `daten.z` ist die Höhe in Pixeln, auf der es liegt: Bank 9, Tisch 14, Theke 20). Sie sind nur an
+ihren Tagen zu sehen (`fundStart(k)` in den `startZustaende`), blinken kurz auf, bis man sie gefunden hat, und liegen danach
+still da. Ein vorhandenes Ding zeigt an seinen Tagen unter seiner Beschreibung das Dokument. Dokument-Stile
+(`.dok-…` in `css/stil.css`): heft, log, sim, zettel, liste, vertrag, akte, umschlag, funk, bericht, album, zaehler.
+Zeilen-Arten: `durch` (gestrichen), `hand` (Handschrift), `rot`, `klein`, `stempel`. Damit das Stück eine Verbindung
+verrät, seine id in deren `quellen` oder `geheim.durch` eintragen.
+
+**Testen:** Im Admin-Tool zeigt „Entdecken: alles zeigen“ alles auf einmal (ohne den Stand zu löschen), „Entdeckungen
+löschen“ fängt von vorn an (zweimal klicken). `#neu,netz` oder `#neu,archiv` öffnet das Fenster gleich. In der Konsole:
+`WIMMEL.entdecken.stand()`, `.zaehle()`, `.springeSzene('sa-linde')`.
+
 ## 2. Figuren
 
 Eine Datei pro Figur in `src/world/figuren/`. Pflichtfelder:

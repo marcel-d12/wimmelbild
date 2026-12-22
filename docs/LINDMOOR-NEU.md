@@ -195,5 +195,14 @@ Klein anfangen und nach jedem Schritt etwas Vorzeigbares haben, damit das Projek
    Moos ist am Sonntag nicht im Saal, Hanne liest seinen Brief vor, Jorin bleibt im Forst und fällt seinen Baum; Gerold
    bricht nicht zusammen, er wird grau, und Selma bestellt ihn in die Praxis; im Saal sind 13 der 20 Stimmberechtigten (dazu Paul und Sanne als Gäste).
 5. **Entdecken:** Beziehungen, Fundstücke, Tagesanzeige.
+   *Stand: gebaut.* 57 Verbindungen in `beziehungen.js` (26 mit Geheimnis, 6 davon ganz verborgen), 12 Fundstücke in
+   `fundstuecke.js`, Spurs Archiv in `spur.js`, gespielt von `src/entdecken.js`. Im Figurenfenster der Reiter „Beziehungen“
+   (Bildnis, was die beiden füreinander sind, Stufe als kleine Signalanzeige, „???“ mit Hinweis, Klick aufs Bild springt
+   zur Figur), der Knopf „Netz“ (alle Figuren mit Linien, Filter nach Art, „12 von 57 Verbindungen entdeckt“) und das
+   „Archiv“, in dem Spur, Hains Beobachtungs-KI, zu jeder gesehenen Szene und jedem Fundstück ein, zwei Sätze schreibt,
+   mit „Ansehen“ (springt zu Tag und Uhrzeit und verfolgt die Figur). Eine Szene gilt als gesehen, wenn sie läuft, während
+   man eine ihrer Figuren verfolgt oder sie im Bild hat; zwei Verbundene „zusammen gesehen“ zählt auch. Abweichungen:
+   Bernds Wetterheft liegt auf der Bank „Ruhe bitte“ unter der Linde (die Gartenbank verdeckt Haus Haug); dazu gekommen
+   sind Kalles Umschlag, Lenes Funk-Entwurf, Aurels Prüfbericht und Hannes Fotoalbum. Die Tagesanzeige gab es schon (Abschnitt 4).
 
 Jeder Schritt ist ein eigener Commit, und das Artefakt wird danach aktualisiert.
