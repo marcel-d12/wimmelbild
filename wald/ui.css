@@ -1,0 +1,5 @@
+:root{color-scheme:dark}
+html,body{margin:0;height:100%;overflow:hidden;background:#16261c}
+#w{position:fixed;inset:0;overflow:hidden;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+#c{display:block;position:absolute;left:0;top:0;image-rendering:pixelated}
+#load{position:fixed;inset:0;display:grid;place-content:center;text-align:center;gap:.4em;background:#16261c;color:#f3e6cc;font:18px Ubuntu,system-ui,sans-serif}

@@ -1,0 +1,101 @@
+'use strict';
+/* Licht: Die gebaute Szene bleibt ungefärbt im Speicher. Aus Uhrzeit, Wetter und Lampen wird das sichtbare Bild
+   laufend in Kästchen von 64 x 64 Pixeln neu beleuchtet. So wandern Schatten über den Tag, abends gehen Lampen an. */
+const Licht = (() => {
+  const { W, H, OX, OY } = Orte, n = W * H, HW = W >> 1, HH = H >> 1, KA = 64;
+  const BAY = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+  const klemm = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v, misch = (a, b, k) => a + (b - a) * k;
+  /* Stützstellen: Minute | Umgebungslicht | Sonne | Himmel oben, mitte, unten */
+  const TAG = [
+    [300, [.30, .37, .66], [0, 0, 0], [0x1b2458, 0x3c4688, 0x8a6f9e]], [340, [.44, .44, .66], [.22, .10, .08], [0x34458a, 0x7d7bb4, 0xf0a988]], [385, [.52, .52, .64], [.62, .40, .22], [0x4f7cc0, 0x9db9dc, 0xffd9a8]],
+    [500, [.56, .60, .69], [.62, .54, .40], [0x4c94d8, 0x93c6ea, 0xe4f1ea]], [780, [.58, .63, .70], [.60, .57, .47], [0x3f8edb, 0x86c2ee, 0xd8eef0]], [1020, [.57, .60, .67], [.62, .53, .37], [0x4a90d6, 0x9ac6e8, 0xf0ecd0]],
+    [1150, [.52, .50, .60], [.68, .43, .20], [0x4f7ec4, 0xb9b4cf, 0xffcf8e]], [1230, [.45, .40, .60], [.50, .20, .09], [0x3f5aa4, 0xc08aa8, 0xff9c66]], [1262, [.36, .35, .62], [.12, .04, .03], [0x2a3a80, 0x7a639c, 0xd87f7c]],
+    [1305, [.26, .32, .60], [0, 0, 0], [0x18235c, 0x2f3d7c, 0x5a578e]], [1440, [.22, .28, .55], [0, 0, 0], [0x0f1740, 0x202c62, 0x3c4278]]];
+  // Sonnenstände: Uhrzeit und Richtung zur Sonne in Kacheln je Pixel Höhe. Osten ist rechts, Süden vorne, Westen links
+  const SONNE = [[375, 1, -.75, 13], [480, 1, -.25, 22], [600, .95, .25, 36], [780, .55, .55, 62], [960, .2, .95, 38], [1080, -.3, 1, 22], [1210, -.75, 1, 12]].map(([m, x, y, h]) => { const l = Math.hypot(x, y), t = Math.tan(h * Math.PI / 180); return { m, dx: x / l, dy: y / l, dz: 39 * t, w: [0, 0, 0].map((_, i) => i) }; });   // dz: Pixel Höhe je Kachel Strecke
+  const SEITE = SONNE.map(s => { const c = Math.cos(Math.atan(s.dz / 39)), q = Math.sin(Math.atan(s.dz / 39)); return [.62 + .55 * q, .45 + 1.05 * Math.max(0, s.dy * c), .5 + 1.35 * Math.max(0, s.dx * c), .95]; });   // Helligkeit von Oberseite, linker, rechter Fläche, Rundem
+  /* Lichtgruppen: Name -> Helligkeit(tag, minute) von 0 bis 1 */
+  const zw = (m, a, b, r = 8) => klemm((m - a) / r) * klemm((b - m) / r);
+  const GRUPPEN = {
+    haus: (d, m) => Math.max(zw(m, 318, 400), d === 5 ? Math.max(zw(m, 1130, 1243, 1), 0) : zw(m, 1215, 1385)),                    // Samstag 20:43 fällt der Strom aus
+    kerze: (d, m) => d === 5 ? zw(m, 1248, 1440, 6) : 0, laterne: (d, m) => d === 5 && m > 1243 ? 0 : Math.max(zw(m, 1225, 1500, 15), 1 - klemm((m - 330) / 15)),
+    feuer: (d, m) => d === 5 ? 0 : d === 6 ? zw(m, 1170, 1430) : zw(m, 1190, 1345), fest: (d, m) => d === 6 ? zw(m, 1185, 1425) : d === 4 ? zw(m, 1230, 1330) : 0,
+    zelt: (d, m) => d === 5 ? 0 : zw(m, 1255, 1395), technik: () => 1, kocher: (d, m) => zw(m, 400, 440, 3),
+  };
+  const gruppe = (name, fn) => { GRUPPEN[name] = fn; };
+  let an = new Float32Array(32), T = null, S = null, lampen = [], hoehe, hell;
+  let col, dep, id, face, art, sch, lit, stempel, epoche = 1, kw = Math.ceil(W / KA), kh = Math.ceil(H / KA);
+  const rgb = c => [(c >> 16 & 255) / 255, (c >> 8 & 255) / 255, (c & 255) / 255];
+
+  /* Einmalig nach dem Bauen: Flächenarten, Schattenkarten, Lampenfelder */
+  function vorbereiten(t, h) {
+    ({ col, dep, id, face } = t); hoehe = h; art = new Uint8Array(n); lit = new Uint32Array(n); stempel = new Float64Array(kw * kh); const fl = PX.flags;
+    for (let i = 0; i < n; i++) { if (!id[i]) continue; const f = fl[id[i]], a = f & PX.GLOW || face[i] === PX.LIT ? 3 : f & PX.WASSER ? 5 : f & PX.IN ? 2 : f & PX.FAR ? 4 : 1, s = face[i] === 1 || face[i] === 5 ? 0 : face[i] === 2 ? 1 : face[i] === 3 ? 2 : 3; art[i] = a | s << 4; }
+    lampen = Kit.lights.map(l => {
+      const X = (l.x - l.y) * 32 + OX, Y = (l.x + l.y) * 16 - l.z + OY, r = l.r * 46, x0 = Math.max(0, X - r >> 1), x1 = Math.min(HW, X + r >> 1), y0 = Math.max(0, Y - r >> 1), y1 = Math.min(HH, Y + r >> 1), w = Math.max(0, x1 - x0), hh = Math.max(0, y1 - y0), f = new Uint8Array(w * hh), q = 1 / (l.r * l.r), drin = innen(l.x, l.y);
+      for (let y = 0; y < hh; y++) for (let x = 0; x < w; x++) { const i = (y + y0) * 2 * W + (x + x0) * 2; if (!id[i]) continue; const sy = (y + y0) * 2 - OY + .5, s = (dep[i] + sy) / 64, D = ((x + x0) * 2 - OX + .5) / 32, a = (s + D) / 2, b = (s - D) / 2, z = 16 * s - sy; if (drin !== !!(fl[id[i]] & PX.IN) && (drin ? a < Orte.haus.x1 && b < Orte.haus.y1 : 1)) continue; const u = a - l.x, v = b - l.y, e = (z - l.z) / 39, d = (u * u + v * v + e * e) * q; if (d < 1) f[y * w + x] = 255 * (1 - d) * (1 - d); }
+      return Object.assign(l, { x0, y0, x1, y1, w, f, rgb: rgb(l.c).map(v => v * l.p), gi: PX.gnr(l.g), ph: (l.x * 7 + l.y * 3) % 6.28 });
+    });
+    sch = new Uint8Array(HW * HH);
+  }
+  const innen = (x, y) => x > Orte.haus.x0 - .1 && x < Orte.haus.x1 + .05 && y > Orte.haus.y0 - .1 && y < Orte.haus.y1 + .05;
+  // Strahl zur Sonne durch die Höhenkarte: 1 = im Schatten
+  function strahl(x, y, z, s) {
+    const { hoch, tief, HN, H0, HR } = hoehe, st = .22; let px = x + s.dx * .16, py = y + s.dy * .16, pz = z + 2 + s.dz * .16, d = .16;
+    while (pz < 470 && d < 26) { const a = (px - H0) * HR | 0, b = (py - H0) * HR | 0; if (a < 0 || b < 0 || a >= HN || b >= HN) return 0; const q = b * HN + a; if (hoch[q] > pz + 1 && tief[q] < pz + 6) return 1; const e = st + d * .03; px += s.dx * e; py += s.dy * e; pz += s.dz * e; d += e; } return 0;
+  }
+  // Schatten für alle sieben Sonnenstände, zeilenweise als Generator, damit das Bild schon vorher zu sehen ist
+  function* schatten(erst = 3) {
+    const folge = [erst, ...SONNE.keys()].filter((v, i, a) => a.indexOf(v) === i), fl = PX.flags;
+    for (const k of folge) { const s = SONNE[k], bit = 1 << k; for (let y = 0; y < HH; y++) { for (let x = 0; x < HW; x++) { const i = y * 2 * W + x * 2, f = art[i] & 15; if (f !== 1 && f !== 5) continue; if ((art[i] >> 4) === 1 && s.dy < 0 || (art[i] >> 4) === 2 && s.dx < 0) { sch[y * HW + x] |= bit; continue; } const sy = y * 2 - OY + .5, q = (dep[i] + sy) / 64, D = (x * 2 - OX + .5) / 32; if (strahl((q + D) / 2, (q - D) / 2, 16 * q - sy, s)) sch[y * HW + x] |= bit; } if (y % 16 === 15) yield; } epoche++; }
+  }
+  function stand(m) { let i = 0; while (i < SONNE.length - 2 && SONNE[i + 1].m <= m) i++; const k = klemm((m - SONNE[i].m) / (SONNE[i + 1].m - SONNE[i].m)); return { i, j: i + 1, k }; }
+
+  /* Lichtstimmung für Tag und Minute berechnen; wird jedes Bild aufgerufen */
+  function setze(tag, min, sek) {
+    let i = 0; while (i < TAG.length - 2 && TAG[i + 1][0] <= min) i++; const a = TAG[i], b = TAG[i + 1], k = klemm((min - a[0]) / (b[0] - a[0])), w = Wetter.at(tag, min), tr = w.wolken * w.wolken, dunkel = klemm((w.wolken - .7) / .3), fr = c => rgb(c);
+    const amb = [0, 1, 2].map(j => misch(a[1][j], b[1][j], k) * (1 - .30 * dunkel) + [.02, .02, .03][j] * tr + w.blitz * [.55, .6, .8][j]), son = [0, 1, 2].map(j => misch(a[2][j], b[2][j], k) * (1 - .9 * tr) * (1 - .5 * w.nebel));
+    const grau = [.42, .45, .52].map(v => v * (.35 + amb[1])), him = [0, 1, 2].map(q => { const A = fr(a[3][q]), B = fr(b[3][q]); return [0, 1, 2].map(j => klemm(misch(misch(A[j], B[j], k), grau[j] * (1 + q * .22), dunkel * .85 + w.nebel * .35) + w.blitz * .5)); });
+    const nacht = klemm((.44 - amb[1]) / .14);
+    T = { tag, min, w, amb, son, him, nacht, st: stand(min), dunst: him[2].map((v, j) => misch(v, him[1][j], .4)), innen: [.40, .37, .43].map((v, j) => v * .72 + [.36, .34, .27][j] * klemm((amb[1] + son[1] * .5 - .3) / .5) + w.blitz * .18) };
+    for (let g = 0; g < PX.gruppen.length; g++) { const fn = GRUPPEN[PX.gruppen[g]]; an[g] = fn ? fn(tag, min) : 0; }
+    S = sek; return T;
+  }
+  function himmel(x, y) { const t = klemm((y + 20) / 380), e = (BAY[(y & 3) * 4 + (x & 3)] / 16 - .5) * .05, k = Math.floor(klemm(t + e, 0, .999) * 26) / 26, [a, b, c] = T.him; return k < .55 ? [0, 1, 2].map(j => misch(a[j], b[j], k / .55)) : [0, 1, 2].map(j => misch(b[j], c[j], (k - .55) / .45)); }
+
+  const LR = new Float32Array(1024), LG = new Float32Array(1024), LB = new Float32Array(1024);
+  function kachel(kx, ky) {                               // ein Kästchen neu beleuchten
+    const X0 = kx * KA, Y0 = ky * KA, X1 = Math.min(W, X0 + KA), Y1 = Math.min(H, Y0 + KA), { amb, son, st, innen: IA, dunst, w } = T, A = SEITE[st.i], B = SEITE[st.j], sw = [0, 1, 2, 3].map(q => misch(A[q], B[q], st.k)), ba = 1 << st.i, bb = 1 << st.j, k = st.k; let lamp = 0;
+    for (const l of lampen) { const p = an[l.gi]; if (p < .02 || l.x1 * 2 <= X0 || l.x0 * 2 >= X1 || l.y1 * 2 <= Y0 || l.y0 * 2 >= Y1) continue; if (!lamp) { LR.fill(0); LG.fill(0); LB.fill(0); lamp = 1; } const hx = X0 >> 1, hy = Y0 >> 1, [r, g, b] = l.rgb; for (let y = Math.max(l.y0, hy), ye = Math.min(l.y1, hy + 32); y < ye; y++) for (let x = Math.max(l.x0, hx), xe = Math.min(l.x1, hx + 32); x < xe; x++) { const v = l.f[(y - l.y0) * l.w + x - l.x0]; if (!v) continue; const q = v / 255 * p, i = (y - hy) * 32 + x - hx; LR[i] += r * q; LG[i] += g * q; LB[i] += b * q; } }
+    const nb = w.nebel, tag3 = klemm(amb[1] * 1.35);
+    for (let y = Y0; y < Y1; y++) { let i = y * W + X0; const hr = (y >> 1) * HW; for (let x = X0; x < X1; x++, i++) {
+      const q = art[i], a = q & 15; if (!a) { const c = himmel(x, y); lit[i] = (0xff000000 | c[2] * 255 << 16 | c[1] * 255 << 8 | c[0] * 255) >>> 0; continue; }
+      let r = col[i] >> 16 & 255, g = col[i] >> 8 & 255, b = col[i] & 255, R, G, Bl; const e = (BAY[(y & 3) * 4 + (x & 3)] - 7.5) / 16 * .9;
+      if (a === 3) { const p = an[PX.grp[id[i]]], o = 1 - p; R = amb[0] * o + p; G = amb[1] * o + p; Bl = amb[2] * o + p; r *= R; g *= G; b *= Bl; }
+      else {
+        if (a === 2) { R = IA[0]; G = IA[1]; Bl = IA[2]; } else if (a === 4) { R = amb[0] + son[0] * .5; G = amb[1] + son[1] * .5; Bl = amb[2] + son[2] * .5; }
+        else { const m = sch[hr + (x >> 1)], v = (m & ba ? 0 : 1 - k) + (m & bb ? 0 : k), s = sw[q >> 4] * v; R = amb[0] + son[0] * s; G = amb[1] + son[1] * s; Bl = amb[2] + son[2] * s; }
+        if (lamp) { const j = ((y - Y0) >> 1) * 32 + ((x - X0) >> 1); R += LR[j]; G += LG[j]; Bl += LB[j]; }
+        r *= Math.round(R * 24 + e) / 24; g *= Math.round(G * 24 + e) / 24; b *= Math.round(Bl * 24 + e) / 24;
+      }
+      if (a !== 3 && a !== 2) { const s = (dep[i] + y - OY) / 64, d = a === 4 ? klemm(.30 + (6 - s) * .05, .12, .72) : klemm((14 - s) * .012, 0, .14), v = Math.min(.92, d + nb * klemm(.85 - s * .0085, .08, .85)); if (v > .01) { r += (dunst[0] * 255 - r) * v; g += (dunst[1] * 255 - g) * v; b += (dunst[2] * 255 - b) * v; } }
+      lit[i] = (0xff000000 | (b > 255 ? 255 : b) << 16 | (g > 255 ? 255 : g) << 8 | (r > 255 ? 255 : r)) >>> 0;
+    } }
+  }
+  /* Sichtbaren Ausschnitt auffrischen: die ältesten Kästchen zuerst. alles = sofort komplett (nach Sprüngen) */
+  let zaehler = 0;
+  function auffrischen(x, y, w, h, menge, alles) {
+    if (alles) epoche++; const a = Math.max(0, x / KA | 0), b = Math.max(0, y / KA | 0), c = Math.min(kw - 1, (x + w - 1) / KA | 0), d = Math.min(kh - 1, (y + h - 1) / KA | 0), l = [];
+    for (let j = b; j <= d; j++) for (let i = a; i <= c; i++) { const s = stempel[j * kw + i]; if (s < epoche * 1e7) kachel(i, j), stempel[j * kw + i] = epoche * 1e7 + ++zaehler; else l.push([s, i, j]); }
+    if (menge >= l.length) menge = l.length; if (menge) { l.sort((p, q) => p[0] - q[0]); for (let q = 0; q < menge; q++) { kachel(l[q][1], l[q][2]); stempel[l[q][2] * kw + l[q][1]] = epoche * 1e7 + ++zaehler; } }
+  }
+  /* Licht für bewegte Figuren an einer Stelle: Faktoren für Rot, Grün, Blau */
+  function bei(x, y, z, drin = innen(x, y)) {
+    const { amb, son, st, innen: IA } = T; let r, g, b, v = 0;
+    if (drin) { r = IA[0] + .06; g = IA[1] + .06; b = IA[2] + .06; } else { if (son[0] > .02) { v = (strahl(x, y, z + 30, SONNE[st.i]) ? 0 : 1 - st.k) + (strahl(x, y, z + 30, SONNE[st.j]) ? 0 : st.k); } r = amb[0] + .04 + son[0] * v * .95; g = amb[1] + .04 + son[1] * v * .95; b = amb[2] + .04 + son[2] * v * .95; }
+    for (const l of lampen) { const p = an[l.gi]; if (p < .02 || innen(l.x, l.y) !== drin) continue; const d = ((x - l.x) ** 2 + (y - l.y) ** 2 + ((z + 30 - l.z) / 39) ** 2) / (l.r * l.r); if (d < 1) { const q = (1 - d) * (1 - d) * p; r += l.rgb[0] * q; g += l.rgb[1] * q; b += l.rgb[2] * q; } }
+    const f = q => q > 1.05 ? 1.05 + (q - 1.05) * .3 : q; const o = [f(r), f(g), f(b)]; o.sonne = v; return o;
+  }
+  const helligkeit = g => { const i = PX.gruppen.indexOf(g); return i < 0 ? (GRUPPEN[g] ? GRUPPEN[g](T.tag, T.min) : 0) : an[i]; };
+  return { vorbereiten, schatten, setze, auffrischen, bei, gruppe, helligkeit, innen, SONNE, BAY, zw, get lit() { return lit; }, get T() { return T; }, get art() { return art; }, get lampen() { return lampen; }, neu: () => epoche++ };
+})();

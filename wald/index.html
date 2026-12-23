@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Was die Eiche weiß</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<link rel="stylesheet" href="ui.css">
+</head>
+<body>
+<div id="w"><canvas id="c" width="540" height="960" role="img" aria-label="Lebendiges Wimmelbild: eine Lichtung im Lindmoorer Forst mit Hütte, alter Eiche und Teich"></canvas></div>
+<div id="ui"></div>
+<div id="load"><b>Was die Eiche weiß</b><span>Der Wald wacht auf …</span></div>
+<script src="js/px.js"></script>
+<script src="js/orte.js"></script>
+<script src="js/kit.js"></script>
+<script src="js/leute.js"></script>
+<script src="js/weg.js"></script>
+<script src="js/wetter.js"></script>
+<script src="js/licht.js"></script>
+<script src="js/buch.js"></script>
+<script src="js/dinge.js"></script>
+<script src="js/land.js"></script>
+<script src="js/baeume.js"></script>
+<script src="js/himmel.js"></script>
+<script src="js/huette.js"></script>
+<script src="js/platz.js"></script>
+<script src="js/zeitdinge.js"></script>
+<script src="js/teich.js"></script>
+<script src="js/luft.js"></script>
+<script src="js/szene.js"></script>
+<script src="js/besetzung.js"></script>
+<script src="js/tun.js"></script>
+<script src="js/tiere.js"></script>
+<script src="buch/tag1-montag.js"></script>
+<script src="buch/tag2-dienstag.js"></script>
+<script src="buch/tag3-mittwoch.js"></script>
+<script src="buch/tag4-donnerstag.js"></script>
+<script src="buch/tag5-freitag.js"></script>
+<script src="buch/tag6-samstag.js"></script>
+<script src="buch/tag7-sonntag.js"></script>
+<script src="js/bild.js"></script>
+<script src="js/ton.js"></script>
+<script src="js/ui.js"></script>
+<script>
+(async () => {
+  const t = performance.now(), l = document.getElementById('load'); if (typeof UI !== 'undefined' && UI.vorher) UI.vorher();
+  await Bild.start((n, i) => { if (typeof UI !== 'undefined' && UI.laedt) UI.laedt(n, i); });
+  if (typeof UI !== 'undefined' && UI.start) UI.start(); if (l) l.remove(); console.log('Start', Math.round(performance.now() - t), 'ms');
+})();
+</script>
+</body>
+</html>
