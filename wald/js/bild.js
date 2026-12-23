@@ -46,9 +46,10 @@ const Bild = (() => {
     const w = Math.min(W, Math.ceil(bw * dpr / scale)), h = Math.min(H, Math.ceil(bh * dpr / scale)); if (w !== vw || h !== vh) { vw = w; vh = h; cv.width = vw; cv.height = vh; img = cx.createImageData(vw, vh); buf = new Uint32Array(img.data.buffer); zb = new Int16Array(vw * vh); } cv.style.width = vw * scale / dpr + 'px'; cv.style.height = vh * scale / dpr + 'px';
   }
   function kamera(dt) {
-    if (Kamera.folgt) { const s = Buch.zustand(Kamera.folgt, Uhr.tag, Uhr.t); if (!s.versteckt) { const q = scr(s.x, s.y, s.z + 50); Kamera.ziel = { x: q[0], y: q[1] + Math.min(60, vh * .08) + (Kamera.tiefer || 0) }; } }
+    let halt = null; if (Kamera.folgt) { const s = Buch.zustand(Kamera.folgt, Uhr.tag, Uhr.t); if (!s.versteckt) { halt = [(s.x - s.y) * 32 + OX, (s.x + s.y) * 16 - s.z + OY]; const q = scr(s.x, s.y, s.z + 50); Kamera.ziel = { x: q[0], y: q[1] + Math.min(60, vh * .08) + (Kamera.tiefer || 0) }; } }
     if (Kamera.ziel) { const k = Uhr.sprung && Kamera.folgt ? 1 : 1 - Math.exp(-dt * (Kamera.folgt ? 5 : 4)); Kamera.x += (Kamera.ziel.x - Kamera.x) * k; Kamera.y += (Kamera.ziel.y - Kamera.y) * k; if (!Kamera.folgt && Math.hypot(Kamera.ziel.x - Kamera.x, Kamera.ziel.y - Kamera.y) < 1) Kamera.ziel = null; }
     Kamera.x = klemm(Kamera.x, vw / 2, W - vw / 2); Kamera.y = klemm(Kamera.y, vh / 2, H - vh / 2); camX = Math.round(Kamera.x - vw / 2); camY = Math.round(Kamera.y - vh / 2);
+    if (halt) { camX = klemm(Math.round(halt[0]) - Math.round(halt[0] - Kamera.x + vw / 2), 0, W - vw); camY = klemm(Math.round(halt[1]) - Math.round(halt[1] - Kamera.y + vh / 2), 0, H - vh); }      // beim Verfolgen im Takt der Figur runden, sonst zittert sie um einen Punkt
   }
   const zuSzene = (px, py) => [px * dpr / scale + camX, py * dpr / scale + camY], zuSchirm = (X, Y) => [(X - camX) * scale / dpr, (Y - camY) * scale / dpr];
 
@@ -84,7 +85,7 @@ const Bild = (() => {
     for (const e of figs) { const L = Licht.bei(e.z.x, e.z.y, e.z.z); for (const k of e.k) { blit(k.s, k.x, k.y, k.z, k.schein ? [1, 1, 1] : L, k.bias || 0, Kamera.folgt === e.f.id); liste.push({ s: k.s, x: k.x, y: k.y, z: k.z, bias: k.bias || 0, fig: e.f }); } }
     for (const d of Ding.alle) if (d.effekt && (!d.wann || d.wann(T))) sicher('Effekt ' + d.id, () => d.effekt(T, P));
     for (const e of figs) if (e.z.effekt) sicher('Effekt ' + e.f.id, () => e.z.effekt(T, P, e.z));
-    for (const n of ['Himmel', 'Wasser', 'Luft']) { const g = Szene.da(n); if (g && g.zeichnen) sicher(n, () => g.zeichnen(T, P)); }
+    for (const n of ['Himmel', 'Wasser', 'Luft', 'Lichtspiel']) { const g = Szene.da(n); if (g && g.zeichnen) sicher(n, () => g.zeichnen(T, P)); }
     // Lampenschein und Lichterketten
     for (const h of Kit.halos) { const p = h.p * Licht.helligkeit(h.g); if (p < .02) continue; const [X, Y, d] = scr(h.x, h.y, h.z); glow(X, Y, h.r, h.c, p * .8 * (h.g === 'feuer' || h.g === 'kerze' ? .85 + .15 * Math.sin(zeit * 9 + h.x * 5) : 1), d - 40); }
     for (const b of Kit.bulbs) { const p = Licht.helligkeit(b.g); const [X, Y, d] = scr(b.x, b.y, b.z); if (X < camX - 5 || Y < camY - 5 || X > camX + vw + 5 || Y > camY + vh + 5) continue; if (p < .05) { dot(X, Y, d + 12, mul(b.c, .45)); continue; } const k = p * (.78 + .22 * Math.sin(zeit * 1.7 + b.p)); dot(X, Y, d + 12, mix(b.c, 0xffffff, .55), k); dot(X + 1, Y, d + 12, b.c, k); glow(X, Y, b.s > 1.2 ? 5 : 4, b.c, .34 * k, d - 10); }
@@ -101,9 +102,9 @@ const Bild = (() => {
 
   /* ---------- Ablauf ---------- */
   const hoerer = []; const beiBild = fn => hoerer.push(fn);
-  let last = 0, rechnen = null, mess = [], traege = 0;
+  let last = 0, rechnen = null, mess = [], traege = 12, flott = 0;
   function frame(ts) {
-    requestAnimationFrame(frame); if (!bereit || ts - last < Math.max(30, traege * 1.3)) return;      // langsame Geräte bekommen etwas weniger Bilder, damit Tippen und Wischen flüssig bleiben
+    requestAnimationFrame(frame); flott = traege < (flott ? 10 : 8); if (!bereit || ts - last < (flott ? 14 : Math.max(30, traege * 1.3))) return;      // schnelle Geräte zeigen 60 Bilder je Sekunde, sonst 30; langsame Geräte bekommen etwas weniger Bilder, damit Tippen und Wischen flüssig bleiben
     dt = Math.min(.1, (ts - last) / 1000); last = ts; schritt(dt);
   }
   function schritt(d) {
@@ -116,7 +117,7 @@ const Bild = (() => {
   async function start(melde = () => { }) {
     const back = typeof Gebacken !== 'undefined' ? await Gebacken.laden() : null, bauen = async fertig => { const b = Szene.bauen(fertig); let s, i = 0; do { s = b.next(); if (!s.done) { melde(s.value, ++i); await new Promise(r => setTimeout(r)); } } while (!s.done); return s.value; };
     if (back) { G = await bauen(back); if (!back.passt()) { console.warn('Gebackenes Bild passt nicht zum Code, baue neu'); location.replace(location.pathname + '?frisch' + location.hash); return new Promise(() => { }); } } else G = await bauen(null);
-    dep = G.t.dep; Weg.bauen(); if (back) for (const [k, v] of back.wege) Weg.cache.set(k, v); laubfinden(); for (const n of ['Himmel', 'Wasser', 'Luft', 'Tiere', 'Dinge']) { const g = Szene.da(n); if (g && g.init) sicher(n + '.init', () => g.init(G)); }
+    dep = G.t.dep; Weg.bauen(); if (back && back.netz === Weg.kennung()) for (const [k, v] of back.wege) Weg.cache.set(k, v); laubfinden(); for (const n of ['Himmel', 'Wasser', 'Luft', 'Tiere', 'Dinge', 'Zukunft', 'Schaukel', 'Roboter', 'Lichtspiel']) { const g = Szene.da(n); if (g && g.init) sicher(n + '.init', () => g.init(G)); }
     Licht.vorbereiten(G.t, G.h, back && back.schatten); const st = Buch.uhr(Uhr.t); if (!back) { let k = Licht.SONNE.findIndex(q => q.m > st); rechnen = Licht.schatten(k < 0 ? 6 : k); for (let q = 0; q < Orte.H / 32; q++) rechnen.next(); } masse(); bereit = 1; Licht.setze(Uhr.tag, st, 0); requestAnimationFrame(frame);
   }
   return { start, schritt, beiBild, treffer, zuSzene, zuSchirm, P, get T() { return T; }, get G() { return G; }, get scale() { return scale / dpr; }, get blick() { return { x: camX, y: camY, w: vw, h: vh }; }, get ms() { return mess.reduce((a, b) => a + b, 0) / (mess.length || 1); }, get liste() { return liste; }, fertigRechnen() { while (rechnen && !rechnen.next().done); rechnen = null; Licht.neu(); } };

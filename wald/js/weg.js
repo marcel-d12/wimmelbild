@@ -63,5 +63,7 @@ const Weg = (() => {
     while (i < p.length - 1) { if (p[i + 1][2] !== p[i][2]) { const t = treppen.find(t => (t.a[2] === p[i][2] && t.b[2] === p[i + 1][2]) || (t.b[2] === p[i][2] && t.a[2] === p[i + 1][2])), auf = t.a[2] === p[i][2]; const A = auf ? t.a : t.b, B = auf ? t.b : t.a; o.push([A[0], A[1], A[2]]); o.push([B[0], B[1], B[2], t.art]); i++; continue; } let j = i + 1; while (j + 1 < p.length && j - i < 24 && p[j + 1][2] === p[i][2] && sicht(p[i], p[j + 1])) j++; o.push(p[j]); i = j; }
     return o.map(q => [q[0], q[1], z(q[0], q[1], q[2]), q[2], q[3]]);
   }
-  return { cache, bauen, weg, z, treppen, hoehen, boden, pfad, wege, ebene, get frei() { return frei; }, get tag() { return tag; }, set tag(d) { tag = d; }, X0, Y0, N, C };
+  // Prüfsumme des Netzes: gebackene Wege gelten nur, solange sich an Hindernissen, Pfaden und Treppen nichts geändert hat
+  const kennung = () => { const s = JSON.stringify([Kit.blocks, wege, boden, treppen, hoehen]); let h = 7; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return (h >>> 0) + '.' + s.length; };
+  return { cache, kennung, bauen, weg, z, treppen, hoehen, boden, pfad, wege, ebene, get frei() { return frei; }, get tag() { return tag; }, set tag(d) { tag = d; }, X0, Y0, N, C };
 })();

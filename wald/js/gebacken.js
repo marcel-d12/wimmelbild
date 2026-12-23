@@ -19,7 +19,7 @@ const Gebacken = (() => {
       for (let i = 0, j = 0; i < n; i++, j += 3) { col[i] = a[j] << 16 | a[j + 1] << 8 | a[j + 2]; dep[i] = b[j] << 8 | b[j + 1]; face[i] = b[j + 2]; id[i] = c[j] << 8 | c[j + 1]; }
       const m = st.HN * st.HN, H = [0, 1, 2, 3].map(k => { const o = new Int16Array(m); for (let i = 0; i < m; i++) o[i] = e[(k * 2) * m + i] << 8 | e[(k * 2 + 1) * m + i]; return o; });
       if (Szene.da('Baeume')) Baeume.folge = st.stempel;
-      return { col, dep, id, face, schatten: d, hoehe: { hoch: H[0], tief: H[1], laubH: H[2], laubT: H[3], HN: st.HN, H0: st.H0, HR: st.HR }, wege: Object.entries(st.wege), passt: () => Szene.stand.id === st.id && Szene.stand.saat === st.saat };
+      return { col, dep, id, face, schatten: d, hoehe: { hoch: H[0], tief: H[1], laubH: H[2], laubT: H[3], HN: st.HN, H0: st.H0, HR: st.HR }, netz: st.netz, wege: Object.entries(st.wege), passt: () => Szene.stand.id === st.id && Szene.stand.saat === st.saat };
     } catch (e) { console.warn('Gebackenes Bild fehlt:', e.message); return null; }
   }
   return { laden };
