@@ -43,7 +43,7 @@
     ['16:26', 'ufer.6', 'pfeift', { text: 'pfeift und merkt es nicht' }],
     ['17:30', [35.4, 10.0, 3], 'kniet', { text: 'hockt im Gras und hält sehr still' }],
     ['18:56', 'kocher', 'isst'],
-    ['19:42', 'feuer.4', 'sitzt', { text: 'sitzt am Feuer, einen Platz neben Jorin' }],
+    ['19:42', 'feuer.5', 'sitzt', { text: 'sitzt am Feuer, einen Platz neben Jorin' }],
     ['21:40', 'zelt.innen', 'schlaeft'],
   ]);
   P('viktor', [
@@ -110,9 +110,9 @@
     ['7:30', 'bienen.1', 'imkert', { text: 'sagt im Nebel jedem Stock einzeln guten Morgen' }],
     ['8:56', 'honigregal', 'stapelt', { traegt: 'honig', text: 'stellt zwölf Gläser hin. Zum letzten Mal gutgläubig' }],
     ['9:40', 'garten.1', 'pflanzt', { text: 'setzt Lavendel und schaut alle zwei Minuten auf' }],
-    ['10:50', 'honigregal', 'gruebelt', { text: 'steht vor zehn Gläsern und sagt nichts' }],
-    ['11:32', 'tafel.7', 'steht', { text: 'braucht Mehl, nicht zum Backen' }],
-    ['12:04', 'honigregal', 'streut', { text: 'streut Mehl. Sehr fein, sehr böse' }],
+    ['10:40', 'honigregal', 'gruebelt', { text: 'steht vor zehn Gläsern und sagt nichts' }],
+    ['11:38', 'tafel.7', 'steht', { text: 'braucht Mehl, nicht zum Backen' }],
+    ['12:10', 'honigregal', 'streut', { text: 'streut Mehl. Sehr fein, sehr böse' }],
     ['12:29', 'ufer.1', 'zeigt', { eilig: 1, versatz: [.2, 1], text: 'erkennt ihre Gießkanne wieder' }],
     ['13:08', 'honigregal', 'schaut', { text: 'liest Spuren' }],
     ['15:16', 'bienen.1', 'imkert', { text: 'lässt jemanden schmoren' }],
@@ -160,7 +160,7 @@
     ['14:02', 'tafel.3', 'schreibt', { traegt: 'gitarre' }],
     ['15:34', 'platz.12', 'gitarre', { traegt: 'gitarre' }],
     ['17:22', [39.4, 11.0, 2], 'schaut', { text: 'schaut Füchsen zu. Und Mira' }],
-    ['18:40', 'feuer.5', 'isst', { traegt: 'gitarre' }],
+    ['18:40', [36.4, 30.9, 2], 'isst', { traegt: 'gitarre' }],
     ['19:32', null, 'gitarre', { text: 'spielt ein Lied, das sich nicht mehr reimt' }],
     ['20:48', 'rand.links', 'wartet', { traegt: 'gitarre' }],
   ]);
@@ -346,10 +346,10 @@
   D('12:22', 'tarek', 'Sie isst. Sie schaut auf den Boden. Sie schaut auf mein Brett. Sie isst weiter.');
   D('14:40', 'tarek', 'Zweites Brett. Zwei Millimeter daneben. Gut. Dann war das andere kein Zufall, sondern Glück.');
   D('10:00', 'tilde', 'Von hier sieht man das Regal nicht. Aber man sieht, wer so tut, als wäre da kein Regal.');
-  D('8:30', 'klaus', ['Der Wegweiser zeigt nach Lindmoor. In zwei Richtungen.', 'Einer von beiden lügt.']);
+  D('8:30', 'klaus', ['Hier steht es doch. Fest, SO.', 'Südost. Endlich mal eine klare Ansage.']);
   D('9:30', 'sabine', 'Eine Baustelle mit Musik. Wenn das kein Fest wird, weiß ich es auch nicht.');
   D('12:30', 'klaus', 'Eier. Jeden Tag ein anderes Gericht, und nie eine Rechnung. Sehr merkwürdiges Hotel.');
-  D('12:40', 'sabine', ['Er hat das Hotel gelobt.', 'Ich sag nichts. Ich hab ja auch schon ein Lieblingskissen auf der Bank.']);
+  D('12:40', 'sabine', ['Südost, sagt er. Seit heute früh laufen wir nach Südost.', 'Und jedes Mal kommen Eier.']);
   D('14:40', 'hanne', 'Alle drei Stunden der Eimer. Jetzt ist es fünf Stunden her. Man hört es fast bis hier.');
   D('16:46', 'gesa', 'Brecheisen, Ölkanne, Taschentücher. Die sind für Hanne.');
 
@@ -482,7 +482,7 @@
     'jorin: Hinten links.',
   ]);
   D('11:14', 'juri', 'Heute hat er zuerst mich angeschaut und dann das Brot.');
-  D('10:58', 'tilde', ['Zehn. Das seh ich schon von hier.', 'Gut. Jetzt bin ich nicht mehr traurig. Jetzt bin ich fleißig.']);
+  D('11:02', 'tilde', ['Zehn. Das seh ich schon von hier.', 'Gut. Jetzt bin ich nicht mehr traurig. Jetzt bin ich fleißig.']);
   D('11:16', 'lotte', ['Die Mutter humpelt nicht mehr so.', 'Dann ist heute das letzte Mal. Das ist gut. Das ist blöd.']);
   S('11:04', 'jorin kind2 kind3 kind1', [
     'jorin: Jeder Ring ist ein Jahr.',
@@ -511,7 +511,7 @@
     '(jonte) Und um zwölf ist er voll. Das ist ja eine Uhr.',
   ]);
   D('11:34', 'kind4', ['Das war kein Klo.', 'Da ist eine Schublade, die geht nicht mehr zu. Lauter Umschläge.', 'Und auf allen steht derselbe Name.']);
-  S('11:46', 'tilde yusuf', [
+  S('11:54', 'tilde yusuf', [
     'tilde: Ich brauche Mehl.',
     'yusuf: Was backst du?',
     'tilde: Gerechtigkeit.',

@@ -49,7 +49,11 @@ const PX = (() => {
   };
   const ev = (t, u, v, w, h) => typeof t === 'function' ? t(u, v, w, h) : t;
 
+  /* Trockenlauf: Ist die Szene schon gebacken (siehe gebacken.js), werden nur noch Objekte, Lampen, Hindernisse und Sprites angelegt,
+     aber keine Pixel ins große Bild gemalt. Zufallszahlen und Nummern müssen dabei genau gleich bleiben. */
+  let leer = false; const trocken = an => { leer = an; }, wach = fn => (...a) => leer && !T.model ? undefined : fn(...a);
   function put(sx, sy, d, c, face, oid) {
+    if (leer && !T.model) return;
     if (hoch && !T.model && !(flags[oid || id] & (FLOOR | FAR | WASSER))) {
       const s = (d + sy) / 4, z = s - sy, m = sx / 64, a = ((s / 32 + m - H0) * HR) | 0, b = ((s / 32 - m - H0) * HR) | 0;
       if (z > 1 && a >= 0 && b >= 0 && a < HN && b < HN) { const q = b * HN + a; if (flags[oid || id] & LAUB) { if (z > laubH[q]) laubH[q] = z; if (z < laubT[q]) laubT[q] = z; } else { if (z > hoch[q]) hoch[q] = z; tief[q] = 0; } }
@@ -61,7 +65,7 @@ const PX = (() => {
     T.dep[i] = d; T.col[i] = c; T.id[i] = oid || id; T.face[i] = face;
   }
   // schon verdeckt oder außerhalb des Bildes? Dann muss die Textur nicht berechnet werden
-  const hid = (sx, sy, d) => { const X = sx + T.ox, Y = sy + T.oy; return X < 0 || Y < 0 || X >= T.w || Y >= T.h || d < T.dep[Y * T.w + X]; };
+  const hid = (sx, sy, d) => { if (leer && !T.model) return true; const X = sx + T.ox, Y = sy + T.oy; return X < 0 || Y < 0 || X >= T.w || Y >= T.h || d < T.dep[Y * T.w + X]; };
   const SH = [0, 1, .84, .64];        // oben, links (+y), rechts (+x)
 
   function top(x0, y0, x1, y1, z, tex, face = 1, sh = 1) {
@@ -234,5 +238,5 @@ const PX = (() => {
     };
     f.w = str.length * 4 * scale; return f;
   }
-  return { target, use, obj, rnd, reseed, hash, noise, mul, mix, put, top, sideY, sideX, slope, box, lathe, ball, line, leaf, foliage, vine, frond, sprite, outline, model, text, flags, NOLINE, OUT, FLOOR, GLOW, FAR, LAMP, IN, LAUB, WASSER, PANE, LIT, GREENS, hoehen, immer, info, infos, grp, gruppen, gnr, get T() { return T; }, get id() { return id; }, resume(i) { id = i; } };
+  return { target, use, obj, rnd, reseed, hash, noise, mul, mix, put: wach(put), top: wach(top), sideY: wach(sideY), sideX: wach(sideX), slope: wach(slope), box: wach(box), lathe: wach(lathe), ball: wach(ball), line: wach(line), leaf: wach(leaf), foliage, vine, frond: wach(frond), sprite: wach(sprite), outline, model, text, flags, NOLINE, OUT, FLOOR, GLOW, FAR, LAMP, IN, LAUB, WASSER, PANE, LIT, GREENS, hoehen, immer, info, infos, grp, gruppen, gnr, trocken, get saat() { return seed; }, get T() { return T; }, get id() { return id; }, resume(i) { id = i; } };
 })();

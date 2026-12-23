@@ -17,7 +17,7 @@
     ['10:14', 'garten.1', 'erntet', { text: 'erntet Gurken' }],
     ['11:20', 'garten.3', 'giesst', { text: 'gießt, was noch zu retten ist' }],
     ['11:44', 'tisch.1', 'isst', { text: 'isst zu Mittag' }],
-    ['12:32', [43.0, 15.9, 3], 'schraubt', { traegt: 'hammer', text: 'repariert einen fremden Hocker' }],
+    ['12:32', 'zelt.hocker', 'schraubt', { versatz: [.1, 1.0], pose: 'knie', dir: 3, traegt: 'hammer', text: 'repariert einen fremden Hocker' }],
     ['13:36', 'saegebock', 'saegt', { text: 'sägt sehr langsam' }],
     ['14:44', 'bank.2', 'ruht', { text: 'sitzt im Schatten' }],
     ['15:42', 'werkbank', 'schraubt', { text: 'schärft die Axt' }],
@@ -40,7 +40,7 @@
     ['8:20', 'eiche.runde.5', 'bohrt', { text: 'nimmt eine Bodenprobe, mit Abstand zum Stamm' }],
     ['9:44', [35.2, 14.6, 2], 'hoertzu', { text: 'hält das Seil für Frau Doktor Demir' }],
     ['10:42', 'eiche.runde.6', 'notiert', { text: 'beschriftet Erdproben' }],
-    ['11:40', [34.7, 14.5, 2], 'schaut', { text: 'schaut den Stamm an' }],
+    ['11:40', [35.1, 13.9, 2], 'schaut', { text: 'schaut den Stamm an' }],
     ['12:22', 'ufer.2', 'ruht', { text: 'liegt im Gras und tut nichts' }],
     ['13:40', 'zelt.hocker', 'sitzt', { text: 'sitzt auf einem Hocker, der nicht mehr wackelt' }],
     ['14:16', 'eiche.runde.5', 'sucht', { text: 'hilft beim Suchen' }],
@@ -51,7 +51,7 @@
     ['20:50', 'zelt.vor', 'schreibt', { text: 'schreibt etwas und streicht es durch' }],
     ['22:05', 'zelt.innen', 'liest'],
     ['22:50', 'zelt.vor', 'schaut', { dir: 2, text: 'sieht ein Licht zur Eiche gehen' }],
-    ['23:04', null, 'weint', { dir: 2, text: 'weint, ohne ein Geräusch zu machen' }],
+    ['23:04', null, 'weint', { dir: 1, text: 'weint, ohne ein Geräusch zu machen' }],
     ['23:36', 'zelt.innen', 'schlaeft'],
   ]);
 
@@ -61,7 +61,7 @@
     ['8:58', 'eiche.vor', 'hoertzu', { text: 'steht in fremden Gummistiefeln' }],
     ['9:48', 'tafel.5', 'tablet', { text: 'liest Zahlen' }],
     ['11:02', [39.2, 8.8, 0], 'klopft', { text: 'klopft an die alte Buche' }],
-    ['11:44', [36.0, 15.6, 2], 'isst', { text: 'isst ein belegtes Brot vom Gasthof' }],
+    ['11:44', [36.6, 17.6, 3], 'isst', { text: 'isst ein belegtes Brot vom Gasthof' }],
     ['12:40', 'eiche.rechts', 'horcht', { text: 'horcht in die Eiche hinein' }],
     ['14:00', 'buehne.vor', 'schaut', { text: 'schaut sich eine Wand an' }],
     ['15:08', [36.0, 16.4, 2], 'schaut', { text: 'schaut den Baum an und vergisst das Tablet' }],
@@ -177,7 +177,7 @@
     ['5:00', 'rand.links', 'steht'],
     ['8:36', 'brotrad', 'verteilt', { text: 'liefert Post und Neuigkeiten' }],
     ['9:26', [13.2, 43.9, 3], 'schraubt', { text: 'schraubt am Holzstapel an etwas, das keiner sehen soll' }],
-    ['11:30', null, 'spielt', { text: 'lässt etwas kreisen' }],
+    ['11:30', null, 'gruebelt', { text: 'lässt etwas kreisen und hält die Luft an' }],
     ['12:36', 'tafel.11', 'isst', { text: 'isst und hat schwarze Finger' }],
     ['13:24', 'anschlag', 'liest', { text: 'liest den Aushang' }],
     ['14:00', [13.2, 43.9, 3], 'schraubt', { text: 'schraubt weiter, jetzt leiser' }],
@@ -771,7 +771,7 @@
   denk('11:46', 'bernd', ['Ich schlafe nicht. Ich messe mit geschlossenen Augen.']);
   denk('13:38', 'bernd', ['33,9. Komm. Komm schon. Ein Zehntel, für einen alten Mann.']);
   denk('19:16', 'bernd', ['Die Rike schaut zur Hütte. Ich seh das. Ich melde aber nur Grad.']);
-  denk('7:30', 'tilde', ['Guten Morgen, meine Damen. Ihr fächelt ja wie in der Oper.']);
+  denk('7:38', 'tilde', ['Guten Morgen, meine Damen. Ihr fächelt ja wie in der Oper.']);
   denk('8:36', 'tilde', ['Zwölf Gläser. Sechsmal gezählt, sechsmal zwölf. Buchhaltung kann so schön sein.']);
   denk('11:46', 'tilde', ['Er hat nicht geweint. Er hat gefragt, ob sie tot ist. Den kann man brauchen.']);
   denk('14:00', 'tilde', ['Sechs Kiesel, damit keine ertrinkt. Für Menschen denkt keiner so weit.']);

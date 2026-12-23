@@ -351,7 +351,7 @@ const Leute = (() => {
     let w = Q.w === undefined ? (trag ? 80 : 0) : Q.w; if (B && !seite) w += 46 * cos(rad(w));
     Object.assign(e, { ay, hy: hy - 0, hip, fx: F[0], fy: F[1], nx: N[0], ny: N[1], mx: (N[0] + F[0]) / 2, my: (N[1] + F[1]) / 2 });
     function geraet(l) { const d = ding[I]; if (d && d[l]) d[l](e.nx, e.ny, w, e); }
-    const gx = getr ? -10 : 0; if (getr) { off = MO + gx; sy = 7; }                   // schaut dem Träger über die Schulter
+    const gx = getr ? (B ? -18 : -10) : 0; if (getr) { off = MO + gx; sy = B ? 11 : 7; }                   // schaut dem Träger über die Schulter
     // Rucksack von vorn: schaut hinter der Schulter hervor
     if (o.pack && !B && !st.ohnepack) { next(); const g = o.packgross; el(g ? 19 : 22, sh + (g ? 10 : 12), g ? 12 : 7, g ? 17 : 12, (a, b, u, v) => v > .1 && v < .2 ? mul(o.pack, .6) : v < -.6 ? mul(o.pack, 1.15) : o.pack, 2.8); if (g) { next(); el(19, sh - 8, 11, 4.4, (a, b, u, v) => a % 5 === 0 ? 0x3a4a5a : 0x6a8ab0, 2.6); } }
     if (I && ding[I].h) geraet('h');

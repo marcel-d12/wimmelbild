@@ -28,7 +28,7 @@ const Licht = (() => {
   const rgb = c => [(c >> 16 & 255) / 255, (c >> 8 & 255) / 255, (c & 255) / 255];
 
   /* Einmalig nach dem Bauen: Flächenarten, Schattenkarten, Lampenfelder */
-  function vorbereiten(t, h) {
+  function vorbereiten(t, h, schon) {
     ({ col, dep, id, face } = t); hoehe = h; art = new Uint8Array(n); lit = new Uint32Array(n); stempel = new Float64Array(kw * kh); const fl = PX.flags;
     for (let i = 0; i < n; i++) { if (!id[i]) continue; const f = fl[id[i]], a = f & PX.GLOW || face[i] === PX.LIT ? 3 : f & PX.WASSER ? 5 : f & PX.IN ? 2 : f & PX.FAR ? 4 : 1, s = face[i] === 1 || face[i] === 5 ? 0 : face[i] === 2 ? 1 : face[i] === 3 ? 2 : 3; art[i] = a | s << 4; }
     lampen = Kit.lights.map(l => {
@@ -36,7 +36,7 @@ const Licht = (() => {
       for (let y = 0; y < hh; y++) for (let x = 0; x < w; x++) { const i = (y + y0) * 2 * W + (x + x0) * 2; if (!id[i]) continue; const sy = (y + y0) * 2 - OY + .5, s = (dep[i] + sy) / 64, D = ((x + x0) * 2 - OX + .5) / 32, a = (s + D) / 2, b = (s - D) / 2, z = 16 * s - sy; if (drin !== !!(fl[id[i]] & PX.IN) && (drin ? a < Orte.haus.x1 && b < Orte.haus.y1 : 1)) continue; const u = a - l.x, v = b - l.y, e = (z - l.z) / 39, d = (u * u + v * v + e * e) * q; if (d < 1) f[y * w + x] = 255 * (1 - d) * (1 - d); }
       return Object.assign(l, { x0, y0, x1, y1, w, f, rgb: rgb(l.c).map(v => v * l.p), gi: PX.gnr(l.g), ph: (l.x * 7 + l.y * 3) % 6.28 });
     });
-    sch = new Uint8Array(HW * HH);
+    sch = schon || new Uint8Array(HW * HH);
   }
   const innen = (x, y) => x > Orte.haus.x0 - .1 && x < Orte.haus.x1 + .05 && y > Orte.haus.y0 - .1 && y < Orte.haus.y1 + .05;
   // Strahl zur Sonne durch die Höhenkarte: 1 = im Schatten
@@ -97,5 +97,5 @@ const Licht = (() => {
     const f = q => q > 1.05 ? 1.05 + (q - 1.05) * .3 : q; const o = [f(r), f(g), f(b)]; o.sonne = v; if (!drin && T.w.nebel > .02) { o.nebel = T.w.nebel * klemm(.85 - (x + y) * .0085, .08, .85); o.dunst = T.dunst; } return o;
   }
   const helligkeit = g => { const i = PX.gruppen.indexOf(g); return i < 0 ? (GRUPPEN[g] ? GRUPPEN[g](T.tag, T.min) : 0) : an[i]; };
-  return { vorbereiten, schatten, setze, auffrischen, bei, gruppe, helligkeit, innen, SONNE, BAY, zw, get lit() { return lit; }, get T() { return T; }, get art() { return art; }, get lampen() { return lampen; }, neu: () => epoche++ };
+  return { vorbereiten, schatten, setze, auffrischen, bei, gruppe, helligkeit, innen, SONNE, BAY, zw, get lit() { return lit; }, get T() { return T; }, get art() { return art; }, get sch() { return sch; }, get lampen() { return lampen; }, neu: () => epoche++ };
 })();

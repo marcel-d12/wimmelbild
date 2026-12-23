@@ -172,7 +172,7 @@
     ['10:44', 'brotrad', 'schraubt', { text: 'schraubt an einer Fahrradnabe, die zu keinem Rad gehört' }],
     ['12:20', 'tafel.1', 'isst'],
     ['13:06', 'brotrad', 'schraubt', { versatz: [0, .5], text: 'baut etwas mit Flügeln und deckt es zu' }],
-    ['15:32', 'ufer.4', 'sucht', { eilig: 1, text: 'sucht Hanne' }],
+    ['15:36', 'ufer.4', 'sucht', { eilig: 1, text: 'sucht Hanne' }],
     ['16:30', 'tafel.6', 'handy', { text: 'schreibt allen, was er gehört hat' }],
     ['18:34', 'feuer.11', 'isst'],
     ['20:04', 'zelt.vor', 'steht', { text: 'macht einen Diener' }],
@@ -567,7 +567,7 @@
     'tarek: Und jetzt?',
     'gesa: Jetzt ist es ein Hocker. Den nimmst du mit nach Hause.',
   ]);
-  S('15:54', 'hanne jonte', [
+  S('15:56', 'hanne jonte', [
     'jonte: Hanne? Hain sucht dich. Seit zwei Stunden.',
     'hanne: Ich hab nicht geschlafen.',
     'jonte: Du hast ein Netz im Gesicht.',

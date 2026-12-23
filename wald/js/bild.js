@@ -100,9 +100,10 @@ const Bild = (() => {
   // Zeilenweise Abschnitte mit beweglichem Laub; nur wo ein ganzer Streifen Laub ist, damit nichts ausfranst
   function laubfinden() { laub = new Array(H); const fl = PX.flags, id = G.t.id; for (let y = 0; y < H; y++) { const l = []; let a = -1; for (let x = 0; x <= W; x++) { const j = x < W && fl[id[y * W + x]] & PX.LAUB; if (j && a < 0) a = x; if (!j && a >= 0) { for (let q = a; q < x; q += 46) if (Math.min(x, q + 46) - q > 5) l.push(q, Math.min(x, q + 46)); a = -1; } } laub[y] = l.length ? l : null; } }
   async function start(melde = () => { }) {
-    const b = Szene.bauen(); let s, i = 0; do { s = b.next(); if (!s.done) { melde(s.value, ++i); await new Promise(r => setTimeout(r)); } } while (!s.done); G = s.value; dep = G.t.dep;
-    Weg.bauen(); laubfinden(); for (const n of ['Himmel', 'Wasser', 'Luft', 'Tiere', 'Dinge']) { const g = Szene.da(n); if (g && g.init) sicher(n + '.init', () => g.init(G)); }
-    Licht.vorbereiten(G.t, G.h); const st = Buch.uhr(Uhr.t); let k = Licht.SONNE.findIndex(q => q.m > st); rechnen = Licht.schatten(k < 0 ? 6 : k); for (let q = 0; q < Orte.H / 32; q++) rechnen.next(); masse(); bereit = 1; Licht.setze(Uhr.tag, st, 0); requestAnimationFrame(frame);
+    const back = typeof Gebacken !== 'undefined' ? await Gebacken.laden() : null, bauen = async fertig => { const b = Szene.bauen(fertig); let s, i = 0; do { s = b.next(); if (!s.done) { melde(s.value, ++i); await new Promise(r => setTimeout(r)); } } while (!s.done); return s.value; };
+    if (back) { G = await bauen(back); if (!back.passt()) { console.warn('Gebackenes Bild passt nicht zum Code, baue neu'); location.replace(location.pathname + '?frisch' + location.hash); return new Promise(() => { }); } } else G = await bauen(null);
+    dep = G.t.dep; Weg.bauen(); if (back) for (const [k, v] of back.wege) Weg.cache.set(k, v); laubfinden(); for (const n of ['Himmel', 'Wasser', 'Luft', 'Tiere', 'Dinge']) { const g = Szene.da(n); if (g && g.init) sicher(n + '.init', () => g.init(G)); }
+    Licht.vorbereiten(G.t, G.h, back && back.schatten); const st = Buch.uhr(Uhr.t); if (!back) { let k = Licht.SONNE.findIndex(q => q.m > st); rechnen = Licht.schatten(k < 0 ? 6 : k); for (let q = 0; q < Orte.H / 32; q++) rechnen.next(); } masse(); bereit = 1; Licht.setze(Uhr.tag, st, 0); requestAnimationFrame(frame);
   }
   return { start, schritt, beiBild, treffer, zuSzene, zuSchirm, P, get T() { return T; }, get G() { return G; }, get scale() { return scale / dpr; }, get blick() { return { x: camX, y: camY, w: vw, h: vh }; }, get ms() { return mess.reduce((a, b) => a + b, 0) / (mess.length || 1); }, get liste() { return liste; }, fertigRechnen() { while (rechnen && !rechnen.next().done); rechnen = null; Licht.neu(); } };
 })();
