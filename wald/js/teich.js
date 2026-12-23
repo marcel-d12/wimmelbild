@@ -136,7 +136,7 @@ const Teich = (() => {
     // Rettungsring
     info('Rettungsring', 'Bisher nur einmal gebraucht. Von einer Ente.'); obj(); { const [X, Y] = S2(43.9, SY1 + .2, 3); for (let j = -8; j <= 8; j++) for (let i = -8; i <= 8; i++) { const q = Math.hypot(i, j); if (q > 8.3 || q < 3.7) continue; const w = ((Math.atan2(j, i) + 3.93) % 1.571) < .7; put(X + i, Y + j, 3 * Y + 40, mul(w ? 0xf4efe4 : 0xd8432f, i + j < -3 ? 1.12 : i + j > 5 ? .78 : 1), 4); } }
   }
-  const tafel1 = PX.text('KAISER 41'), tafel2 = PX.text('PIET'), lichter = [], ringe = [];
+  const tafel1 = PX.text('KAISER 41', 1, 1), tafel2 = PX.text('PIET', 1, 1), lichter = [], ringe = [];
   function angelplatz() {
     const x = 45, y = 24;
     info('Piets Klappstuhl', 'Grüner Segeltuchstuhl, zweimal geflickt. Wer sich draufsetzt, bekommt keine Schelte, nur einen sehr langen Blick.');
@@ -156,7 +156,7 @@ const Teich = (() => {
       const L = 1.42, hb = x => { const t = x / L; return t > .15 ? .5 * Math.pow(Math.max(0, 1 - Math.pow((t - .15) / .85, 2.2)), .62) : .5 * (1 - .22 * Math.pow((.15 - t) / 1.15, 2)); }, BL = 0x3d78b4, H = 13;
       for (let z = 0; z <= H; z++) { const f = .8 + .2 * z / H; if (z === 3) obj(); top(-L, -.6, L, .6, z, (u, v) => { const x = u / 32 - L, y = v / 32 - .6, b = hb(x / f) * f, e = b - Math.abs(y), hk = x + L; if (e < 0) return -1; const rand = e < .085 || hk < .09; if (z <= 2) return z < 2 && rand ? 0x2a4a5c : (Math.floor(v / 5) & 1) ? 0x9a7046 : 0x86603a; if (!rand) return -1; if (z === H) return e < .04 || hk < .04 ? 0xe9dcc0 : 0xc99e68; const innen = e > .045 && hk > .05, ab = hash(u / 3 | 0, z >> 1, 5) < .07; return innen ? 0x7d5a38 : z > H - 3 ? 0xf0e6d0 : ab ? 0x9a8a70 : z < 3 ? 0x2f5f92 : z % 4 === 0 ? mul(BL, .84) : BL; }, z === H ? 1 : 2, z === H ? 1 : .94); }
       for (const [a, b] of [[-.95, -.68], [-.12, .12], [.62, .82]]) { obj(); const w = hb(b) * .97; box(a, -w, 8, b, w, 10, Kit.grain(0xc09058), 0x8a6238); }
-      obj(NOLINE); for (let u = 0; u < 44; u++) for (let v = 0; v < 5; v++) if (name(u, v)) { const x = -.92 + u / 32, y = hb(x / .93) * .93 + .01, z = 9 - v; put(Math.floor((x - y) * 32), Math.round((x + y) * 16 - z), Math.round(48 * (x + y) + z) + 6, 0xfff6de, 10); }
+      obj(NOLINE); for (let u = 0; u < 44; u++) for (let v = 0; v < 5; v++) if (name(u, v)) { const x = -.92 + u / 32, y = hb(x / .93) * .93 + .01, z = 9 - v; put(Math.floor((x - y) * 32), Math.round((x + y) * 16 - z - ((u & 3) - 1) / 2), Math.round(48 * (x + y) + z) + 6, 0xfff6de, 10); }
       obj(); line(-.8, -.3, 14, 1.0, .1, 14, 0xd9b07a, 0, 2); line(-.7, .3, 14, 1.05, -.1, 15, 0xc89a62, 0, 2); obj(); for (const [x, y] of [[-1.0, -.34], [-.95, .36]]) box(x - .2, y - .07, 13, x + .12, y + .07, 15, 0xe9dcc0, 0xd8432f);
       obj(); lathe(.4, -.2, 2, 8, .09, 0xd9d4c4, 0xf4f0e2); obj(NOLINE); line(1.35, 0, 13, 1.45, .1, 6, 0xd8c49a);
     });
