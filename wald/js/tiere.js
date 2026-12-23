@@ -31,8 +31,19 @@ const Knete = (() => {
     }
   }
   const achsen = (a, b, c) => { const R = lage0.R; return [R[0] * a, R[3] * a, R[6] * a, R[1] * b, R[4] * b, R[7] * b, R[2] * c, R[5] * c, R[8] * c]; };
-  const ich = p => p, kugelS = (q, e) => { const a = e[0] * e[0] + e[1] * e[1] + e[2] * e[2], b = q[0] * e[0] + q[1] * e[1] + q[2] * e[2], c = q[0] * q[0] + q[1] * q[1] + q[2] * q[2] - 1, k = b * b - a * c; return k < 0 ? null : [(-b + Math.sqrt(k)) / a, ich]; };
-  const ei = (f, s, u, rf, rs, ru, tex, self) => koerper(zu(f, s, u), achsen(rf, rs, ru), kugelS, tex, self);
+  
+  // Kugeln und Eier machen das meiste aus, darum dieselbe Rechnung wie in koerper ausgeschrieben und ohne Zwischenlisten
+  function ei(f, s, u, rf, rs, ru, tex, self) {
+    const m = zu(f, s, u), A = achsen(rf, rs, ru), fn = typeof tex === 'function', X = m[0], Y = m[1] / 2 - m[2], ea = Math.abs(A[0]) + Math.abs(A[3]) + Math.abs(A[6]), eb = Math.abs(A[1] * .5 - A[2]) + Math.abs(A[4] * .5 - A[5]) + Math.abs(A[7] * .5 - A[8]);
+    const n0 = A[0] * A[0] + A[1] * A[1] + A[2] * A[2], n1 = A[3] * A[3] + A[4] * A[4] + A[5] * A[5], n2 = A[6] * A[6] + A[7] * A[7] + A[8] * A[8], a0 = A[0] / n0, a1 = A[1] / n0, a2 = A[2] / n0, b0 = A[3] / n1, b1 = A[4] / n1, b2 = A[5] / n1, c0 = A[6] / n2, c1 = A[7] / n2, c2 = A[8] / n2;
+    const e0 = a1 * 2 + a2, e1 = b1 * 2 + b2, e2 = c1 * 2 + c2, a = e0 * e0 + e1 * e1 + e2 * e2, dz = -m[2], ye = Math.min(h - 2, Math.ceil(Y + eb + ay)), xa = Math.max(1, Math.floor(X - ea + ax)), xe = Math.min(w - 2, Math.ceil(X + ea + ax));
+    for (let y = Math.max(1, Math.floor(Y - eb + ay)); y <= ye; y++) for (let x = xa; x <= xe; x++) {
+      const da = x - ax + .5 - m[0], sy = y - ay + .5, db = 2 * sy - m[1], q0 = a0 * da + a1 * db + a2 * dz, q1 = b0 * da + b1 * db + b2 * dz, q2 = c0 * da + c1 * db + c2 * dz, b = q0 * e0 + q1 * e1 + q2 * e2, k = b * b - a * (q0 * q0 + q1 * q1 + q2 * q2 - 1); if (k < 0) continue;
+      const t = (-b + Math.sqrt(k)) / a; if (t < cut) continue; const d = 3 * sy + 4 * t; if (d < D[y * w + x]) continue;
+      const p0 = q0 + t * e0, p1 = q1 + t * e1, p2 = q2 + t * e2, na = a0 * p0 + b0 * p1 + c0 * p2, nb = a1 * p0 + b1 * p1 + c1 * p2, nz = a2 * p0 + b2 * p1 + c2 * p2;
+      const c = fn ? tex(p0, p1, p2, x, y) : tex; if (c < 0) continue; setz(x, y, d, c, (na * LI[0] + nb * LI[1] + nz * LI[2]) / (Math.sqrt(na * na + nb * nb + nz * nz) || 1), self);
+    }
+  }
   const kastS = (q, e) => { let a = -1e9, b = 1e9, k = 0; for (let i = 0; i < 3; i++) { if (Math.abs(e[i]) < 1e-6) { if (Math.abs(q[i]) > 1) return null; continue; } const u = (-1 - q[i]) / e[i], v = (1 - q[i]) / e[i], l = Math.min(u, v), m = Math.max(u, v); if (l > a) a = l; if (m < b) { b = m; k = i; } } if (a > b) return null; return [b, p => { const n = [0, 0, 0]; n[k] = Math.sign(p[k]) * 9; return n; }]; };
   // kasten: tex(p, q, r) in -1..1 je Achse
   const kasten = (f0, s0, u0, f1, s1, u1, tex, self) => koerper(zu((f0 + f1) / 2, (s0 + s1) / 2, (u0 + u1) / 2), achsen((f1 - f0) / 2, (s1 - s0) / 2, (u1 - u0) / 2), kastS, tex, self);
@@ -67,9 +78,10 @@ const Knete = (() => {
   function forme(W, H, X, Y, kurs, fn, opt = {}) {
     w = W; h = H; ax = X; ay = Y; const n = w * h; C = new Int32Array(n); D = new Float32Array(n).fill(-1e9); G = new Uint8Array(n); S = new Uint8Array(n); grp = 1; cut = opt.wasser ? 0 : -1e9; mass = opt.mass || 1;
     const a = kurs / 16 * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), q = Math.SQRT1_2; lage0 = { o: [0, 0, 0], R: [(c - s) * q, (-s - c) * q, 0, (c + s) * q, (c - s) * q, 0, 0, 0, 1].map(v => v * mass) }; fn();
-    const out = new Int32Array(n).fill(-1), E = new Float32Array(n), lz = opt.lz || 2.2; let x0 = w, x1 = -1, y0 = h, y1 = -1, gl = 0;
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-      const i = y * w + x, nb = [x > 0 ? i - 1 : -1, x < w - 1 ? i + 1 : -1, y > 0 ? i - w : -1, y < h - 1 ? i + w : -1]; let v = -1;
+    const out = new Int32Array(n).fill(-1), E = new Float32Array(n), lz = opt.lz || 2.2, nb = [0, 0, 0, 0]; let x0 = w, x1 = -1, y0 = h, y1 = -1, gl = 0, u0 = w, u1 = -1, v0 = h, v1 = -1;
+    for (let i = 0; i < n; i++) if (D[i] > -1e8) { const x = i % w, y = i / w | 0; if (x < u0) u0 = x; if (x > u1) u1 = x; if (y < v0) v0 = y; v1 = y; }      // nur der bemalte Bereich zählt
+    for (let y = Math.max(0, v0 - 1); y <= Math.min(h - 1, v1 + 1); y++) for (let x = Math.max(0, u0 - 1); x <= Math.min(w - 1, u1 + 1); x++) {
+      const i = y * w + x; nb[0] = x > 0 ? i - 1 : -1; nb[1] = x < w - 1 ? i + 1 : -1; nb[2] = y > 0 ? i - w : -1; nb[3] = y < h - 1 ? i + w : -1; let v = -1;
       if (D[i] < -1e8) { let m = -1e9; for (const j of nb) if (j >= 0 && S[j] !== 2 && D[j] > m) m = D[j]; if (m < -1e8) continue; v = K; E[i] = m - 1; if (opt.wasser && nb[2] >= 0 && D[nb[2]] > -1e8 && (E[i] - 3 * (y - ay)) / 4 < 1.6) v = 0x2a5a63; }
       else { v = C[i]; E[i] = D[i]; if (!S[i]) { let l = 0; for (let k = 0; k < 4; k++) { const j = nb[k]; if (j < 0 || D[j] < -1e8 || S[j] === 2) continue; const e = D[j] - D[i]; if (G[j] !== G[i] ? e > lz || Math.abs(e) <= lz && G[j] > G[i] && !opt.weich : e > 13) l = 1; } if (l) v = mul(v, .52); } }
       out[i] = v; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
@@ -86,7 +98,7 @@ const Knete = (() => {
 
 /* ================= Teil 2: Aussehen ================= */
 const Tierbau = (() => {
-  const { lage, teil, ei, glied, kette, kasten, walze, rund, fels, punkt, strich, forme, hol, K } = Knete, { mul, mix, hash } = PX, TAU = Math.PI * 2, sin = Math.sin, cos = Math.cos;
+  const { lage, teil, ei, glied, kette, kasten, walze, rund, fels, punkt, strich, forme, hol, lager, K } = Knete, { mul, mix, hash } = PX, TAU = Math.PI * 2, sin = Math.sin, cos = Math.cos;
   const AUGE = { k: 0x17110f, w: 0xffffff, g: 0xf4c95d }, proben = {};
   const schl = st => { let s = ''; for (const k in st) if (st[k] !== undefined && st[k] !== 0) s += k + st[k] + ','; return s; };
   // Fuß im Takt: p < .6 steht er am Boden und wandert nach hinten, danach schwingt er nach vorn
@@ -369,7 +381,13 @@ const Tierbau = (() => {
   }
 
   /* ---------- Fertige Bilder ---------- */
-  const mach = (art, fn) => (k, st = {}) => { k = ((k % 16) + 16) % 16; return hol(art + k + '|' + schl(st), () => fn(k, st)); };      // k darf auch halbe Stufen haben
+  // k darf auch halbe Stufen haben. Neue Bilder bekommen je Bild nur ein paar Millisekunden: Was zu spät kommt, zeigt so lange sein letztes Bild
+  let takt = null, rest = 0;
+  const mach = (art, fn) => { let zuletzt = null; return (k, st = {}) => {
+    k = ((k % 16) + 16) % 16; if (st.f && typeof Bild !== 'undefined' && Bild.lahm) st.f = Math.floor(st.f); const key = art + k + '|' + schl(st), s = lager.get(key); if (s) return zuletzt = hol(key);
+    if (typeof Bild !== 'undefined' && Bild.T !== takt) { takt = Bild.T; rest = Uhr.pause ? 1e9 : 4; } if (rest <= 0 && zuletzt) return zuletzt;
+    const a = performance.now(); zuletzt = hol(key, () => fn(k, st)); rest -= performance.now() - a; return zuletzt;
+  }; };
   const bild = {
     fuchs: mach('fu', (k, s) => vier(k, FUCHS, s)), welpe1: mach('w1', (k, s) => vier(k, WELPE[0], s)), welpe2: mach('w2', (k, s) => vier(k, WELPE[1], s)), welpe3: mach('w3', (k, s) => vier(k, WELPE[2], s)), krume: mach('kr', (k, s) => vier(k, KRUME, s)),
     reh1: mach('r1', (k, s) => vier(k, REH[0], s)), reh2: mach('r2', (k, s) => vier(k, REH[1], s)), dachs: mach('da', (k, s) => vier(k, DACHS, s)), hase: mach('ha', hase), eich: mach('ei', eich), elster: mach('gl', elster), kauz: mach('ka', kauz), reiher: mach('rh', reiher),

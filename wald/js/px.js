@@ -197,9 +197,9 @@ const PX = (() => {
   }
 
   // Konturen: außen dunkel, innen Lichtkante
-  function outline(t = T) {
+  function outline(t = T, x0 = 0, y0 = 0, x1 = t.w - 1, y1 = t.h - 1) {
     const { w, h, col, dep, id: I, face: F } = t, out = col.slice();
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
       const i = y * w + x, a = I[i]; if (!a) continue;
       const fl = flags[a]; if (fl & NOLINE) continue;
       let edge = 0, inner = 0, hi = 0;
@@ -219,9 +219,10 @@ const PX = (() => {
   }
   // kleines bewegliches Objekt als Sprite mit eigener Tiefe
   function model(w, h, ax, ay, fn) {
-    const old = T, st = standard; standard = 0; const t = target(w, h, ax, ay); t.model = 1; T = t; obj(); fn(); outline(t); T = old; standard = st;
+    const old = T, st = standard; standard = 0; const t = target(w, h, ax, ay); t.model = 1; T = t; obj(); fn();
     // auf den belegten Bereich zuschneiden; col -1 = durchsichtig
     let x0 = w, x1 = -1, y0 = h, y1 = -1; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (t.id[y * w + x]) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    outline(t, x0, y0, x1, y1); T = old; standard = st;
     if (x1 < 0) return { w: 0, h: 0, ax: 0, ay: 0, col: new Int32Array(0), dep: new Int16Array(0) };
     const W = x1 - x0 + 1, H = y1 - y0 + 1, col = new Int32Array(W * H).fill(-1), dep = new Int16Array(W * H), self = new Uint8Array(W * H); let gl = 0;
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = (y + y0) * w + x + x0, k = y * W + x; if (!t.id[i]) continue; col[k] = t.col[i]; dep[k] = t.dep[i]; if (flags[t.id[i]] & GLOW || t.face[i] === LIT) self[k] = gl = 1; }

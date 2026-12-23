@@ -10,19 +10,24 @@ const Dinge = (() => {
 
   /* ---------- Schlagschatten der beweglichen Dinge ---------- */
   const inSicht = (P, x, y, r = 260) => { const b = P.blick, [X, Y] = P.scr(x, y, 0); return X > b.x - r && X < b.x + b.w + r && Y > b.y - r && Y < b.y + b.h + r; };
-  function wurf(d) {                                      // d.wurf: Kästen [x0, y0, x1, y1, z0, z1] in Kacheln und Pixeln
-    let key = '', pts = null;
+  // Kästen [x0, y0, x1, y1, z0, z1] in Kacheln und Pixeln. Jeder Schatten rechnet sich alle paar Tagesminuten neu, jeder zu seiner eigenen Zeit
+  function wurf(l) {
+    let key = '', pts = null; const [KX, KY] = l[0], versatz = hash(KX * 97 | 0, KY * 89 | 0, l.length); let M = null;
     return (T, P) => {
-      if (!inSicht(P, d.wurf[0][0], d.wurf[0][1])) return; const L = Licht.T, son = L.son[0], an = son > .04, q = an ? Math.round(T.min / 9) : -1, a = an ? Math.min(.46, son / (son + L.amb[1]) * .78) : .14;
-      if (key !== q) { key = q; const st = L.st, A = Licht.SONNE[st.i], C = Licht.SONNE[st.j], k = st.k, sx = A.dx / A.dz * (1 - k) + C.dx / C.dz * k, sy = A.dy / A.dz * (1 - k) + C.dy / C.dz * k, set = new Map(); 
-        for (const [x0, y0, x1, y1, z0, z1] of d.wurf) { const hx = an ? -sx * z1 : 0, hy = an ? -sy * z1 : 0, X0 = Math.min(x0, x0 + hx), X1 = Math.max(x1, x1 + hx), Y0 = Math.min(y0, y0 + hy), Y1 = Math.max(y1, y1 + hy), t0 = z0 / z1;
-          for (let Y = Math.floor((X0 + Y0) * 16); Y <= (X1 + Y1) * 16; Y++) for (let X = Math.floor((X0 - Y1) * 32); X <= (X1 - Y0) * 32; X++) { const s = (Y + .5) / 16, e = (X + .5) / 32, x = (s + e) / 2, y = (s - e) / 2; let lo = an ? t0 : 0, hi = 1; if (!an && z0 > 20) continue;
-            if (Math.abs(hx) < 1e-4) { if (x < x0 || x > x1) continue; } else { const p = (x - x1) / hx, r = (x - x0) / hx; lo = Math.max(lo, Math.min(p, r)); hi = Math.min(hi, Math.max(p, r)); } if (Math.abs(hy) < 1e-4) { if (y < y0 || y > y1) continue; } else { const p = (y - y1) / hy, r = (y - y0) / hy; lo = Math.max(lo, Math.min(p, r)); hi = Math.min(hi, Math.max(p, r)); } if (lo > hi) continue; set.set(X * 4096 + Y, 1); } }
-        pts = new Int32Array(set.size * 3); let i = 0; for (const k of set.keys()) { const X = Math.floor(k / 4096), Y = k - X * 4096; pts[i++] = X + Orte.OX; pts[i++] = Y + Orte.OY; pts[i++] = 48 * (Y + .5) / 16 + 5; } }
-      for (let i = 0; i < pts.length; i += 3) P.dot(pts[i], pts[i + 1], pts[i + 2], 0x141c30, a);
+      if (!inSicht(P, KX, KY)) return; const L = Licht.T, son = L.son[0], an = son > .04, q = an ? T.tag * 1000 + Math.floor(T.min / 9 + versatz) : -1, a = an ? Math.min(.46, son / (son + L.amb[1]) * .78) : .14;
+      if (key !== q) {
+        key = q; const st = L.st, A = Licht.SONNE[st.i], C = Licht.SONNE[st.j], k = st.k, sx = A.dx / A.dz * (1 - k) + C.dx / C.dz * k, sy = A.dy / A.dz * (1 - k) + C.dy / C.dz * k, B = []; let xa = 1e9, xe = -1e9, ya = 1e9, ye = -1e9, n = 0;
+        for (const [x0, y0, x1, y1, z0, z1] of l) { if (!an && z0 > 20) continue; const hx = an ? -sx * z1 : 0, hy = an ? -sy * z1 : 0, X0 = Math.min(x0, x0 + hx), X1 = Math.max(x1, x1 + hx), Y0 = Math.min(y0, y0 + hy), Y1 = Math.max(y1, y1 + hy), b = [Math.floor((X0 - Y1) * 32), Math.floor((X1 - Y0) * 32), Math.floor((X0 + Y0) * 16), Math.floor((X1 + Y1) * 16), x0, y0, x1, y1, hx, hy, an ? z0 / z1 : 0]; B.push(b); xa = Math.min(xa, b[0]); xe = Math.max(xe, b[1]); ya = Math.min(ya, b[2]); ye = Math.max(ye, b[3]); }
+        const w = xe - xa + 1, h = ye - ya + 1; if (!(w > 0)) { pts = new Int32Array(0); return; } if (!M || M.length < w * h) M = new Uint8Array(w * h); else M.fill(0);
+        // Der Schatten eines Kastens ist die Hülle aus zwei verschobenen Rechtecken: je Zeile genau ein Stück zwischen der äußersten linken und rechten Kante
+        for (const [, , Ya, Ye, x0, y0, x1, y1, hx, hy, t0] of B) { const E = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], K = []; for (let i = 0; i < 4; i++) { const [a, b] = E[i], [c, d] = E[(i + 1) & 3]; for (const t of [t0, 1]) K.push([a + b + (hx + hy) * t, a - b + (hx - hy) * t, c + d + (hx + hy) * t, c - d + (hx - hy) * t]); K.push([a + b + (hx + hy) * t0, a - b + (hx - hy) * t0, a + b + hx + hy, a - b + hx - hy]); }
+          for (let Y = Ya; Y <= Ye; Y++) { const s = (Y + .5) / 16; let lo = 1e9, hi = -1e9; for (const [s0, d0, s1, d1] of K) { if (s < s0 && s < s1 || s > s0 && s > s1 || s0 === s1) continue; const e = d0 + (d1 - d0) * (s - s0) / (s1 - s0); if (e < lo) lo = e; if (e > hi) hi = e; } const a = Math.max(xa, Math.ceil(lo * 32 - .5)), b = Math.min(xe, Math.floor(hi * 32 - .5)); for (let X = a, m = (Y - ya) * w + a - xa; X <= b; X++, m++) if (!M[m]) { M[m] = 1; n++; } } }
+        pts = new Int32Array(n * 3); for (let Y = 0, m = 0, i = 0; Y < h; Y++) for (let X = 0; X < w; X++, m++) if (M[m]) { pts[i++] = X + xa + Orte.OX; pts[i++] = Y + ya + Orte.OY; pts[i++] = 3 * (Y + ya) + 6; }
+      }
+      P.wurf(pts, a);
     };
   }
-  const neu = o => { if (o.wurf) { const w = wurf(o), e = o.effekt; o.effekt = e ? (T, P) => { w(T, P); e(T, P); } : w; } return Ding.neu(o); };
+  const neu = o => { if (o.wurf) { const w = wurf(o.wurf), e = o.effekt; o.effekt = e ? (T, P) => { w(T, P); e(T, P); } : w; } return Ding.neu(o); };
   const an = (c, L) => { const f = (s, i) => Math.min(255, (c >> s & 255) * L[i]) | 0; return f(16, 0) << 16 | f(8, 1) << 8 | f(0, 2); };
 
   /* ---------- Bühne in sieben Baustufen (Nullpunkt: hintere Ecke) ---------- */
@@ -247,5 +252,5 @@ const Dinge = (() => {
     Kit.light(Z.x + .2, Z.y + .4, 22, 3.6, 0xffc45a, .8, 'zelt'); Kit.halo(Z.x, Z.y, 26, 78, 0xffc050, .2, 'zelt'); Kit.light(KX, KY, 14, 1.4, 0x8ab8ff, .45, 'kocher');
     for (const [x, y, z, r, p] of [[36.8, 23.3, 80, 5, 1], [36.4, 28.4, 84, 5.4, .75], [27, 25.4, 78, 5.2, .85], [23.6, 23.6, 90, 3.6, .55], [32, 22.4, 74, 3.6, .7], [40.4, 28.4, 80, 4, .5]]) Kit.light(x, y, z, r, 0xffc880, p, 'fest');
   }
-  return { init };
+  return { init, wurf };
 })();

@@ -267,7 +267,7 @@ const Teich = (() => {
 const Wasser = (() => {
   const { W, H, OX, OY } = Orte, klemm = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v, hash = PX.hash, WZ = Teich.WZ;
   const SN = new Float32Array(1024); for (let i = 0; i < 1024; i++) SN[i] = Math.sin(i / 1024 * 6.28318);
-  let zeilen = [], px, py, pd, pr, pq, pu, ps, tiefe = [], gischt = [], y0 = 0;
+  let wc, wa, runde = 0, zeilen = [], px, py, pd, pr, pq, pu, ps, tiefe = [], gischt = [], y0 = 0;
   function init(G) {
     const { id, dep, col } = G.t, fl = PX.flags, l = [], an = Teich.S2, spiegel = new Int32Array(W * H);
     // Spiegelbild: jeder Pixel über dem Boden wirft sein Bild um die Höhe über dem Wasser nach unten
@@ -275,7 +275,7 @@ const Wasser = (() => {
     // Schilf ist beweglich und fehlt im Standbild: eigene Farbe als negative Zahl
     for (const h of Teich.halme) { const [bx, by] = an(h.x, h.y, h.z), s = h.s; for (let j = 0; j < s.h; j++) for (let i = 0; i < s.w; i++) { const c = s.col[j * s.w + i]; if (c < 0) continue; const X = bx + OX - s.ax + i, Y = by + OY + (s.ay - j) + 2; if (X < 0 || X >= W || Y < 0 || Y >= H) continue; const q = Y * W + X; if (id[q] && fl[id[q]] & PX.WASSER) spiegel[q] = -c - 1; } }
     zeilen = new Int32Array(H + 1); for (let y = 0; y < H; y++) { zeilen[y] = l.length; if (y >= Y0) for (let x = X0; x < W; x++) { const i = y * W + x; if (id[i] && fl[id[i]] & PX.WASSER) l.push(i); } } zeilen[H] = l.length;
-    const n = l.length; px = new Int16Array(n); py = new Int16Array(n); pd = new Int16Array(n); pr = new Int32Array(n); pq = new Float32Array(n); pu = new Float32Array(n); ps = new Float32Array(n);
+    const n = l.length; wc = new Uint32Array(n); wa = new Uint8Array(n); px = new Int16Array(n); py = new Int16Array(n); pd = new Int16Array(n); pr = new Int32Array(n); pq = new Float32Array(n); pu = new Float32Array(n); ps = new Float32Array(n);
     l.forEach((i, k) => { const x = i % W, y = i / W | 0, sy = y - OY + .5, S = (dep[i] + sy) / 64, D = (x - OX + .5) / 32, u = (S + D) / 2, v = (S - D) / 2; px[k] = x; py[k] = y; pd[k] = dep[i] + 1; pr[k] = spiegel[i]; pq[k] = Teich.tief(u, v); ps[k] = Teich.strecke(u, v); pu[k] = klemm((y - 1290) / 260); if (pq[k] < -1.6 && ps[k] < 0) tiefe.push(k); if (ps[k] >= 0 && Math.abs(ps[k] - Teich.KASKADE - .3) < .16) gischt.push(k); });
   }
   // flache Ellipse als Ring auf dem Wasser
@@ -286,22 +286,26 @@ const Wasser = (() => {
     const [ho, hm, hu] = L.him.map(c => c.map(v => v * 255)), sonne = L.son[0], nacht = L.nacht, tag = klemm(L.amb[1] + L.son[1] * .5), sp = [L.amb[0] + L.son[0] * .6, L.amb[1] + L.son[1] * .6, L.amb[2] + L.son[2] * .6], himA = (.20 + .12 * nacht + w.nebel * .12) * (1 + w.wolken * .2), mond = nacht * (1 - w.wolken) * (1 - w.nebel * .7), tief = L.min > 1080 || L.min < 460 ? 1 : 0;
     const lauf = Wetter.lauf, t1 = (t * .9 + lauf) * N, t2 = (t * .6 + lauf * .8) * N, b1 = (t * .3 + lauf * 1.6) * N, boe = .1 + wind * .75, t3 = t * .35 * N, rau = 1.52 - wind * .55, kamm = Math.round(hu[0] * .7 + 70 * tag) , glitz = sonne * (tief ? 1.5 : .9) * (1 - w.wolken * .8);
     const kr = klemm(hu[0] * .75 + 50 * tag, 0, 255), kg = klemm(hu[1] * .75 + 55 * tag, 0, 255), kb = klemm(hu[2] * .75 + 60 * tag, 0, 255), KC = kr << 16 | kg << 8 | kb;
-    let kr2 = rau, feld = -1; for (let y = ya; y < ye; y++) for (let k = zeilen[y], e = zeilen[y + 1]; k < e; k++) {
-      const x = px[k]; if (x < xa || x >= xe) continue; const s = ps[k];
+    // Jeder Wasserpunkt merkt sich Farbe und Deckkraft. Auf langsamen Geräten wird je Bild nur jede zweite Zeile neu gerechnet
+    const buf = P.buf, zb = P.zb, bw = b.w, ya0 = b.y, halb = Bild.lahm; runde++;
+    let kr2 = rau, feld = -1; for (let y = ya; y < ye; y++) { const frisch = !halb || y + runde & 1, o = (y - ya0) * bw - xa; for (let k = zeilen[y], e = zeilen[y + 1]; k < e; k++) {
+      const x = px[k]; if (x < xa || x >= xe) continue; const ziel = o + x; if (pd[k] < zb[ziel]) continue; if (frisch) { let C = 0, A = 0; punkt: { const s = ps[k];
       if (s >= 0) {                                       // Bach: Schlieren laufen mit der Strömung, Schaum an der Kaskade
-        const fall = s - Teich.KASKADE, q = SN[(s * 230 - t * 620 + pq[k] * 1700) & 1023] + SN[(s * 410 - t * 900 - pq[k] * 2900) & 1023] * .8; if (fall > -.1 && fall < .55) { if (q > -.5) P.dot(x, y, pd[k], KC, fall < .3 ? .62 + q * .15 : .3 + q * .15); } else if (q > .85) P.dot(x, y, pd[k], KC, q > 1.35 ? .72 : .4); else if (q < -1) P.dot(x, y, pd[k], 0x1c4a52, q < -1.4 ? .34 : .2); continue; }
+        const fall = s - Teich.KASKADE, q = SN[(s * 230 - t * 620 + pq[k] * 1700) & 1023] + SN[(s * 410 - t * 900 - pq[k] * 2900) & 1023] * .8; if (fall > -.1 && fall < .55) { if (q > -.5) { C = KC; A = fall < .3 ? .62 + q * .15 : .3 + q * .15; } } else if (q > .85) { C = KC; A = q > 1.35 ? .72 : .4; } else if (q < -1) { C = 0x1c4a52; A = q < -1.4 ? .34 : .2; } break punkt; }
       const v = SN[(x * 13 + y * 41 + t1 + 260 * SN[(x * 5 - y * 9 - t3) & 1023]) & 1023] + SN[(-x * 9 + y * 67 - t2 + 190 * SN[(x * 11 + t2 * .5) & 1023]) & 1023];
       if (x >> 3 !== feld) { feld = x >> 3; const g = SN[(x * 2 + y * 5 - b1) & 1023] + SN[(x * 3 - y * 4 - b1 * .7) & 1023] * .6 - .55; kr2 = g > 0 ? rau - boe * g : rau; }      // Katzenpfoten: Böen rauen das Wasser fleckweise auf und ziehen darüber
-      if (v > kr2) { const g = glitz > .1 && hash(x >> 1, y, t * 5 | 0) < .16 * glitz; P.dot(x, y, pd[k], g ? 0xfffbe6 : KC, g ? .95 : .42); continue; }
+      if (v > kr2) { const g = glitz > .1 && hash(x >> 1, y, t * 5 | 0) < .16 * glitz; C = g ? 0xfffbe6 : KC; A = g ? .95 : .42; break punkt; }
       let r, g, bl, a; const q = pr[k], kante = pq[k] > -.1;
-      if (kante) { const f = SN[(x * 23 + y * 31 + t * 260) & 1023]; if (f > .2) { P.dot(x, y, pd[k], KC, .3 + f * .2); continue; } }
+      if (kante) { const f = SN[(x * 23 + y * 31 + t * 260) & 1023]; if (f > .2) { { C = KC; A = .3 + f * .2; } break punkt; } }
       if (q > 0) { let i = q + (v * 1.6 | 0); const c = lit[i] || lit[q]; if (c) { r = c & 255; g = c >> 8 & 255; bl = c >> 16 & 255; a = .5 - .12 * pu[k]; } else { r = hu[0]; g = hu[1]; bl = hu[2]; a = himA; } }
-      else if (q < 0) { if (v > .95) continue; const c = -q - 1; r = (c >> 16 & 255) * sp[0]; g = (c >> 8 & 255) * sp[1]; bl = (c & 255) * sp[2]; a = .46; }
+      else if (q < 0) { if (v > .95) break punkt; const c = -q - 1; r = (c >> 16 & 255) * sp[0]; g = (c >> 8 & 255) * sp[1]; bl = (c & 255) * sp[2]; a = .46; }
       else { const u = pu[k]; r = hu[0] + (hm[0] - hu[0]) * u; g = hu[1] + (hm[1] - hu[1]) * u; bl = hu[2] + (hm[2] - hu[2]) * u; a = himA * (1.25 - u * .4); }
       if (v < -rau) { r *= .5; g *= .6; bl *= .7; } else if (v > kr2 - .42) { r = r * 1.1 + 12 * tag; g = g * 1.1 + 14 * tag; bl = bl * 1.1 + 14 * tag; a += .1; } else if (v < -rau + .4) { r *= .8; g *= .84; bl *= .9; }
       if (mond > .1 && q === 0) { const dx = Math.abs(x - 2110 + SN[(y * 60 + t2) & 1023] * 6), br = 9 + (y - 1300) * .11 + SN[(y * 170 + t1) & 1023] * 5; if (dx < br && SN[(y * 128 + x * 5 - t * 190) & 1023] > .1 + .7 * dx / br + .25 * SN[(x * 37 + y * 90) & 1023]) { r = 235; g = 240; bl = 255; a = .52 * mond; } }
-      P.dot(x, y, pd[k], (r > 255 ? 255 : r) << 16 | (g > 255 ? 255 : g) << 8 | (bl > 255 ? 255 : bl), a);
-    }
+      C = (r > 255 ? 255 : r) << 16 | (g > 255 ? 255 : g) << 8 | (bl > 255 ? 255 : bl); A = a;
+      } wc[k] = C; wa[k] = A * 255; }
+      const a = wa[k]; if (!a) continue; const c = wc[k], q = buf[ziel], n = 255 - a; buf[ziel] = 0xff000000 | ((q >> 16 & 255) * n + (c & 255) * a) / 255 << 16 | ((q >> 8 & 255) * n + (c >> 8 & 255) * a) / 255 << 8 | ((q & 255) * n + (c >> 16 & 255) * a) / 255;
+    } }
     if (!tiefe.length) return;
     // Sonnenglitzer: kleine Sterne, die auf den Wellen aufblitzen und vergehen
     if (glitz > .15) for (let i = 0, n = 46 * Math.min(1.3, glitz) * (.6 + wind); i < n; i++) { const z = t * (1.1 + hash(i, 91) * .8) + hash(i, 92) * 5, c = Math.floor(z), f = z - c, k = hash(i, c, 93) * px.length | 0, X = px[k], Y = py[k]; if (f > .55 || ps[k] >= 0 || pq[k] > -.2 || X < xa || X >= xe || Y < ya || Y >= ye) continue; const a = Math.sin(f / .55 * 3.1416), d = pd[k] + 3; P.dot(X, Y, d, 0xffffff, a); if (a > .45) for (const [u, v] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) P.dot(X + u, Y + v, d, 0xfff6d2, a * .7); if (a > .85) for (const u of [-2, 2]) P.dot(X + u, Y, d, 0xfff6d2, .5); }

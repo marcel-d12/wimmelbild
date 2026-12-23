@@ -7,22 +7,13 @@ const Zukunft = (() => {
   const uhr = s => Buch.min(s), um = (d, s) => d * 1440 + uhr(s), abs = T => T.tag * 1440 + T.min, weich = k => { k = klemm(k); return k * k * (3 - 2 * k); };
   const zeit = () => Bild.P.zeit, da = (x, y, r = 170) => { const b = Bild.blick, X = (x - y) * 32 + Orte.OX, Y = (x + y) * 16 + Orte.OY; return X > b.x - r && X < b.x + b.w + r && Y > b.y - r && Y < b.y + b.h + r + 60; };
   // Bilder entstehen beim ersten Gebrauch. Danach geht die Objektnummer zurück, denn viele Bewegungsphasen würden den Vorrat aufbrauchen
-  function M(w, h, ax, ay, fn) { const c = {}; return (...a) => { const k = a.join(); if (c[k]) return c[k]; const i = PX.id, s = PX.saat; PX.reseed(w * 31 + h * 7 + ax); const m = PX.model(w, h, ax, ay, () => fn(...a)); PX.resume(i); PX.reseed(s); return c[k] = m; }; }
+  // folge: eine laufende Bewegung. Hat dieses Bild schon genug gezeichnet, bleibt kurz die letzte Phase stehen
+  let takt = null, rest = 0;
+  function M(w, h, ax, ay, fn, folge) { const c = {}; let vor = null; return (...a) => { const k = a.join(); if (c[k]) return vor = c[k]; if (folge && vor) { if (Bild.T !== takt) { takt = Bild.T; rest = Uhr.pause ? 1e9 : 4; } if (rest <= 0) return vor; const t0 = performance.now(), i = PX.id, s = PX.saat; PX.reseed(w * 31 + h * 7 + ax); vor = c[k] = PX.model(w, h, ax, ay, () => fn(...a)); PX.resume(i); PX.reseed(s); rest -= performance.now() - t0; return vor; } const i = PX.id, s = PX.saat; PX.reseed(w * 31 + h * 7 + ax); const m = PX.model(w, h, ax, ay, () => fn(...a)); PX.resume(i); PX.reseed(s); return vor = c[k] = m; }; }
   const welle = (n, tempo, ph = 0) => Math.floor((((zeit() * tempo + ph) % 1) + 1) % 1 * n);          // laufende Phase 0..n-1
 
   /* ---------- Schlagschatten, gleiche Rechnung wie in zeitdinge.js ---------- */
-  function wurf(l) {                                      // l: Kästen [x0, y0, x1, y1, z0, z1] in Kacheln und Pixeln
-    let key = '', pts = null;
-    return (T, P) => {
-      if (!da(l[0][0], l[0][1], 220)) return; const L = Licht.T, son = L.son[0], an = son > .04, q = an ? Math.round(T.min / 9) : -1, a = an ? Math.min(.46, son / (son + L.amb[1]) * .78) : .14;
-      if (key !== q) { key = q; const st = L.st, A = Licht.SONNE[st.i], C = Licht.SONNE[st.j], k = st.k, sx = A.dx / A.dz * (1 - k) + C.dx / C.dz * k, sy = A.dy / A.dz * (1 - k) + C.dy / C.dz * k, set = new Set();
-        for (const [x0, y0, x1, y1, z0, z1] of l) { const hx = an ? -sx * z1 : 0, hy = an ? -sy * z1 : 0; if (!an && z0 > 20) continue; const enge = (p, a, b, h) => Math.abs(h) < 1e-4 ? (p < a || p > b ? [1, 0] : [0, 1]) : [Math.min((p - a) / h, (p - b) / h), Math.max((p - a) / h, (p - b) / h)];
-          const X0 = Math.min(x0, x0 + hx), X1 = Math.max(x1, x1 + hx), Y0 = Math.min(y0, y0 + hy), Y1 = Math.max(y1, y1 + hy);
-          for (let Y = Math.floor((X0 + Y0) * 16); Y <= (X1 + Y1) * 16; Y++) for (let X = Math.floor((X0 - Y1) * 32); X <= (X1 - Y0) * 32; X++) { const s = (Y + .5) / 16, e = (X + .5) / 32, [p, r] = enge((s + e) / 2, x0, x1, hx), [u, v] = enge((s - e) / 2, y0, y1, hy); if (Math.max(an ? z0 / z1 : 0, p, u) <= Math.min(1, r, v)) set.add(X * 4096 + Y); } }
-        pts = new Int32Array(set.size * 3); let i = 0; for (const k of set) { const X = Math.floor(k / 4096), Y = k - X * 4096; pts[i++] = X + Orte.OX; pts[i++] = Y + Orte.OY; pts[i++] = 3 * Y + 6; } }
-      for (let i = 0; i < pts.length; i += 3) P.dot(pts[i], pts[i + 1], pts[i + 2], 0x141c30, a);
-    };
-  }
+  const { wurf } = Dinge;
   const neu = o => { if (o.wurf) { const w = wurf(o.wurf), e = o.effekt, da = o.wurfWann; o.effekt = (T, P) => { if (!da || da(T)) w(T, P); if (e) e(T, P); }; } return Ding.neu(o); };
   const kasten = (x, y, w, d, z1, z0 = 0) => [x - w, y - d, x + w, y + d, z0, z1];
   const licht = (c, L) => { const f = (s, i) => Math.min(255, (c >> s & 255) * L[i]) | 0; return f(16, 0) << 16 | f(8, 1) << 8 | f(0, 2); };
@@ -157,7 +148,7 @@ const Zukunft = (() => {
   neu({ id: 'atelier.klammern', x: LEINE[0], y: LEINE[2] + .06, bias: 4, wann: aufbau('9:36'), bild: M(180, 160, 20, 110, () => { for (let i = 0; i < 4; i++) for (const o of [-.28, .28]) { const x = LX(i) + o - LEINE[0], z = LEINE[3] - durch(x + LEINE[0]); obj(); line(x, 0, z - 4, x, 0, z + 2, i & 1 ? 0xe0b070 : 0xd8705a, 0, 2); } }) });
   // Sonnensegel: vier Stangen, das Tuch atmet im Wind
   const SE = [48.75, 28.3], SW = 2, SB = 1.75, ZH = 116, ZV = 100, ECKEN = [[0, 0, ZH], [SW, 0, ZH], [0, SB, ZV], [SW, SB, ZV]];
-  const tuch = M(190, 190, 80, 150, (hoch, f, stark) => { const w = f / 16 * 6.283, k = hoch / 8; obj(); flaeche((u, v) => { const b = Math.sin(u * 3.1416) * Math.sin(v * 3.1416), z = ZH + (ZV - ZH) * v; return [u * SW + (.5 - u) * b * .1, v * SB + (.5 - v) * b * .14, z * k + (-8 + (3 + stark * 2.4) * Math.sin(w - u * 1.6 - v * .8)) * b * k + Math.sin(w * 2 + u * 9) * .5 * stark * Math.sin(v * 3.14) * k]; }, 112, 108, (u, v) => { const q = Math.floor(v * 7); return v > .97 || u < .02 || u > .98 || v < .02 ? 0xb8553c : q % 3 === 1 ? 0xe08a5a : (Math.floor(u * 40) % 10 === 0) ? 0xe9d9b4 : 0xf7ead0; }, { sh: 1.02 }); obj(NOLINE); for (const [a, b, z] of ECKEN) line(a, b, z * k + 2, a, b, z + 3, 0xe8e0c8); });
+  const tuch = M(190, 190, 80, 150, (hoch, f, stark) => { const w = f / 16 * 6.283, k = hoch / 8; obj(); flaeche((u, v) => { const b = Math.sin(u * 3.1416) * Math.sin(v * 3.1416), z = ZH + (ZV - ZH) * v; return [u * SW + (.5 - u) * b * .1, v * SB + (.5 - v) * b * .14, z * k + (-8 + (3 + stark * 2.4) * Math.sin(w - u * 1.6 - v * .8)) * b * k + Math.sin(w * 2 + u * 9) * .5 * stark * Math.sin(v * 3.14) * k]; }, 112, 108, (u, v) => { const q = Math.floor(v * 7); return v > .97 || u < .02 || u > .98 || v < .02 ? 0xb8553c : q % 3 === 1 ? 0xe08a5a : (Math.floor(u * 40) % 10 === 0) ? 0xe9d9b4 : 0xf7ead0; }, { sh: 1.02 }); obj(NOLINE); for (const [a, b, z] of ECKEN) line(a, b, z * k + 2, a, b, z + 3, 0xe8e0c8); }, 1);
   const segel = T => { const m = abs(T); return m < um(5, '18:42') ? Math.min(weich((m - um(0, '9:28')) / 9), 1 - weich((m - um(5, '18:30')) / 10)) : weich((m - um(6, '8:20')) / 9); };
   neu({ id: 'atelier.stangen', x: SE[0], y: SE[1], wann: aufbau('9:26'), bild: M(150, 210, 70, 140, () => { for (const [a, b, z] of ECKEN) { obj(); lathe(a, b, 0, z + 5, .035, (dx, t, i) => i % 24 < 2 ? DUNKEL : HOLZ, HELL); lathe(a, b, 0, 3, .08, EISEN); } }), name: 'Stangen fürs Sonnensegel', text: 'Haselnuss, von Jorin geschnitten. Er hat nicht gefragt, wofür. Er hat gefragt, wie lange.' });
   neu({ id: 'atelier.segel', x: SE[0], y: SE[1], wann: T => aufbau('9:28')(T) && segel(T) > .02, bild: T => { if (!da(...SE)) return null; const h = Math.max(1, Math.round(segel(T) * 8)); return tuch(h, h < 8 ? 0 : welle(16, .16 + T.w.wind * .25), h < 8 ? 0 : Math.min(3, Math.round(T.w.wind * 5))); }, name: 'Sonnensegel', text: 'Ein altes Fallschirmtuch. Es atmet, sagt Malou. Quast hat nachgemessen: elfmal in der Minute.', wurf: [[SE[0], SE[1], SE[0] + SW, SE[1] + SB, 100, 104]] });
