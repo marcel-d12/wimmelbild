@@ -41,8 +41,8 @@ const Licht = (() => {
   const innen = (x, y) => x > Orte.haus.x0 - .1 && x < Orte.haus.x1 + .05 && y > Orte.haus.y0 - .1 && y < Orte.haus.y1 + .05;
   // Strahl zur Sonne durch die Höhenkarte: 1 = im Schatten
   function strahl(x, y, z, s) {
-    const { hoch, tief, HN, H0, HR } = hoehe, st = .22; let px = x + s.dx * .16, py = y + s.dy * .16, pz = z + 2 + s.dz * .16, d = .16;
-    while (pz < 470 && d < 26) { const a = (px - H0) * HR | 0, b = (py - H0) * HR | 0; if (a < 0 || b < 0 || a >= HN || b >= HN) return 0; const q = b * HN + a; if (hoch[q] > pz + 1 && tief[q] < pz + 6) return 1; const e = st + d * .03; px += s.dx * e; py += s.dy * e; pz += s.dz * e; d += e; } return 0;
+    const { hoch, tief, laubH, laubT, HN, H0, HR } = hoehe, st = .22; let px = x + s.dx * .16, py = y + s.dy * .16, pz = z + 2 + s.dz * .16, d = .16;
+    while (pz < 470 && d < 26) { const a = (px - H0) * HR | 0, b = (py - H0) * HR | 0; if (a < 0 || b < 0 || a >= HN || b >= HN) return 0; const q = b * HN + a; if (hoch[q] > pz + 1 && tief[q] < pz + 6 || laubH[q] > pz + 1 && laubT[q] < pz + 6) return 1; const e = st + d * .03; px += s.dx * e; py += s.dy * e; pz += s.dz * e; d += e; } return 0;
   }
   // Schatten für alle sieben Sonnenstände, zeilenweise als Generator, damit das Bild schon vorher zu sehen ist
   function* schatten(erst = 3) {
@@ -94,7 +94,7 @@ const Licht = (() => {
     const { amb, son, st, innen: IA } = T; let r, g, b, v = 0;
     if (drin) { r = IA[0] + .06; g = IA[1] + .06; b = IA[2] + .06; } else { if (son[0] > .02) { v = (strahl(x, y, z + 30, SONNE[st.i]) ? 0 : 1 - st.k) + (strahl(x, y, z + 30, SONNE[st.j]) ? 0 : st.k); } r = amb[0] + .04 + son[0] * v * .95; g = amb[1] + .04 + son[1] * v * .95; b = amb[2] + .04 + son[2] * v * .95; }
     for (const l of lampen) { const p = an[l.gi]; if (p < .02 || innen(l.x, l.y) !== drin) continue; const d = ((x - l.x) ** 2 + (y - l.y) ** 2 + ((z + 30 - l.z) / 39) ** 2) / (l.r * l.r); if (d < 1) { const q = (1 - d) * (1 - d) * p; r += l.rgb[0] * q; g += l.rgb[1] * q; b += l.rgb[2] * q; } }
-    const f = q => q > 1.05 ? 1.05 + (q - 1.05) * .3 : q; const o = [f(r), f(g), f(b)]; o.sonne = v; return o;
+    const f = q => q > 1.05 ? 1.05 + (q - 1.05) * .3 : q; const o = [f(r), f(g), f(b)]; o.sonne = v; if (!drin && T.w.nebel > .02) { o.nebel = T.w.nebel * klemm(.85 - (x + y) * .0085, .08, .85); o.dunst = T.dunst; } return o;
   }
   const helligkeit = g => { const i = PX.gruppen.indexOf(g); return i < 0 ? (GRUPPEN[g] ? GRUPPEN[g](T.tag, T.min) : 0) : an[i]; };
   return { vorbereiten, schatten, setze, auffrischen, bei, gruppe, helligkeit, innen, SONNE, BAY, zw, get lit() { return lit; }, get T() { return T; }, get art() { return art; }, get lampen() { return lampen; }, neu: () => epoche++ };

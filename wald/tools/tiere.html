@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><title>Prüfblatt Tiere und Maschinen</title><style>body{margin:0;background:#6f9f4a;font:12px monospace}canvas{image-rendering:pixelated;display:block}</style></head>
+<body><canvas id="c" hidden></canvas><canvas id="b"></canvas>
+<script src="../js/px.js"></script><script src="../js/orte.js"></script><script src="../js/kit.js"></script><script src="../js/leute.js"></script><script src="../js/weg.js"></script><script src="../js/wetter.js"></script><script src="../js/licht.js"></script><script src="../js/buch.js"></script><script src="../js/dinge.js"></script><script src="../js/besetzung.js"></script><script src="../js/tun.js"></script><script src="../js/tiere.js"></script>
+<script>
+/* Prüfblatt: jede Zeile eine Haltung aus Tierbau.proben, je Zeile alle Richtungen (vier Hauptrichtungen) mal Phasen. ?art=fuchs nur eine Art, ?z=3 Vergrößerung, ?r=16 alle Richtungen */
+const q = new URLSearchParams(location.search), nur = q.get('art'), Z = +(q.get('z') || 2), alle = q.get('r') === '16';
+const reihen = []; for (const [art, l] of Object.entries(Tierbau.proben)) if (!nur || nur.split(',').includes(art)) for (const [name, fn, n] of l) { const s = []; for (const k of alle ? [...Array(16).keys()] : [0, 4, 8, 12]) for (let f = 0; f < n; f += alle ? 99 : Math.max(1, Math.floor(n / 4))) s.push(fn(k, f)); reihen.push([art + ' ' + name, s]); }
+if (typeof Leute !== 'undefined' && Buch.figuren.jorin) reihen.unshift(['Maßstab', [Leute.get(Buch.figuren.jorin.aussehen, { dir: 0, pose: 'stand', f: 0 })]]);
+const PLATZ = +(q.get('b') || 1900) / Z; let x = 4, y = 16, hh = 0; const setz = []; for (const [n, l] of reihen) { let erste = 1; for (const s of l) { if (x + s.w + 6 > PLATZ) { x = 4; y += hh + 6; hh = 0; } if (erste) { setz.push([n, x, y]); erste = 0; } setz.push([s, x, y + 5]); x += s.w + 4; hh = Math.max(hh, s.h + 5); } x += 14; }
+const b = document.getElementById('b'), g = b.getContext('2d'); b.width = PLATZ * Z; b.height = (y + hh + 6) * Z; g.fillStyle = '#6f9f4a'; g.fillRect(0, 0, b.width, b.height);
+for (const [s, X, Y] of setz) { if (typeof s === 'string') { g.fillStyle = '#123'; g.font = '10px monospace'; g.fillText(s, X * Z, Y * Z + 8); continue; } for (let j = 0; j < s.h; j++) for (let i = 0; i < s.w; i++) { const c = s.col[j * s.w + i]; if (c < 0) continue; g.fillStyle = '#' + c.toString(16).padStart(6, '0'); g.fillRect((X + i) * Z, (Y + j) * Z, Z, Z); } }
+document.title = 'fertig';
+</script></body></html>

@@ -1,239 +1,459 @@
 'use strict';
-/* Figuren im Habbo-Stil: große Köpfe, schwarze Kontur, Drei-Viertel-Ansicht.
-   Richtungen: 0 = nach rechts vorne, 1 = links vorne, 2 = links hinten, 3 = rechts hinten */
+/* Menschen im Habbo-Stil: große Köpfe, schwarze Kontur, Drei-Viertel-Ansicht. Dazu die kleinen Tiere aus dem Café (beast).
+   Richtungen: 0 = nach rechts vorne, 1 = links vorne, 2 = links hinten, 3 = rechts hinten.
+   Leute.get(aussehen, zustand) -> Sprite. aussehen: siehe besetzung.js. zustand: { dir, pose, arm, item, f, … }.
+   Posen: stand, walk (8 Phasen), sit, floor, knie, buecken, leiter (8 Phasen), radelt (8 Phasen), getragen, lieg (dir = Richtung der Füße, Fußpunkt = Körpermitte).
+   Armhaltungen stehen in ARM, Gegenstände in DING. Beide rechnen in Figurenpixeln: x 34 ist die Körpermitte, y 0 die Schulter. */
 const Leute = (() => {
-  const { mul } = PX;
-  const W = 72, H = 116, AX = 34, AY = 104;
-  let C, P, part, sx = 0, cw = W, ch = H;                // sx: seitlicher Versatz, damit sich Köpfe anlehnen können; cw, ch: Zeichenfläche
-  const K = 0x17110f;
-  const px = (x, y, c, p) => { x = Math.round(x + sx); y = Math.round(y); if (x < 1 || y < 1 || x >= cw - 1 || y >= ch - 1) return; C[y * cw + x] = c; P[y * cw + x] = p || part; };
+  const { mul, mix, hash } = PX;
+  const W = 72, H = 116, AX = 34, AY = 104;              // Zeichenfläche der Tiere
+  const MW = 160, MH = 168, MO = 44, MY = 146;           // Zeichenfläche der Menschen: Versatz nach rechts, Fußlinie
+  const MC = new Uint32Array(MW * MH), MP = new Uint8Array(MW * MH), MG = new Uint8Array(MW * MH);   // MG: leuchtet selbst
+  let C, P, part, sx = 0, sy = 0, cw = W, ch = H, off = 0, bx0, bx1, by0, by1, glut = 0, glutda = 0;
+  const K = 0x17110f, TAU = 6.2832, sin = Math.sin, cos = Math.cos, abs = Math.abs, rund = Math.round, max = Math.max, min = Math.min;
+  const px = (x, y, c, p) => { x = rund(x + sx) + off; y = rund(y + sy); if (x < 1 || y < 1 || x >= cw - 1 || y >= ch - 1) return; const i = y * cw + x; C[i] = c; P[i] = p || part; if (off) { MG[i] = glut; if (glut) glutda = 1; } if (x < bx0) bx0 = x; if (x > bx1) bx1 = x; if (y < by0) by0 = y; if (y > by1) by1 = y; };
   const next = () => ++part;
   function el(cx, cy, rx, ry, c, pw = 2, clip) {
     for (let y = Math.floor(cy - ry); y <= cy + ry; y++) for (let x = Math.floor(cx - rx); x <= cx + rx; x++) {
-      const a = Math.abs((x + .5 - cx) / rx), b = Math.abs((y + .5 - cy) / ry); if (a ** pw + b ** pw > 1) continue;
+      const a = abs((x + .5 - cx) / rx), b = abs((y + .5 - cy) / ry); if (a ** pw + b ** pw > 1) continue;
       if (clip && !clip(x, y)) continue; px(x, y, typeof c === 'function' ? c(x, y, (x + .5 - cx) / rx, (y + .5 - cy) / ry) : c);
     }
   }
+  // Glied: runde Linie mit Schattenseite; c darf eine Funktion der Länge 0..1 sein
   function limb(x0, y0, x1, y1, w0, w1, c) {
     const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) * 1.5) + 1;
-    for (let i = 0; i <= n; i++) { const t = i / n, x = x0 + (x1 - x0) * t, y = y0 + (y1 - y0) * t, w = (w0 + (w1 - w0) * t) / 2; for (let yy = Math.ceil(y - w); yy < y + w; yy++) for (let xx = Math.ceil(x - w); xx < x + w; xx++) { if ((xx + .5 - x) ** 2 + (yy + .5 - y) ** 2 > w * w + .6) continue; px(xx, yy, xx + .5 - x > w * .35 ? mul(c, .78) : c); } }
+    for (let i = 0; i <= n; i++) { const t = i / n, x = x0 + (x1 - x0) * t, y = y0 + (y1 - y0) * t, w = (w0 + (w1 - w0) * t) / 2, k = typeof c === 'function' ? c(t) : c; for (let yy = Math.ceil(y - w); yy < y + w; yy++) for (let xx = Math.ceil(x - w); xx < x + w; xx++) { if ((xx + .5 - x) ** 2 + (yy + .5 - y) ** 2 > w * w + .6) continue; px(xx, yy, xx + .5 - x > w * .35 ? mul(k, .78) : k); } }
   }
   function poly(rows, y0, c) { rows.forEach((r, j) => { for (let x = r[0]; x < r[1]; x++) px(x, y0 + j, typeof c === 'function' ? c(x, y0 + j, (x - r[0]) / (r[1] - r[0])) : c); }); }
+  const eck = (x, y, w, h, c) => { x = rund(x); y = rund(y); for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const k = typeof c === 'function' ? c(i, j) : c; if (k >= 0) px(x + i, y + j, k); } };   // Rechteck
+  const strich = (x0, y0, x1, y1, c, w = 1) => { const n = Math.ceil(max(abs(x1 - x0), abs(y1 - y0), 1)); for (let i = 0; i <= n; i++) for (let k = 0; k < w; k++) { const t = i / n, q = typeof c === 'function' ? c(t, k) : k && w > 1 ? mul(c, .76) : c, st = abs(x1 - x0) > abs(y1 - y0); px(x0 + (x1 - x0) * t + (st ? 0 : k), y0 + (y1 - y0) * t + (st ? k : 0), q); } };
+  const kette = (l, c) => { for (const [a, b, k] of l) px(a, b, k === undefined ? c : k); };
+  const rad = w => w * TAU / 360, hin = (x, y, w, l) => [x + cos(rad(w)) * l, y - sin(rad(w)) * l];             // Punkt in Richtung w (0 rechts, 90 oben)
+  const f8 = f => f / 8 * TAU, zw = (a, b, t) => a + (b - a) * t;
 
+  /* ---------- Haare und Köpfe ---------- */
   // Locken: kleine versetzte Bögen statt Punkte; unter einer Mütze liegt das Haar enger an
   const curls = h => (x, yy, a, b) => { const r = Math.floor(yy / 3), m = (((x + (r & 1 ? 1 : 0)) % 3) + 3) % 3, n = yy - r * 3, s = a > .55 || b > .66 ? .82 : 1; return mul(h, s * (m === 2 && n || n === 2 && m ? .84 : !m && !n && a < .25 && b < .1 ? 1.16 : 1)); };
-  const covered = o => o.hat && o.hat !== 'antlers' && o.hat !== 'muffs', afro = (o, y) => covered(o) ? el(33, y - 2, 15.6, 14, curls(o.hair)) : el(33, y - 5, 18, 17, curls(o.hair));
-  function hairBack(o, y, B) {
-    const h = o.hair, s = o.style, d = mul(h, .8); next();
-    if (s === 'long') { if (!B) el(27, y + 9, 11, 21, (x, yy) => (x + (yy >> 3)) % 5 === 0 ? d : h, 3); }
-    if (s === 'bun') el(B ? 34 : 27, y - 15, 6, 6, (x, yy, a, b) => a + b > .5 ? d : h);
-    if (s === 'pony' && !B) { el(19, y - 2, 5, 6, h); el(16, y + 7, 4.5, 11, (x) => x % 3 ? h : d); }
-    if (s === 'afro') afro(o, y);
-    if (s === 'pigtails') { el(18, y + 7, 4.5, 8, h); el(B ? 48 : 45, y + 7, 4, 8, d); }
+  const h2 = c => (x, y, a) => a > .3 ? mul(c, .78) : c, straehne = (h, d) => (x, yy) => (x + (yy >> 3)) % 5 === 0 ? d : h;
+  const locke = (x, y, r, h) => { next(); el(x, y, r, r, (a, b, u, v) => u + v > .7 ? mul(h, .78) : u < -.1 && v < -.2 && u + v > -1 ? mul(h, 1.22) : h); };
+  const HAELT = { stroh: 1, fischer: 1, schieber: 1, helm: 1, bauhelm: 1, schiff: 1, hut: 1, kappe: 1, kapuze: 1, tuch: 1, schaffner: 1 };
+  function zopf(x0, y0, x1, y1, n, w, h, band) { for (let i = 0; i < n; i++) { const t = i / (n - 1), x = zw(x0, x1, t) + (i & 1 ? 1 : -1) * .9, y = zw(y0, y1, t); next(); el(x, y, w * (1 - t * .25), w * .82, (a, b, u, v) => v > .3 ? mul(h, .72) : u < 0 && v < -.1 ? mul(h, 1.16) : h); } next(); eck(x1 - 2, y1 + 2, 4, 2, band); next(); el(x1, y1 + 6, 2.6, 3.4, h2(h)); }
+  function haarHinten(o, y, B) {
+    const h = o.hair, s = o.style, d = mul(h, .8), band = o.band || 0xd9553f; next();
+    if (s === 'lang' || s === 'fransen') { if (!B) el(23, y + 9, 7.4, 21, straehne(h, d), 3); }
+    if (s === 'dutt') { el(B ? 33 : 28, y - 15, 6.4, 6, (x, yy, a, b) => a + b > .5 ? d : a * a + b * b < .3 && (x + yy) % 3 === 0 ? d : h); next(); eck(B ? 30 : 25, y - 12, 7, 2, band); }
+    if (s === 'maennerdutt') { el(B ? 33 : 26, y - 14, 4.4, 4.2, (x, yy, a, b) => a + b > .5 ? d : h); }
+    if (s === 'pferd' && !B) { el(19, y - 2, 5, 6, h); el(16, y + 7, 4.5, 11, (x) => x % 3 ? h : d); next(); eck(20, y - 5, 3, 5, band); }
+    if (s === 'afro' || s === 'maehne') { const r = s === 'maehne' ? 1.08 : 1; if (HAELT[o.hat]) el(33, y - 1, 15.6 * r, 13, curls(h)); else el(33, y - 5, 18 * r, 17, curls(h)); if (s === 'maehne') for (const [a, b, q] of [[17, 1, 5], [16, -7, 5], [20, -15, 5.5], [28, -20, 5.5], [38, -20, 5.5], [46, -15, 5], [50, -8, 4.4], [19, 8, 4.6]]) if (!HAELT[o.hat] || b > -6) locke(B ? 67 - a : a, y + b, q, h); }
+    if (s === 'zoepfe') { const l = B ? 47 : 45; next(); el(17, y + 3, 3, 3, band); zopf(16, y + 7, 14, y + 17, 3, 4.2, h, band); next(); el(l + 3, y + 3, 2.6, 3, band); zopf(l + 4, y + 7, l + 5, y + 16, 3, 3.8, d, band); }
+    if (s === 'knoten') { locke(21, y - 14, 6, h); locke(B ? 46 : 45, y - 14, 5.6, h); }
+    if (s === 'zopf' && !B) { zopf(22, y + 9, 25, y + 30, 6, 4.4, h, band); }
   }
-  function head(o, y, B, f) {
-    const sk = o.skin, sd = mul(sk, .8), hr = o.hair, hd = mul(hr, .74), hl = mul(hr, 1.28), s = o.style, cx = 34;
-    hairBack(o, y, B); next();
+  // Mund: 0 ruhig, 1 offen, 2 lächelt, 3 halb offen, 4 traurig, 5 gespitzt, 6 lacht breit, 7 erschrocken
+  function gesicht(o, y, st) {
+    const sk = o.skin, sd = mul(sk, .8), hd = mul(o.braue || o.hair, .74);
+    const rose = mix(sk, 0xe8564a, o.rot || .3); for (const [a, b] of [[29, 5], [30, 5], [31, 5], [30, 6], [43, 5], [44, 5], [43, 6]]) px(a, y + b, rose);
+    if (o.sprossen) for (const [a, b] of [[31, 4], [33, 6], [30, 6], [36, 6], [42, 6], [44, 4], [40, 5]]) px(a, y + b, mix(sk, 0xa8501e, .5));
+    if (o.falten) { for (const [a, b] of [[29, 3], [30, 7], [31, 8], [44, 2], [43, 8]]) px(a, y + b, sd); px(33, y + 5, sd); px(34, y + 5, sd); px(41, y + 5, sd); }
+    if (st.joy) kette([[31, y + 3], [32, y + 2], [33, y + 1], [34, y + 2], [35, y + 3], [39, y + 3], [40, y + 2], [41, y + 1], [42, y + 2], [43, y + 3]], mul(sk, .32));
+    else if (st.sleep) kette([[32, y + 1], [33, y + 2], [34, y + 2], [35, y + 1], [40, y + 1], [41, y + 2], [42, y + 1]], mul(sk, .35));
+    else if (st.blink) { for (let i = 0; i < 4; i++) px(32 + i, y + 2, mul(sk, .45)); for (let i = 0; i < 3; i++) px(40 + i, y + 2, mul(sk, .45)); }
+    else {
+      const w = 0xffffff, i1 = o.eye || 0x3a2418, i2 = 0x1a1210, lid = st.look || st.sad ? 1 : 0, u = st.wow ? -1 : 0, hoch = st.gaze === 1 ? -1 : 0, links = st.gaze === 2;    // gaze 1: Blick nach oben, 2: Blick zurück
+      for (let j = lid + u; j < 4; j++) for (const [a, n] of [[32, 4], [40, 3]]) for (let i = 0; i < n; i++) px(a + i, y + j, w);
+      const pu = (a, b) => { const v = y + (hoch ? 0 : lid || u ? 1 : 0), g = lid ? 3 : st.wow ? 2 : 4; for (let j = 0; j < (hoch ? 2 : g); j++) { px(a, v + j, i1); px(b, v + j, i2); } if (!links) px(b - 1, v, lid ? i1 : w); };
+      if (links) { pu(33, 32); pu(41, 40); px(33, y + lid, w); px(41, y + lid, w); } else { pu(34, 35); pu(41, 42); }
+      if (lid) { for (let i = 0; i < 4; i++) px(32 + i, y, mul(sk, .66)); for (let i = 0; i < 3; i++) px(40 + i, y, mul(sk, .66)); }
+      if (o.fem) { for (let i = 0; i < 5; i++) { px(31 + i, y - 1 + u, K); if (i < 4) px(39 + i, y - 1 + u, K); } if (o.wimper) { px(30, y - 2 + u, K); px(43, y - 2 + u, K); } }
+    }
+    const br = st.wow ? -6 : st.zorn ? -3 : -4, dick = o.buschig ? 2 : 1;                                       // Brauen
+    for (let i = 0; i < 4; i++) for (let d = 0; d < dick; d++) { const e = st.sad ? (i < 2 ? 1 : 0) : st.zorn ? (i > 1 ? 1 : 0) : 0, g = st.sad ? (i > 1 ? 1 : 0) : st.zorn ? (i < 1 ? 1 : 0) : 0; px(32 + i, y + br + e - d, hd); if (i < 3) px(40 + i, y + br + g - d, hd); }
+    kette([[38, y + 4], [38, y + 5], [37, y + 5]], sd); if (o.nase) kette([[39, y + 4], [39, y + 5], [38, y + 6], [37, y + 6]], sd);
+    if (st.traene) kette([[33, y + 5 + st.traene], [33, y + 6 + st.traene], [41, y + 4 + (st.traene + 2) % 4], [41, y + 5 + (st.traene + 2) % 4]], 0x9fdcff);
+    const m = o.lippen || (o.fem ? 0xb5313c : mul(sk, .46)), dk = 0x5a1218, zu = 0xb0404a, b = o.schnauz ? 1 : 0, q = st.mouth | 0;
+    if (q === 1) { for (let i = 0; i < 4; i++) { px(35 + i, y + 7 + b, i < 3 ? 0xffffff : dk); px(35 + i, y + 8 + b, dk); px(35 + i, y + 9 + b, i && i < 3 ? zu : dk); } }
+    else if (q === 2) { px(34, y + 7, m); for (let i = 0; i < 4; i++) px(35 + i, y + 8, m); px(39, y + 7, m); }
+    else if (q === 3) for (let i = 0; i < 3; i++) { px(35 + i, y + 8 + b, dk); px(35 + i, y + 7 + b, m); }
+    else if (q === 4) { for (let i = 0; i < 3; i++) px(35 + i, y + 8, m); px(34, y + 9, m); px(38, y + 9, m); }
+    else if (q === 5) { kette([[37, y + 7], [38, y + 7], [36, y + 8], [39, y + 8], [37, y + 9], [38, y + 9]], m); px(37, y + 8, dk); px(38, y + 8, dk); }
+    else if (q === 6) { for (let i = 0; i < 6; i++) px(34 + i, y + 6, i ? 0xffffff : dk); for (let i = 0; i < 5; i++) { px(34 + i, y + 7, dk); if (i) px(34 + i, y + 8, i < 4 ? zu : dk); } px(36, y + 9, dk); px(37, y + 9, dk); }
+    else if (q === 7) { for (let j = 0; j < 4; j++) for (let i = 0; i < 3; i++) px(35 + i, y + 7 + j, dk); }
+    else { for (let i = 0; i < 4; i++) px(35 + i, y + 8, m); if (!o.ernst) px(39, y + 7, mix(m, sk, .35)); }
+  }
+  function bart(o, y) {
+    const bc = o.beard; if (bc) {
+      const L = o.bartlang || 0, k = (x, yy, a, b) => hash(x >> 1, yy >> 1, 3) < .22 ? mul(bc, .82) : b > .62 ? mul(bc, .8) : a < -.2 && hash(x, yy) < .14 ? mul(bc, 1.2) : bc;
+      next(); el(35, y + 7 + L * .5, 11, 7 + L, k, 2.4, (x, yy) => yy > y + 6 && !(yy > y + 6 && yy < y + 10 && x > 33 && x < 39) || (yy > y + 2 && x < 26));
+    }
+    if (o.stoppel) { for (let yy = y + 6; yy < y + 13; yy++) for (let x = 25; x < 45; x++) if ((x + yy) & 1 && P[rund(yy + sy) * cw + rund(x + sx) + off] === part && !(yy < y + 10 && x > 33 && x < 40)) px(x, yy, mix(o.skin, o.stoppel, .45)); }
+    if (o.schnauz) { const c = o.schnauz; next(); poly([[34, 40], [32, 42], [32, 42], [31, 34]], y + 5, (x, yy) => (x + yy) % 4 === 0 ? mul(c, .8) : c); px(41, y + 8, c); px(42, y + 8, c); if (o.zwirbel) { px(30, y + 7, c); px(29, y + 6, c); px(43, y + 7, c); px(44, y + 6, c); } }
+  }
+  function kopf(o, y, B, st) {
+    const sk = o.skin, sd = mul(sk, .8), hr = o.hair, hd = mul(hr, .74), hl = mul(hr, 1.28), s = o.style, cx = 34, t = o.hat; let haut = 0;
+    if (t !== 'tuch' && t !== 'kapuze') haarHinten(o, y, B); next();
     if (!B) {
-      el(cx, y, 12, 13, (x, yy, a, b) => a > .72 || b > .78 ? sd : sk, 2.6);
-      const rose = PX.mix(sk, 0xe8564a, .3); for (const [a, b] of [[29, 5], [30, 5], [31, 5], [30, 6], [43, 5], [44, 5], [43, 6]]) px(a, y + b, rose);
-      // Augen, Nase, Mund
-      if (f.joy) { const e = mul(sk, .36); for (const [a, b] of [[31, 3], [32, 2], [33, 1], [34, 2], [35, 3], [39, 3], [40, 2], [41, 1], [42, 2], [43, 3]]) px(a, y + b, e); }
-      else if (f.sleep) { const e = mul(sk, .38); for (const [a, b] of [[32, 1], [33, 2], [34, 2], [35, 1], [40, 1], [41, 2], [42, 1]]) px(a, y + b, e); }
-      else if (f.blink) { for (let i = 0; i < 4; i++) px(32 + i, y + 2, mul(sk, .5)); for (let i = 0; i < 3; i++) px(40 + i, y + 2, mul(sk, .5)); }
-      else {
-        const lid = f.look ? 1 : 0, g = f.gaze === 1 ? -1 : 0, w = 0xffffff, i1 = o.eye || 0x2a1c18, i2 = 0x1a1210;   // gaze 1: Blick geht nach hinten oben, zum Fenster
-        for (let j = lid; j < 4; j++) { const up = g && j > 1; px(32, y + j, g && !up ? i2 : w); px(33, y + j, g && !up ? i1 : w); px(34, y + j, g ? w : i1); px(35, y + j, g ? w : i2); px(40, y + j, g && !up ? i2 : w); px(41, y + j, g ? (up ? w : i1) : i1); px(42, y + j, g ? w : i2); }
-        if (!g) { px(34, y + lid, w); px(41, y + lid, w); } if (lid) { for (let i = 0; i < 4; i++) px(32 + i, y, mul(sk, .66)); for (let i = 0; i < 3; i++) px(40 + i, y, mul(sk, .66)); } if (o.fem) for (let i = 0; i < 5; i++) { px(31 + i, y - 1, K); if (i < 4) px(39 + i, y - 1, K); } }
-      for (let i = 0; i < 4; i++) { px(32 + i, y - 4, hd); if (i < 3) px(40 + i, y - 4, hd); }
-      px(38, y + 4, sd); px(38, y + 5, sd); px(37, y + 5, sd); if (o.nose) for (const [a, b] of [[37, 3], [38, 3], [37, 4], [38, 4], [39, 4], [37, 5], [38, 5], [39, 5]]) px(a, y + b, b === 3 && a === 37 ? 0xffb0a0 : 0xe03a34);
-      const m = o.fem ? 0xb5313c : mul(sk, .48);
-      if (f.mouth === 1) { for (let i = 0; i < 4; i++) { px(35 + i, y + 8, 0x5a1218); px(35 + i, y + 9, 0x8c2630); } px(35, y + 7, 0xffffff); px(36, y + 7, 0xffffff); px(37, y + 7, 0xffffff); }
-      else if (f.mouth === 2) { px(34, y + 7, m); for (let i = 0; i < 4; i++) px(35 + i, y + 8, m); px(39, y + 7, m); } else if (f.mouth === 3) { for (let i = 0; i < 2; i++) { px(36 + i, y + 7, 0x7a1f28); px(36 + i, y + 8, 0x5a1218); } } else for (let i = 0; i < 4; i++) px(35 + i, y + 8, m);
-      if (o.beard) { const bc = o.beard; next(); el(cx + 1, y + 7, 11, 7, (x, yy) => PX.hash(x, yy) < .2 ? mul(bc, .8) : bc, 2.4, (x, yy) => yy > y + 6 && !(yy > y + 6 && yy < y + 10 && x > 34 && x < 39) || (yy > y + 2 && x < 26)); }
-      if (o.glasses) { const g = o.glasses; for (const a of [31, 39]) for (let i = 0; i < 6; i++) { px(a + i, y - 2, g); px(a + i, y + 5, g); if (i < 6) { px(a, y - 2 + i, g); px(a + 5, y - 2 + i, g); } px(a, y + 4, g); px(a + 5, y + 4, g); } for (let i = 24; i < 31; i++) px(i, y, g); }
-      next(); el(25, y + 2, 2.6, 3.6, (x) => x > 25 ? sd : sk);
-      next();
-      const cap = (lim, side) => el(cx, y - 2, 13.4, 14.2, (x, yy, a, b) => b < -.55 && a < .1 && a > -.6 ? hl : a > .6 ? hd : (x + (yy >> 2)) % 6 === 0 && b > -.4 ? hd : hr, 2.5, (x, yy) => yy < lim(x) || (x < side && yy < y + 1 + (24 - x)));
-      if (s === 'short') cap(x => y - 6 - (x > 38 ? 1 : 0) + ((x >> 1) % 2), 24);
-      if (s === 'side') cap(x => y - 9 + Math.abs(x - 42) * .33, 25);
-      if (s === 'messy') { cap(x => y - 5 - (x % 5 < 2 ? 2 : 0), 25); for (let i = 0; i < 7; i++) { px(24 + i * 3, y - 16 - (i % 2), hr); px(25 + i * 3, y - 16, hr); } }
-      if (s === 'long') cap(x => y - 9 + Math.abs(x - 38) * .55, 26);
-      if (s === 'bob') { cap(x => y - 4, 26); next(); el(25, y + 3, 5, 10, (x) => x > 27 ? hd : hr, 3); }
-      if (s === 'bun' || s === 'pony' || s === 'pigtails') cap(x => y - 8 + Math.abs(x - 40) * .35, 25);
-      if (s === 'afro') el(32, y - 8, 15, 9, curls(hr), 2.2, (x, yy) => yy < y - 5 + (x % 3 ? 0 : 1));
-      if (s === 'half') el(cx, y - 1, 13, 13, hr, 2.5, (x, yy) => x < 25 && yy > y - 5 && yy < y + 5);
+      el(cx, y, 12, 13, (x, yy, a, b) => a > .72 || b > .78 ? sd : sk, 2.6); haut = part;
+      gesicht(o, y, st); bart(o, y);
+      if (o.glasses) { const g = o.glasses; for (const a of [31, 39]) { for (let i = 0; i < 6; i++) { px(a + i, y - 2, g); px(a + i, y + 5, g); px(a, y - 2 + i, g); px(a + 5, y - 2 + i, g); } px(a, y + 4, g); px(a + 5, y + 4, g); } for (let i = 24; i < 31; i++) px(i, y, g); if (o.klug) { px(38, y - 2, st.f & 2 ? 0x7ff0ff : 0x3fb8d8); px(26, y, 0x7ff0ff); px(27, y, 0x7ff0ff); } }
+      if (o.lesebrille) { for (const a of [32, 39]) for (let i = 0; i < 5; i++) { px(a + i, y + 5, o.lesebrille); px(a + i, y + 3, mix(sk, 0xffffff, .5)); if (!i || i === 4) px(a + i, y + 4, o.lesebrille); } }
+      next(); if (t !== 'tuch' && t !== 'kapuze') { el(25, y + 2, 2.6, 3.6, (x) => x > 25 ? sd : sk); if (o.ohrring) { px(24, y + 6, o.ohrring); px(24, y + 7, o.ohrring); px(25, y + 7, mul(o.ohrring, .8)); } } next();
+      const cap = (lim, side, gr = 0) => el(cx, y - 2, 13.4 + gr, 14.2 + gr, (x, yy, a, b) => b < -.55 && a < .1 && a > -.6 ? hl : a > .6 ? hd : (x + (yy >> 2)) % 6 === 0 && b > -.4 ? hd : hr, 2.5, (x, yy) => yy < lim(x) || (x < side && yy < y + 1 + (24 - x)));
+      if (t === 'tuch' || t === 'kapuze') { if (t === 'kapuze' && s !== 'glatze' && s !== 'kranzhaar') cap(x => y - 8 + abs(x - 40) * .3, 0, -1); }
+      else if (s === 'kurz') cap(x => y - 6 - (x > 38 ? 1 : 0) + ((x >> 1) % 2), 24);
+      else if (s === 'stoppel') cap(x => y - 8 + (x < 27 ? 4 : 0), 24, -.6);
+      else if (s === 'seite') { cap(x => y - 9 + abs(x - 42) * .33, 25); if (o.schlaefe) { for (let j = -4; j < 1; j++) for (let i = 21; i < 25; i++) if ((i + j) & 1) px(i, y + j, o.schlaefe); } }
+      else if (s === 'wild') { cap(x => y - 5 - (x % 5 < 2 ? 2 : 0), 25); for (let i = 0; i < 7; i++) { px(24 + i * 3, y - 16 - (i % 2), hr); px(25 + i * 3, y - 16, hr); } }
+      else if (s === 'frech') { cap(x => x > 37 ? y - 9 + (x - 37) * .2 : y - 8 + (37 - x) * .55 - (x % 4 < 1 ? 1.5 : 0), 25); next(); for (const [a, b, w] of [[23, -2, 215], [22, -7, 190], [25, -13, 150], [31, -16, 60]]) { const [u, v] = hin(a, y + b, w, 4); limb(a, y + b, u, v, 6, 2.4, w < 100 ? hl : hr); } next(); limb(43, y - 12, 30, y - 5, 6, 2.6, t => t > .3 && t < .6 ? hl : hr); next(); limb(41, y - 13, 47, y - 6, 5.6, 2.6, hr); }
+      else if (s === 'lang') cap(x => y - 9 + abs(x - 38) * .55, 26);
+      else if (s === 'fransen') cap(x => y - 4 - (x % 4 === 0 ? 1 : 0), 26);
+      else if (s === 'topf') cap(x => y - 4 + (x < 28 ? 5 : 0), 27, .6);
+      else if (s === 'bob') { cap(x => y - 5 - (x > 41 ? 2 : 0), 26); next(); el(25, y + 3, 5, 10, (x) => x > 27 ? hd : hr, 3); }
+      else if (s === 'afro' || s === 'maehne') { el(32, y - 8, 15, 9, curls(hr), 2.2, (x, yy) => yy < y - 5 + (x % 3 ? 0 : 1)); if (s === 'maehne' && !HAELT[t]) for (const [a, b, q] of [[26, -9, 4], [33, -10, 4.2], [40, -10, 4], [46, -8, 3.4], [22, -4, 3.6]]) locke(a, y + b, q, hr); }
+      else if (s === 'krause') { if (!HAELT[t]) el(cx - 1, y - 7, 13.6, 10, hr, 2.3, (x, yy) => yy < y - 5); for (const [a, b, q] of [[20, 3, 4.2], [19, -4, 4.6], [21, -11, 4.8], [27, -16, 5], [35, -17, 5], [42, -14, 4.6], [46, -8, 4], [27, -9, 4], [34, -11, 4.2], [40, -9, 3.4], [22, 9, 3.6]]) if (!HAELT[t] || b > -6 && a < 26) locke(a, y + b, q, hr); }
+      else if (s === 'flach') { next(); poly(Array.from({ length: 11 }, (_, j) => [22 + (j < 2 ? 1 : 0), 47 - (j < 2 ? 1 : 0)]), y - 21, (x, yy, u) => curls(hr)(x, yy, u * 2 - 1, 0)); cap(x => y - 9, 24, -.6); }
+      else if (s === 'glatze' || s === 'kranzhaar') { if (s === 'kranzhaar') el(cx, y - 1, 13, 13, hr, 2.5, (x, yy) => x < 25 && yy > y - 5 && yy < y + 5); for (const [a, b] of [[35, -10], [36, -10], [37, -9], [38, -8]]) px(a, y + b, mix(sk, 0xffffff, .5), haut); }
+      else cap(x => y - 8 + abs(x - 40) * .35, 25);
     } else {
       el(cx, y, 12, 13, (x, yy, a, b) => a > .7 ? sd : sk, 2.6);
-      next(); el(43, y + 2, 2.4, 3.6, sd); next();
-      if (s === 'half') el(cx, y, 13, 13, hr, 2.5, (x, yy) => yy > y - 3 && yy < y + 7);
-      else el(cx - .5, y - 1.5, 13.6, 14.4, (x, yy, a, b) => b < -.45 && a < .2 && a > -.5 ? hl : a > .55 ? hd : (x + (yy >> 3)) % 5 === 0 && b > -.35 ? hd : hr, 2.5, (x, yy) => yy < y + (s === 'short' || s === 'side' ? 6 : 9) || x < 44 && yy < y + 9);
-      if (s === 'long') { next(); el(33, y + 13, 13, 19, (x, yy) => x > 41 ? hd : (x + (yy >> 3)) % 5 === 0 ? hd : hr, 3); }
-      if (s === 'bob') { next(); el(33, y + 4, 14, 10, (x) => x > 41 || x % 5 === 0 ? hd : hr, 3); }
-      if (s === 'pony') { next(); el(31, y + 1, 4.5, 5, h2(hr)); el(29, y + 12, 5, 12, (x) => x % 3 ? hr : hd); }
-      if (s === 'afro') { next(); afro(o, y); }
+      next(); if (t !== 'tuch' && t !== 'kapuze') el(43, y + 2, 2.4, 3.6, sd); next();
+      if (s === 'kranzhaar') el(cx, y, 13, 13, hr, 2.5, (x, yy) => yy > y - 3 && yy < y + 7);
+      else if (s === 'krause') { if (!HAELT[t]) el(cx - 1, y - 4, 14, 14, hr, 2.3); else el(cx - 1, y, 14, 10, hr, 2.3); for (const [a, b, q] of [[21, 5, 4.4], [20, -3, 4.6], [22, -10, 4.8], [28, -16, 5], [36, -17, 5], [43, -13, 4.6], [47, -6, 4.2], [46, 2, 4], [28, -7, 4.6], [35, -8, 4.6], [41, -4, 4.2], [27, 2, 4.6], [34, 1, 4.6], [40, 5, 4], [30, 8, 4.2]]) if (!HAELT[t] || b > -6) locke(a, y + b, q, hr); }
+      else if (s !== 'glatze') el(cx - .5, y - 1.5, 13.6, 14.4, (x, yy, a, b) => s === 'flach' && yy > y - 9 ? mix(hr, sk, yy > y - 3 ? .6 : .35) : b < -.45 && a < .2 && a > -.5 ? hl : a > .55 ? hd : (x + (yy >> 3)) % 5 === 0 && b > -.35 ? hd : hr, 2.5, (x, yy) => yy < y + (s === 'kurz' || s === 'seite' || s === 'stoppel' || s === 'frech' || s === 'flach' ? 6 : (s === 'pferd' && !HAELT[t]) || s === 'dutt' ? 5 : 9) || x < 44 && yy < y + (s === 'pferd' && !HAELT[t] || s === 'dutt' ? 5 : 9));
+      if (s === 'flach') { next(); poly(Array.from({ length: 13 }, (_, j) => [21 + (j < 2 ? 1 : 0), 47 - (j < 2 ? 1 : 0)]), y - 21, (x, yy, u) => curls(hr)(x, yy, u * 2 - 1, 0)); }
+      if (s === 'frech') { next(); for (const [a, b, w] of [[23, -8, 165], [30, -15, 110], [24, 5, 215], [29, 8, 255], [35, 8, 275], [41, 6, 310]]) { const [u, v] = hin(a, y + b, w, 4); limb(a, y + b, u, v, 6, 2.4, a > 38 ? hd : hr); } }
+      if (t !== 'tuch' && t !== 'kapuze') {
+        if (s === 'lang' || s === 'fransen') { next(); el(33, y + 13, 13, 19, (x, yy) => x > 41 ? hd : (x + (yy >> 3)) % 5 === 0 ? hd : hr, 3); }
+        if (s === 'bob') { next(); el(33, y + 4, 14, 10, (x) => x > 41 || x % 5 === 0 ? hd : hr, 3); }
+        if (s === 'pferd' && HAELT[t]) { next(); el(33, y + 15, 4.6, 13, (x) => x % 3 ? hr : hd, 2.4); next(); eck(30, y + 10, 7, 2, hd); }
+        else if (s === 'pferd') { const q = 0, w = 5; next(); el(33, y + 1 + q, 4.5, 4, h2(hr)); el(32, y + 12 + q, w, 11, (x) => x % 3 ? hr : hd); next(); eck(30, y + 2 + q, 7, 3, o.band || 0xd9553f); }
+        if (s === 'zopf') zopf(32, y + 7, 31, y + 30, 6, 4.8, hr, o.band || 0xd9553f);
+        if (s === 'afro' || s === 'maehne') { next(); if (HAELT[t]) el(33, y, 15.6, 12, curls(hr)); else el(33, y - 5, 18, 17, curls(hr)); }
+      }
+      if (o.stift) { next(); strich(40, y - 2, 49, y + 1, 0xf0b030, 2); }
     }
-    const t = o.hat, hc = o.hatc || 0xd43d3d;
-    if (t === 'beanie') { next(); el(cx - .5, y - 5, 14, 13, (x, yy, a) => a > .5 ? mul(hc, .78) : x % 4 === 0 ? mul(hc, .88) : hc, 2.4, (x, yy) => yy < y - 8); next(); poly(Array.from({ length: 5 }, () => [20, 48]), y - 9, (x) => x % 3 ? mul(hc, 1.18) : hc); next(); el(33, y - 20, 4, 4, 0xfaf5e8); }
-    if (t === 'santa') { next(); el(cx - 2, y - 7, 13, 13, (x, yy, a) => a > .4 ? 0xa92a2a : 0xd43d3d, 2, (x, yy) => yy < y - 7); el(20, y - 12, 6, 7, 0xb93030); next(); poly(Array.from({ length: 5 }, () => [20, 48]), y - 9, 0xfaf5e8); next(); el(16, y - 5, 3.5, 3.5, 0xffffff); }
-    if (t === 'cap') { next(); el(cx - .5, y - 5, 13.6, 12, (x, yy, a) => a > .4 ? mul(hc, .78) : hc, 2.4, (x, yy) => yy < y - 6); if (!B) { next(); el(42, y - 6, 9, 3, mul(hc, .85)); } }
-    if (t === 'chef') { next(); el(cx, y - 21, 14, 8.5, (x, yy, a) => a > .4 ? 0xd5d9e2 : x % 7 === 0 ? 0xe2e5ec : 0xffffff, 2.4); next(); poly(Array.from({ length: 9 }, () => [23, 46]), y - 17, (x) => x > 39 ? 0xd5d9e2 : 0xffffff); }
-    if (t === 'antlers') { const q = 0x9a6238; for (const [a, b, d, e, w] of [[27, -12, 23, -24, 3.4], [25, -18, 18, -21, 2.8], [41, -12, 45, -24, 3.4], [43, -18, 50, -21, 2.8]]) { next(); limb(a, y + b, d, y + e, w, w * .8, q); } next(); for (let a = Math.PI + .25; a < 6.03; a += .05) for (let k = 0; k < 2; k++) px(33.5 + Math.cos(a) * (13 + k), y - 1 + Math.sin(a) * (13.6 + k), 0xc9303a); }
-    if (t === 'muffs') { next(); for (let a = Math.PI; a < 6.283; a += .05) for (let k = 0; k < 2; k++) px(33.5 + Math.cos(a) * (13.5 + k), y - 2 + Math.sin(a) * (14 + k), mul(hc, .7)); el(B ? 45 : 23, y + 2, 5.5, 6, (x, yy) => PX.hash(x, yy) < .25 ? mul(hc, 1.15) : hc, 2.4); if (B) el(22, y + 2, 3.5, 5, hc); }
-    if (t === 'deer') {                                  // Detektivmütze mit Schirm vorn und hinten
-      const q = hc, k = (x, yy) => ((x >> 2) + (yy >> 2)) & 1 ? mul(q, .78) : q; next(); el(B ? 21 : 47, y - 6, 8, 3.2, mul(q, .66)); el(B ? 46 : 20, y - 6, 6.5, 3, mul(q, .66));
-      next(); el(cx - .5, y - 5, 13.8, 13, (x, yy, a) => a > .5 ? mul(k(x, yy), .8) : k(x, yy), 2.3, (x, yy) => yy < y - 6); next(); el(30, y - 18.5, 3.6, 2.4, mul(q, .7)); el(37, y - 18.5, 3.6, 2.4, mul(q, .7)); el(33.5, y - 18.5, 1.6, 1.8, mul(q, 1.2));
-    }
-    if (t === 'tiara') { next(); for (let a = Math.PI + .3; a < 5.98; a += .05) for (let k = 0; k < 2; k++) px(33.5 + Math.cos(a) * (13 + k), y - 1 + Math.sin(a) * (13.4 + k), k ? 0xffe9a8 : 0xe3b04b); for (const [a, b] of [[34, -17], [29, -16], [39, -16]]) { px(a, y + b, 0xffffff); px(a, y + b + 1, 0xcfe6ff); } }
-    if (t === 'phones') { next(); for (let a = Math.PI; a < 6.283; a += .05) for (let k = 0; k < 2; k++) px(33.5 + Math.cos(a) * (13.5 + k), y - 2 + Math.sin(a) * (14 + k), hc); el(B ? 45 : 23, y + 2, 4, 5.5, hc); }
+    hut(o, y, B, st, cx);
+    if (!B && o.stift) { next(); strich(17, y - 5, 30, y + 1, (t) => t < .1 ? 0xe58fa0 : t > .92 ? 0x3a2a24 : 0xf0b030, 2); }
+    if (o.haarblume && !B) { next(); const x = 25, v = y - 9; for (const [a, b] of [[0, -3], [3, -1], [2, 2], [-2, 2], [-3, -1]]) el(x + a, v + b, 2, 2, o.haarblume); el(x, v, 1.6, 1.6, 0xffd84a); }
   }
-  const h2 = c => (x, y, a) => a > .3 ? mul(c, .78) : c;
+  function hut(o, y, B, st, cx) {
+    const t = o.hat, hc = o.hatc || 0xd43d3d, d = mul(hc, .78); if (!t) return;
+    const krempe = (rx, ry, yy, c) => { next(); el(cx, y + yy, rx, ry, (x, v, a, b) => b > .55 ? mul(c, .7) : b > 0 && abs(a) > .75 ? mul(c, .84) : c); };
+    if (t === 'stroh') {                                 // breiter Strohhut mit Band
+      const q = (x, v, a) => (x + (v >> 1)) % 3 === 0 || v % 3 === 0 && (x & 1) ? mul(hc, .86) : a > .55 ? mul(hc, .9) : hc; next(); el(cx, y - 7, 23, 7, (x, v, a, b) => b > .5 ? mul(hc, .66) : q(x, v, a)); next(); el(cx, y - 11, 12.6, 11, (x, v, a) => v > y - 13 && v < y - 8 ? (a > .5 ? mul(o.hutband || 0xc9553f, .8) : o.hutband || 0xc9553f) : a > .5 ? d : q(x, v, a), 2.4, (x, v) => v < y - 7 - abs(x - cx) * .02);
+      if (st.schleier) { next(); for (let j = 0; j < 25; j++) for (let i = -18 + (j >> 3); i < 19 - (j >> 3); i++) { const X = rund(cx + i + sx) + off, k = rund(y - 4 + j + sy) * cw + X, m = (i + j + 60) % 4 === 0 || (i - j + 60) % 4 === 0, a = P[k] ? C[k] : 0xb9c4a8; px(cx + i, y - 4 + j, mix(a, m ? 0x5a5f52 : 0xe8eadc, m ? .5 : .16)); } }
+    }
+    if (t === 'fischer') { next(); el(cx, y - 11, 12.6, 10, (x, v, a, b) => a > .5 ? d : b > .5 ? mul(hc, .7) : a < -.3 && b < -.2 ? mul(hc, 1.15) : hc, 2.8, (x, v) => v < y - 5); next(); poly([[20, 48], [19, 49], [18, 50], [17, 51], [16, 52]], y - 8, (x, v, u) => v === y - 4 ? mul(hc, .7) : u > .75 ? d : hc); for (const [a, c] of [[24, 0xe8483a], [30, 0xf2c14a], [37, 0x4aa8c9], [43, 0xffffff]]) { px(a, y - 10, c); px(a + 1, y - 11, c); px(a - 1, y - 11, mul(c, .75)); px(a, y - 9, K); } }
+    if (t === 'schieber') { next(); el(cx - 1, y - 9, 15.4, 8.6, (x, v, a, b) => ((x >> 1) + (v >> 1)) & 1 ? mul(hc, a > .4 ? .7 : .9) : a > .5 ? d : b < -.4 ? mul(hc, 1.14) : hc, 2.2, (x, v) => v < y - 5); if (!B) { next(); el(43, y - 6, 9, 3, d); } px(cx - 1, y - 18, d); px(cx, y - 18, d); }
+    if (t === 'helm') { next(); el(cx - 1, y - 7, 15.6, 13, (x, v, a, b) => { const r = Math.floor((x - 18) / 6), q = (x - 18) - r * 6; return q > 1 && q < 4 && b < -.18 && b > -.72 ? 0x2a2426 : a > .5 ? d : b < -.72 || q === 0 ? mul(hc, 1.24) : hc; }, 2.3, (x, v) => v < y - 5); next(); poly([[19, 48], [19, 48]], y - 6, (x) => x > 42 ? 0xb8b8b8 : 0xf4f4f4); next(); strich(25, y - 3, 28, y + 11, 0x2a2a30); if (!B) strich(28, y + 11, 38, y + 13, 0x2a2a30); }
+    if (t === 'bauhelm') { next(); el(cx, y - 8, 14.6, 12, (x, v, a, b) => abs(x - 35) < 2 && b < -.1 ? mul(hc, 1.1) : abs(x - 35) < 3 && b < -.1 ? d : a > .5 ? d : a < -.4 && b < -.3 ? 0xffffff : hc, 2.3, (x, v) => v < y - 6); krempe(17.5, 3, -6, hc); if (!B) { next(); eck(33, y - 14, 6, 4, 0x3f8fc4); } }
+    if (t === 'schiff') { next(); poly([[25, 42], [23, 45], [22, 47], [21, 48], [21, 48], [21, 48], [21, 48]], y - 17, (x, v, u) => v > y - 13 ? (u > .75 ? 0xd3d8e2 : v === y - 12 ? 0xc9cfda : 0xfbfbfd) : u > .7 ? 0xdde1ea : 0xf2f4f8); }
+    if (t === 'kappe') { next(); el(cx - .5, y - 5, 13.8, 12.4, (x, yy, a, b) => a > .4 ? d : b < -.5 && a < 0 ? mul(hc, 1.16) : hc, 2.4, (x, yy) => yy < y - 6); if (!B) { next(); el(43, y - 6, 9, 3, mul(hc, .85)); if (o.logo) eck(37, y - 12, 4, 4, o.logo); } else { next(); eck(31, y - 7, 7, 2, d); } }
+    if (t === 'schaffner') { next(); el(cx - 1, y - 13, 16, 6.4, (x, v, a, b) => a > .5 ? d : b < -.2 && a < .1 ? mul(hc, 1.3) : hc, 2.6); next(); poly(Array.from({ length: 5 }, () => [21, 48]), y - 11, (x, v) => v === y - 7 ? 0xd9a93a : x > 42 ? 0x8f2230 : 0xb52b38); if (!B) { next(); el(41, y - 6, 9, 2.8, 0x1e1e26); next(); el(38, y - 13, 3, 3, (x, v, a, b) => abs(a) < .3 ? 0xfff0b0 : 0xe3b04b); } }
+    if (t === 'hut') { const b = o.hutband || mul(hc, .6); krempe(o.zimmer ? 22 : 18.5, o.zimmer ? 6 : 4.6, -7, hc); next(); el(cx, y - 12, 12, 10.5, (x, v, a, w) => v > y - 12 && v < y - 7 ? b : a > .45 ? d : w < -.6 && a < .2 ? mul(hc, 1.3) : hc, o.zimmer ? 2.4 : 3, (x, v) => v < y - 7 && !(v < y - 20 && abs(x - 34) < 3)); if (o.hutfeder && !B) { next(); limb(24, y - 10, 19, y - 21, 3, 1.4, o.hutfeder); } }
+    if (t === 'schirm') { next(); for (let a = Math.PI + .1; a < 6.18; a += .04) for (let k = 0; k < 3; k++) px(33.5 + cos(a) * (12.8 + k), y - 6 + sin(a) * 4, k ? hc : d); if (!B) { next(); el(42, y - 7, 11, 3.4, (x, v, a, b) => b > .2 ? d : hc); } }
+    if (t === 'stirnband') { next(); el(cx, y - 2, 13.8, 14.4, (x, v, a) => (x + v) % 5 === 0 && o.hatp ? o.hatp : a > .5 ? d : hc, 2.5, (x, v) => { const q = v - (y - 11 + abs(x - 36) * .16); return q >= 0 && q < 4; }); if (B || o.schleife) { next(); el(B ? 30 : 27, y - 14, 4, 3, hc); el(B ? 37 : 34, y - 16, 4, 3, d); } }
+    if (t === 'kranz') { const F = o.blumen || [0xffffff, 0xf2a0c0, 0xffd84a, 0x9fc8ff]; next(); for (let i = 0; i < 9; i++) { const a = Math.PI * 1.02 + i / 8 * Math.PI * .96, x = 33.5 + cos(a) * 14, v = y - 5 + sin(a) * 9; el(x, v, 2.6, 2.2, 0x5a9a44); } next(); for (let i = 0; i < 8; i++) { const a = Math.PI * 1.06 + i / 7 * Math.PI * .88, x = 33.5 + cos(a) * 14, v = y - 5 + sin(a) * 9.6; el(x, v, 2.2, 2.2, F[i % F.length]); px(x - .5, v - .5, 0xffe27a); } if (!B) for (let i = 0; i < 7; i++) { const x = 24 + i * 3.4, v = y - 9 + sin(i / 6 * Math.PI) * 1.4; el(x, v, 2, 1.8, i & 1 ? F[(i + 1) % F.length] : 0x5a9a44); } }
+    if (t === 'tuch') {                                  // Kopftuch, eng um das Gesicht, fällt auf die Schulter
+      const q = (x, v, a, b) => a > .55 ? d : (x * 2 + v) % 11 === 0 ? mul(hc, 1.18) : a + b * .6 > .5 ? mul(hc, .88) : hc; next(); if (B) { el(cx - .5, y, 14.4, 16.4, q, 2.4); next(); poly(Array.from({ length: 13 }, (_, j) => [23 + (j > 8 ? j - 8 : 0), 46 - (j > 8 ? j - 8 : 0)]), y + 11, (x, v, u) => u > .7 ? d : (x + v) % 7 === 0 ? mul(hc, .85) : hc); }
+      else { el(cx - 1, y, 14.4, 16.4, q, 2.4, (x, v) => ((x + .5 - 36.5) / 10) ** 2 + ((v + .5 - y - 1) / 11.4) ** 2 > 1); next(); el(34, y + 14, 12, 5, (x, v, a, b) => (x + v * 2) % 7 === 0 ? d : b > .3 ? d : hc); next(); limb(28, y + 15, 25, y + 25, 6.5, 5, hc); }
+    }
+    if (t === 'kapuze') { next(); if (B) { el(cx - .5, y - 1, 15, 17, (x, v, a, b) => a > .5 ? d : abs(x - 33) < 1 ? d : b < -.5 ? mul(hc, 1.12) : hc, 2.3); } else { el(cx - 2, y - 1, 15, 17, (x, v, a, b) => a > .5 ? d : b < -.5 && a < 0 ? mul(hc, 1.12) : hc, 2.3, (x, v) => ((x + .5 - 37) / 10.4) ** 2 + ((v + .5 - y - 1.5) / 11.6) ** 2 > 1); next(); for (let a = 1.9; a < 7.2; a += .07) px(37 + cos(a) * 10.6, y + 1.5 + sin(a) * 11.8, mul(hc, .6)); } }
+  }
 
-  // Armhaltungen: ferner Ellbogen x y, Hand x y | naher Ellbogen, Hand | Bewegung der nahen Hand
-  const ARMS = {
-    hold: [49, 9, 44, 6, 27, 11, 36, 7, 0, 0], drink: [50, 6, 44, -4, 27, 8, 36, -3, 0, 0], lap: [48, 10, 43, 15, 25, 10, 35, 16, 0, 0], knit: [48, 9, 45, 9, 27, 11, 36, 10, 2, -1],
-    write: [49, 9, 52, 12, 28, 11, 42, 13, 2, 0], warm: [50, 6, 55, 5, 30, 9, 47, 7, 0, 1], sing: [49, 9, 46, 8, 27, 11, 36, 9, 0, 0], deco: [49, 8, 50, 13, 28, 10, 41, 13, 3, 1],
-    toast: [49, 9, 46, 10, 33, 8, 54, -1, 0, -1], chin: [49, 11, 52, 14, 31, 13, 40, -2, 0, 0], stretch: [51, -8, 41, -27, 17, -7, 29, -28, 0, -1], adjust: [48, 10, 45, 14, 16, 1, 22, -11, 0, 0], nap: [49, 13, 44, 15, 27, 13, 45, 14, 0, 0],
-    roast: [48, 9, 47, 12, 31, 9, 48, 5, 0, 0], waltz: [50, 4, 55, 1, 30, 7, 53, 7, 0, 0], point: [48, 10, 45, 14, 34, 1, 57, -9, 0, 1], offer: [50, 7, 56, 5, 33, 9, 55, 9, 0, 0],
-    pet: [48, 10, 44, 14, 26, 10, 38, 18, 4, 0], reach: [51, -2, 53, -14, 25, 9, 26, 17, 0, 0], hug: [51, 4, 58, 3, 25, 10, 35, 16, 0, 0], play: [49, 9, 50, 11, 28, 11, 40, 11, 5, 1],
+  /* ---------- Armhaltungen ----------
+     ARM[name](f, e) -> { n: nahe Hand, f: ferne Hand, ne/fe: Ellbogen (sonst berechnet), w: Winkel des Gegenstands, ux/uy: Oberkörper neigen,
+     hoch: Sprung, kd: Kopf senken, tilt: Kopf neigen, nh/fh 0: Hand unsichtbar, hinten: naher Arm hinter dem Körper, fv: ferne Hand über dem Gegenstand }.
+     Hände relativ zur Schulterhöhe. f läuft 0 bis 7, bei langen Bewegungen weiter. e: { sit, B, walk, sw } */
+  const welle = (f, a = 1, p = 0) => sin(f8(f) + p) * a, auf = (n, w, l) => hin(n[0], n[1], w, l), pfad = (l, f) => l[((f % l.length) + l.length) % l.length];
+  const ARM = {
+    down: (f, e) => e.sit ? { n: [27, 17], f: [46, 16], ne: [23, 10], fe: [47, 9] } : { n: [22 + e.sw, 19 - abs(e.sw) * .2], f: [46 - e.sw, 19 - abs(e.sw) * .2], ne: [21 + e.sw * .35, 9.5], fe: [47 - e.sw * .4, 9.5] },
+    // Ruhe
+    huefte: () => ({ n: [25, 18], ne: [15, 11], f: [45, 18], fe: [54, 11] }), verschr: () => ({ n: [43, 9], ne: [25, 12], f: [31, 11], fe: [47, 12] }), ruecken: (f, e) => ({ n: e.B ? [31, 17] : [28, 17], ne: [19, 10], f: e.B ? [37, 18] : [42, 17], fe: [50, 10], hinten: 1 }),
+    taschen: (f, e) => e.sit ? ARM.down(f, e) : ({ n: [24, 18], ne: [19, 10], f: [45, 18], fe: [50, 10], nh: 0, fh: 0 }), schoss: () => ({ n: [36, 16], ne: [25, 11], f: [43, 15], fe: [48, 10] }), kopfhinten: () => ({ n: [23, -10], ne: [14, -4], f: [46, -10], fe: [54, -4], hinten: 1, kd: 0 }),
+    streck: f => { const k = pfad([0, .4, .8, 1, 1, 1, .7, .3], f); return { n: [zw(26, 29, k), zw(14, -28, k)], ne: k > .5 ? [16, -9] : null, f: [zw(44, 42, k), zw(14, -28, k)], fe: k > .5 ? [52, -9] : null, hoch: k > .9 ? 1 : 0, kd: -k }; },
+    gaehn: f => { const k = pfad([0, .5, 1, 1, 1, 1, .6, .2], f); return { n: [zw(26, 38, k), zw(16, -3, k)], f: [46, 17], kd: -k }; }, augen: f => ({ n: [35 + welle(f, 1.5), -9 + welle(f, 1, 1.5)], f: [46, 17], kd: 1 }),
+    // Reden und Zeigen
+    rede: f => { const q = pfad([[34, 12, 47, 14], [38, 10, 49, 13], [43, 8, 51, 12], [47, 7, 52, 11], [49, 6, 52, 11], [48, 7, 52, 10], [45, 8, 53, 9], [42, 9, 54, 7], [40, 10, 55, 6], [40, 10, 55, 5], [41, 9, 54, 6], [44, 7, 53, 8], [46, 6, 52, 9], [43, 8, 51, 11], [39, 10, 49, 13], [36, 12, 48, 14]], f); return { n: [q[0], q[1]], f: [q[2], q[3]] }; },
+    offer: f => ({ n: [53, 8 + welle(f, .8)], f: [55, 5 - welle(f, .8)] }), wave: (f, e) => { const w = welle(f, 4); return e.B ? { n: [14 + w, -17 + abs(w) * .3], ne: [15, -4], f: [46, 19] } : { n: [22, e.sit ? 16 : 19], f: [55 + w, -17 + abs(w) * .3], fe: [54, -3] }; },
+    zeig: f => ({ n: [58, -6 + welle(f, 1)], ne: [40, 3], f: [46, 18] }), zeigrunter: f => ({ n: [54, 15 + welle(f, 1)], ne: [38, 10], f: [47, 17] }), melde: f => ({ n: [20 + welle(f, 1), -27 - abs(welle(f, 1))], ne: [16, -11], f: [46, 17] }),
+    kinn: f => ({ n: [39, -1 + (f % 8 > 5 ? 1 : 0)], ne: [30, 12], f: [32, 12], fe: [47, 13] }), kratz: f => ({ n: [25 + welle(f, 1.6), -22 + welle(f, 1, 1.4)], ne: [13, -10], f: [46, 18] }), klatsch: f => { const k = pfad([5, 3, 1, 0, 0, 1, 3, 5], f); return { n: [44 - k, 5], f: [46 + k, 4] }; },
+    jubel: f => { const h = pfad([0, 1, 3, 5, 6, 5, 3, 1], f); return { n: [17 - h * .3, -21 - h * .6], ne: [15, -6], f: [51 + h * .3, -21 - h * .6], fe: [54, -6], hoch: h }; }, lach: f => ({ n: [33, 13], f: [40, 12], ux: welle(f, 1.5), kd: pfad([0, 1, 1, 2, 2, 1, 1, 0], f) }),
+    umarm: f => ({ n: [55, 9], ne: [38, 12], f: [57, 2], fe: [50, 4], ux: 3, tilt: 2, kd: pfad([0, 0, 0, 1, 1, 1, 0, 0], f) }), wein: f => ({ n: [35, -7], ne: [26, 7], f: [42, -7], fe: [47, 7], kd: 2 + (f % 4 === 1 ? 1 : 0) }), herz: f => ({ n: [38, 7], f: [46, 17], kd: 0 }),
+    sing: f => ({ n: [37 + welle(f, .8), 6], f: [54 + welle(f, 2), 4 - welle(f, 2)] }), prost: f => { const k = pfad([0, .4, .8, 1, 1, .9, .5, .2], f); return { n: [zw(40, 55, k), zw(8, -4, k)], f: [46, 17], w: k * 14 }; },
+    tanz: f => ({ n: [18 + welle(f, 5), 2 - welle(f, 9)], ne: [15, 6], f: [52 + welle(f, 4), 2 + welle(f, 9)], fe: [54, 6], ux: welle(f, 2.4), hoch: pfad([0, 1, 2, 1, 0, 1, 2, 1], f), tilt: welle(f, 1.4) }), walzer: f => ({ n: [54, 6], ne: [38, 11], f: [57, -2], fe: [52, 3], hoch: pfad([0, 1, 1, 2, 2, 1, 1, 0], f), ux: 1 }), schnipp: f => ({ n: [28 + welle(f, 3), 6], f: [50 + welle(f, 3), 4], ux: welle(f, 1.6), hoch: pfad([0, 0, 1, 1, 0, 0, 1, 1], f) }),
+    // Essen, Trinken, Lesen, Schreiben
+    halt: f => ({ n: [38, 9], f: [46, 8] }), trink: f => { const k = pfad([0, .25, .65, 1, 1, 1, .6, .25], f); return { n: [zw(39, 38, k), zw(10, -2, k)], f: [zw(46, 45, k), zw(10, 5, k)], w: k * 26, kd: -k }; },
+    iss: f => { const k = pfad([0, 0, .3, .7, 1, 1, .6, .2], f); return { n: [zw(43, 39, k), zw(9, -4, k)], f: [47, 12] }; }, beiss: f => { const k = pfad([0, 0, .5, 1, 1, 1, .5, 0], f); return { n: [zw(38, 37, k), zw(10, -2, k)], f: [zw(46, 43, k), zw(10, -1, k)] }; },
+    lies: f => ({ n: [37, 10], f: [f > 0 && f < 7 ? zw(52, 40, (f - 1) / 5) : 53, f > 0 && f < 7 ? 6 - sin((f - 1) / 5 * Math.PI) * 4 : 9], fv: 1 }), tipp: f => { const q = pfad([[47, 6], [48, 7], [48, 9], [50, 9], [50, 7], [49, 5], [47, 5], [46, 6]], f); return { n: [38, 11], f: q, fv: 1 }; }, handy: f => ({ n: [42 + (f % 4 === 2 ? 1 : 0), 4], f: [46, 17] }), knips: () => ({ n: [40, -5], ne: [27, 6], f: [50, -6], fe: [51, 6] }), glas: f => ({ n: [40, -8], ne: [29, 5], f: [48, -9], fe: [52, 4] }),
+    schreib: f => ({ n: [42 + pfad([0, 1, 2, 3, 4, 5, 3, 1], f), 13 - (f & 1)], ne: [27, 11], f: [52, 13], fe: [50, 8], kd: 1 }), notier: f => ({ n: [42 + pfad([0, 1, 2, 3, 4, 5, 3, 1], f), 6 + (f > 3 ? 1 : 0) - (f & 1)], ne: [28, 12], f: [47, 13], kd: 1 }),
+    // Kochen, Waschen, Putzen
+    ruehr: f => ({ n: [49 + welle(f, 3), 9 + welle(f, 1.6, 1.57)], ne: [33, 12], f: [51, 15] }), spuel: f => ({ n: [47 + welle(f, 2.4), 13 + welle(f, 1.4, 1.57)], f: [53, 12], ux: 2, kd: 1 }), wasch: f => { const k = pfad([0, 0, .5, 1, 1, 1, 1, .5], f), z = f > 2 && f < 7 ? welle(f * 2, 1.4) : 0; return { n: [zw(46, 36, k), zw(13, -5, k) + z], f: [zw(52, 43, k), zw(12, -5, k) - z], ux: 3, kd: 1 }; },
+    feg: f => { const w = welle(f, 1); return { n: [47 + w * 2, 14], f: auf([47 + w * 2, 14], 99 + w * 7, 11), w: 99 + w * 7, ux: 2 + w }; }, streu: f => { const q = pfad([[44, 10], [46, 9], [50, 6], [55, 3], [58, 4], [56, 7], [51, 9], [46, 10]], f); return { n: q, f: [47, 14], ux: q[0] > 52 ? 2 : 0 }; },
+    // Holz
+    saeg: f => { const k = cos(f8(f)); return { n: [47 + k * 7, 5 + k * 3], ne: [30 + k * 5, 10 + k], f: [59, 9], fe: [54, 3], w: -24, ux: 7 + k * 2, uy: 5, kd: 1 }; },
+    hack: f => { const q = pfad([[50, 16, -24, 7, 4], [47, 9, 8, 4, 2], [42, -4, 52, 1, 0], [36, -17, 100, -1, -1], [33, -20, 138, -2, -1], [33, -20, 146, -2, -1], [44, -14, 74, 1, 0], [49, 3, 10, 5, 3], [47, 12, -26, 8, 5], [47, 13, -28, 8, 5]], f); return { n: [q[0], q[1]], f: auf([q[0], q[1]], q[2], 8), w: q[2], ux: q[3], uy: q[4] }; },
+    stapel: f => { const q = pfad([[48, 24, 11, 10], [48, 24, 12, 11], [48, 20, 8, 7], [47, 14, 3, 2], [47, 8, 0, 0], [50, 4, 2, 0], [54, 3, 4, 1], [52, 6, 3, 1]], f); return { n: [q[0] - 6, q[1] + 1], f: [q[0] + 5, q[1] - 2], ux: q[2], uy: q[3] }; },
+    hammer: f => { const q = pfad([[49, 6, 32], [47, 0, 58], [43, -8, 96], [41, -11, 118], [44, -7, 88], [50, 3, 34], [52, 9, 2], [51, 8, 8]], f); return { n: [q[0], q[1]], f: [60, 13], fe: [52, 12], w: q[2], ux: 2 }; }, mess: f => ({ n: [35 - pfad([0, 0, 1, 2, 3, 3, 2, 1], f), 8], f: [59, 4 + pfad([0, 0, 0, 1, 1, 1, 0, 0], f)], kd: 1 }), schraub: f => ({ n: [50 + welle(f, 1), 8 + welle(f, 1.4, 1.57)], f: [57, 9], w: 10 + welle(f, 24), kd: 1 }),
+    mal: f => ({ n: [57, 2 + welle(f, 8)], ne: [42, 8], f: [47, 16], w: 25 + cos(f8(f)) * 16 }), haeng: f => { const w = welle(f, 1.4); return { n: [44, -21 + w], ne: [28, -11], f: [58, -23 - w], fe: [55, -10], hoch: 1, kd: -1 }; },
+    // Garten, Boden, Baum
+    giess: f => ({ n: [52 + welle(f, 2), 9 + welle(f, 1, 1.57)], ne: [36, 10], f: [46, 17], w: -16 + welle(f, 5), ux: 2 }), pflanz: f => { const q = pfad([[48, 21], [49, 23], [51, 25], [52, 26], [52, 26], [50, 25], [49, 23], [48, 21]], f); return { n: q, f: [58, 22 + welle(f, 1)], ux: 9, uy: 7, kd: 2 }; },
+    pflueck: f => { const q = pfad([[56, 6, 4], [58, 4, 5], [59, 3, 5], [58, 4, 5], [54, 8, 3], [49, 12, 1], [48, 13, 1], [51, 10, 2]], f); return { n: [q[0], q[1]], f: [45, 14], ux: q[2] }; }, sammel: f => { const q = pfad([[46, 10, 1, 0], [50, 17, 7, 5], [53, 24, 12, 11], [54, 26, 13, 12], [54, 26, 13, 12], [51, 19, 8, 7], [48, 12, 2, 1], [46, 11, 0, 0]], f); return { n: [q[0], q[1]], f: [44 - q[2] * .3, 15], ux: q[2], uy: q[3] }; },
+    grab: f => { const q = pfad([[40, 10, -66, 3, 1], [41, 12, -66, 4, 2], [42, 15, -68, 5, 3], [42, 15, -68, 5, 3], [41, 12, -50, 5, 3], [40, 8, -26, 3, 1], [42, 4, -8, 1, 0], [41, 7, -34, 2, 0]], f); return { n: [q[0], q[1]], f: auf([q[0], q[1]], q[2], 11), w: q[2], ux: q[3], uy: q[4] }; },
+    bohr: f => { const w = f8(f); return { n: [43 + cos(w) * 6, 10 + sin(w) * 2.4], f: [53 - cos(w) * 6, 10 - sin(w) * 2.4], w: f * 45, ux: 4, uy: 2, kd: 1 }; }, klopf: f => ({ n: [pfad([54, 57, 60, 56, 60, 56, 54, 53], f), 0], ne: [40, 4], f: [58, 8], fe: [52, 10], ux: 2, tilt: 2 }), horch: f => ({ n: [57, 3 + welle(f, 1)], ne: [41, 8], f: [59, 11], ux: 4, tilt: 2, kd: 1 }),
+    leucht: f => ({ n: [54, -3 + welle(f, .8)], ne: [39, 6], f: [46, 18] }), angel: f => ({ n: [41, 11], f: auf([41, 11], 38 + (f === 9 ? 16 : 0), 8), w: 38 + (f === 8 ? 8 : f === 9 ? 18 : welle(f, .8)), ux: f > 7 ? -2 : 0 }), zeigfang: f => ({ n: [43, 10 + welle(f, .8)], f: [56, 8 + welle(f, .8, 1)] }), waesche: f => { const q = pfad([[48, 20, 8, 7], [48, 12, 3, 2], [47, 0, 0, 0], [47, -14, 0, 0], [47, -18, 0, 0], [47, -18, 0, 0], [47, -16, 0, 0], [47, 4, 1, 0]], f); return { n: [q[0] - 6, q[1]], f: [q[0] + 8, q[1] - 2], ux: q[2], uy: q[3] }; },
+    kranz: f => ({ n: [40 + welle(f, 2), 9 + welle(f, 1.4, 1.57)], f: [51, 9 - welle(f, 1)], kd: 1 }), wabe: f => ({ n: [41, 4 + welle(f, 1)], f: [57, 2 + welle(f, 1)], kd: 0 }), smoker: f => ({ n: [47, 9 + pfad([0, 1, 1, 0, 0, 1, 1, 0], f)], f: [54, 8 - pfad([0, 1, 1, 0, 0, 1, 1, 0], f)] }), streichel: f => ({ n: [50 + welle(f, 4), 17 + welle(f, 1, 1.57)], ne: [36, 13], f: [46, 16], ux: 4, uy: 2, kd: 1 }), such: f => ({ n: [42, -8], ne: [28, 3], f: [47, 16], ux: welle(f, 1.5) }), lupe: f => ({ n: [50 + welle(f, 2), 4 + welle(f, 1, 1.57)], f: [46, 17], ux: 3, kd: 1 }),
+    wurf: f => { const q = pfad([[46, 12], [47, 9], [48, 3], [48, 1], [47, 4], [46, 8], [46, 11], [46, 13]], f); return { n: q, f: [52, 12] }; }, lenker: f => ({ n: [57, 7], ne: [41, 9], f: [60, 3], fe: [55, 3], ux: 6, uy: 2 }), schieb: (f, e) => ({ n: [47, 12], ne: [31, 11], f: [55, 10], ux: 5, uy: 3 }), eilig: (f, e) => ({ n: [30 + e.sw * 1.1, 10 - e.sw * .4], ne: [18 + e.sw * .5, 9], f: [44 - e.sw * 1.1, 10 + e.sw * .4], fe: [49 - e.sw * .5, 9] }),
+    // Musik
+    gitarre: f => ({ n: [40, 13 + welle(f, 3.4)], ne: [24, 11], f: [57 + (f > 3 ? 2 : 0), 3 - (f > 3 ? 1 : 0)], fv: 1, tilt: 1, kd: 1 }), akkordeon: f => { const k = welle(f, 1); return { n: [27 - k * 1.5, 11], ne: [17 - k, 7], f: [52 + k * 5, 11], fe: [55 + k * 3, 6], ux: k * .8, k, fv: 1 }; }, bass: f => ({ n: [47, 14 + welle(f, 2.6)], ne: [30, 13], f: [54, pfad([-9, -9, -9, -9, -5, -5, -5, -5], f)], fe: [55, 5], ux: 1, fv: 1 }), trompete: f => ({ n: [47, -3 + (f & 1)], ne: [33, 6], f: [54, -4], fe: [53, 5], kd: -1, fv: 1 }), stimm: f => ({ n: [40, 12], ne: [24, 11], f: [64 + welle(f, .6), 0 + welle(f, .8)], fv: 1, tilt: 2, kd: 2 }),
+    // Tragen
+    schulter: (f, e) => ({ n: [32, 5], ne: [27, 14], f: [46 - e.sw * .7, 19], fe: [47, 9.5], w: 134 }), aufschulter: (f, e) => ({ n: [30, 1], ne: [21, 9], f: [44, 2], fe: [50, 9], w: 14 }), henkel: (f, e) => ({ n: [21 + e.sw * .35, 18], ne: [20 + e.sw * .15, 9], f: [46 - e.sw, 19 - abs(e.sw) * .2], fe: [47 - e.sw * .4, 9.5] }), vorn: () => ({ n: [40, 13], ne: [26, 12], f: [55, 10], fe: [50, 10] }), hand: (f, e) => ({ n: [39, 9], ne: [27, 11], f: [46 - e.sw, 19 - abs(e.sw) * .2], fe: [47 - e.sw * .4, 9.5] }), unterarm: (f, e) => ({ n: [31, 16], ne: [19, 11], f: [46 - e.sw, 19 - abs(e.sw) * .2], fe: [47 - e.sw * .4, 9.5] }), basstrag: (f, e) => ({ n: [27, 5], ne: [17, 9], f: [46, 14], fe: [51, 7] }), traegtkind: () => ({ n: [30, 19], ne: [17, 11], f: [27, 7], fe: [45, 14] }),
   };
-  const NORD = ['..x..x..', '.x.xx.x.', 'x..xx..x', '.xx..xx.', 'x..xx..x', '.x.xx.x.', '..x..x..'];
+  // Alte Namen aus dem Café
+  for (const [a, b] of Object.entries({ hold: 'halt', drink: 'trink', sip: 'trink', lap: 'schoss', carry: 'vorn', tray: 'vorn', read: 'lies', cheer: 'jubel', clap: 'klatsch', chin: 'kinn', point: 'zeig', toast: 'prost', waltz: 'walzer', hug: 'umarm', pet: 'streichel', write: 'schreib', type: 'tipp', phone: 'handy', stretch: 'streck', nap: 'schoss', warm: 'offer' })) ARM[a] = ARM[b];
+
+  /* ---------- Gegenstände ----------
+     DING[name] = { t: Armhaltung beim Tragen, m: über dem Körper unter der nahen Hand, h: hinter allem, k: hinter dem Kopf vor dem Rumpf, v: über den Händen }
+     Aufruf (x, y, w, e): x, y = nahe Hand, w = Winkel; e: { f, A (Haltung), B, s (Neigung einer waagrechten Kante), mx, my (Mitte der Hände), fx, fy, ay, bo (Boden), st } */
+  const HOLZ = 0x9a6238, STAHL = 0xb9c4cf, GRAU = 0x6a737e, GOLD = 0xe3b04b, LEDER = 0x8a5a34;
+  const jahr = (x, y, r = 3.6) => { next(); el(x, y, r * .8, r, (a, b, u, v) => { const q = Math.hypot(u, v); return q > .8 ? 0xb5834a : q > .5 && q < .66 ? 0xc99556 : 0xe3b878; }); };
+  const klotz = (x0, y0, x1, y1, d, c = 0x7a4a28) => { next(); limb(x0, y0, x1, y1, d, d, t => (t * 13 | 0) % 4 === 1 ? mul(c, .84) : c); };
+  const blaetter = (x, y, w, c) => { for (let i = 0; i < w; i++) px(x + i, y + (hash(i, 7) * 2 | 0), i & 1 ? c : mul(c, .75)); };
+  function korb(x, y, inhalt) { next(); for (let a = Math.PI; a <= TAU + .01; a += .08) { px(x + cos(a) * 6.5, y + 9 + sin(a) * 9, HOLZ); px(x + cos(a) * 5.6, y + 9 + sin(a) * 8.2, 0x7a4a28); } next(); for (const [a, b, c, r] of inhalt || [[-5, 8, 0xd9a878, 2.6], [-1, 7, 0xb5583a, 3], [4, 8, 0xe8cfa0, 2.8], [1, 9, 0x5a9a44, 2.4]]) { next(); el(x + a, y + b, r || 2.6, r || 2.4, h2(c)); } next(); poly([[-9, 10], [-9, 10], [-8, 9], [-8, 9], [-7, 8], [-7, 8], [-6, 7], [-6, 7]].map(q => [rund(x) + q[0], rund(x) + q[1]]), rund(y) + 9, (a, b, u) => { const j = b - rund(y) - 9, r = ((a >> 1) + (j >> 1)) & 1; return j < 1 ? 0xd9a05c : mul(r ? 0xc4854a : 0x9a6238, u > .75 ? .78 : 1); }); }
+  const ding = {
+    mug: { t: 'hand', v: (x, y, w, e) => { const m = e.o.mug || 0xc9503a, k = w > 12 ? 1 : 0; x = rund(x) + 1; y = rund(y) - 5; poly(Array.from({ length: 9 }, (_, j) => { const s = k ? (4 - j) >> 2 : 0; return [x - 1 - s, x + 7 - s + (j > 1 && j < 6 ? 3 : 0)]; }), y, (a, b, u) => { const j = b - y; return j === 0 ? 0xfff6e6 : a > x + 6 ? (j === 3 || j === 4) && a < x + 9 ? 0x17110f : mul(m, .8) : j === 5 ? mul(m, 1.35) : u > .6 ? mul(m, .8) : m; }); } },
+    becher: { t: 'hand', v: (x, y) => { x = rund(x); y = rund(y) - 6; poly([[0, 7], [0, 7], [0, 7], [1, 7], [1, 7], [1, 6], [1, 6], [1, 6], [2, 6]].map(q => [x + q[0], x + q[1]]), y, (a, b, u) => b < y + 1 ? 0xffffff : b < y + 4 ? mul(0xf2c14a, u > .6 ? .85 : 1) : 0xe8f2f4); } },
+    axt: { t: 'schulter', m: (x, y, w, e) => { const a = hin(x, y, w, -5), b = hin(x, y, w, 23), q = hin(x, y, w, 20), n = e.A === 'schulter' ? w + 90 : w - 90, z = hin(q[0], q[1], n, 8), z2 = hin(q[0], q[1], n + 180, 3); next(); strich(a[0], a[1], b[0], b[1], 0xb07a45, 3); next(); limb(z2[0], z2[1], q[0], q[1], 5, 5, 0x7b2a26); limb(q[0], q[1], z[0], z[1], 5, 9.5, t => t > .7 ? 0xe6edf2 : 0x8f9aa6); } },
+    saege: { t: 'schulter', m: (x, y, w, e) => { if (e.A === 'schulter') w = 150; const u = l => hin(x, y, w, l), n = (p, l) => hin(p[0], p[1], w + 90, l), a = n(u(0), -7), b = n(u(31), -7), c = n(u(2), 5), d = n(u(27), 5); next(); for (let k = 0; k < 2; k++) strich(a[0], a[1] + k, b[0], b[1] + k, k ? (t => (t * 31 | 0) % 2 ? 0x7f8a95 : 0xd6dee5) : 0xe2e9ee); next(); limb(a[0], a[1], c[0], c[1], 3.4, 3.4, 0xe07a2c); limb(c[0], c[1], d[0], d[1], 3, 3, 0xe8883a); limb(d[0], d[1], b[0], b[1], 3.2, 3, 0xd06e24); } },
+    log: { t: 'aufschulter', k: (x, y, w, e) => { if (e.A !== 'aufschulter') return; const c = 0x7a4a28; klotz(8, e.ay - 2 - 14 * e.s, 50, e.ay - 5 + 10 * e.s, 10, c); jahr(e.B ? 8 : 51, e.ay + (e.B ? 5 : 0), 4.6); }, m: (x, y, w, e) => { if (e.A === 'aufschulter') return; const s = e.s * .5; klotz(e.mx - 11, e.my + 1 - 11 * s, e.mx + 10, e.my + 1 + 10 * s, 9); jahr(e.mx + 11, e.my + 1 + 11 * s, 4.2); } },
+    brett: { t: 'aufschulter', k: (x, y, w, e) => { if (e.A !== 'aufschulter') return; next(); const y0 = e.ay - 5 - 18 * e.s, y1 = e.ay - 3 + 15 * e.s; for (let k = 0; k < 6; k++) strich(-1, y0 + k, 64, y1 + k, t => k < 2 ? 0xf0cb92 : (t * 40 | 0) % 9 === 0 ? 0xb98a52 : 0xd9a968); next(); eck(64, y1, 3, 6, 0xb5834a); }, m: (x, y, w, e) => { if (e.A === 'aufschulter') return; next(); for (let k = 0; k < 5; k++) strich(e.mx - 18, e.my - 2 - 9 * e.s + k, e.mx + 18, e.my - 2 + 9 * e.s + k, k < 2 ? 0xf0cb92 : 0xd9a968); } },
+    spaten: { t: 'schulter', m: (x, y, w, e) => { const a = hin(x, y, w, -6), b = hin(x, y, w, 21), c = hin(x, y, w, 32), n = w + 90, g0 = hin(a[0], a[1], n, 4), g1 = hin(a[0], a[1], n, -4); next(); strich(a[0], a[1], b[0], b[1], 0xb07a45, 3); limb(g0[0], g0[1], g1[0], g1[1], 3, 3, 0x8a5a34); next(); limb(b[0], b[1], c[0], c[1], 9.5, 6, t => t < .2 ? 0x7f8a95 : t > .75 && e.A === 'grab' ? 0x6b4a30 : STAHL); if (e.A === 'grab' && e.f > 3 && e.f < 7) { next(); el(c[0] - 1, c[1] - 4, 6, 4, 0x6b4a30); } } },
+    besen: { t: 'schulter', m: (x, y, w, e) => { const r = e.A === 'feg' ? w + 180 : w, a = hin(x, y, r, -24), b = e.A === 'feg' ? [x + (x - a[0]) * .9, e.bo - 9] : hin(x, y, r, 20); next(); strich(a[0], a[1], b[0], b[1], 0xc08a52, 3); next(); limb(b[0], b[1], b[0] + (e.A === 'feg' ? cos(rad(r)) * 3 : -3), b[1] + (e.A === 'feg' ? 7 : -7), 8, 14, t => t < .22 ? 0xb5403a : 0xe0b858); } },
+    angel: { t: 'schulter', m: (x, y, w, e) => { const a = hin(x, y, w, -9), b = hin(x, y, w, 12), c = hin(x, y, w + 3, 50); next(); strich(a[0], a[1], b[0], b[1], 0xc99a5c, 3); next(); strich(b[0], b[1], c[0], c[1], t => (t * 5 | 0) & 1 ? 0x2f4a3a : 0x5f8a5a, 1); next(); el(hin(x, y, w, 5)[0] + 1, hin(x, y, w, 5)[1] + 4, 3, 3, 0x8f9aa6); } },
+    korb: { t: 'henkel', m: (x, y, w, e) => { const h = e.A === 'henkel' || e.A === 'down' || e.A === 'schulter'; if (h) korb(x, y); else korb(e.fx, e.fy); } },
+    brotkorb: { t: 'vorn', m: (x, y, w, e) => { const X = e.mx, Y = e.my; next(); for (const [a, b, r] of [[-7, -4, 5], [0, -6, 6], [7, -4, 5]]) { next(); el(X + a, Y + b, r, 3.8, (p, q, u, v) => (p + q) % 5 === 0 && v < .2 ? 0xf2d29a : v > .3 ? 0xa8642e : 0xc98a44); } next(); poly(Array.from({ length: 9 }, (_, j) => [rund(X) - 13 + (j >> 2), rund(X) + 13 - (j >> 2)]), rund(Y) - 2, (a, b, u) => ((a >> 1) + (b >> 1)) & 1 ? mul(0xc4854a, u > .8 ? .8 : 1) : mul(0x9a6238, u > .8 ? .8 : 1)); } },
+    brot: { t: 'vorn', m: (x, y, w, e) => { if (e.A === 'beiss' || e.A === 'iss') return; ding.brotkorb.m(x, y, w, e); }, v: (x, y, w, e) => { if (e.A === 'beiss' || e.A === 'iss') { next(); el(x + 4, y - 3, 5.4, 4, (a, b, u, v) => v > .1 && v < .5 ? 0x7fb04a : v > .5 ? 0xb5763a : v < -.6 ? 0xe0aa66 : 0xc98a44); } } },
+    honig: { t: 'hand', v: (x, y, w, e) => { x = rund(x) - 1; y = rund(y) - 10; next(); eck(x, y, 9, 11, (i, j) => j === 0 && (i < 1 || i > 7) ? -1 : j > 4 && j < 8 ? (i > 1 && i < 7 ? 0xfff4d8 : 0xf5b52e) : i > 6 ? 0xc8801e : i === 1 ? 0xffe08a : 0xf0a428); next(); eck(x, y - 3, 9, 3, (i) => i & 1 ? 0xe8584a : 0xfff0e0); } },
+    dose: { t: 'vorn', v: (x, y, w, e) => { const X = rund(e.mx) - 7, Y = rund(e.my) - 7; next(); eck(X, Y, 15, 9, (i, j) => j < 2 ? 0xa8b6b2 : i > 11 ? 0x4a6a68 : (i + j) % 7 === 0 ? 0xa06038 : 0x6a8a86); eck(X + 5, Y + 3, 5, 3, 0xd9c08a); } },
+    brief: { t: 'hand', v: (x, y, w, e) => { x = rund(x) - 1; y = rund(y) - 9; next(); eck(x, y, 14, 9, (i, j) => abs(j - 4) < 2 && abs(i - 7) < 2 ? 0xc93a3a : abs(j - (i < 7 ? i : 13 - i) * .6) < .6 ? 0xc9bfa6 : 0xfffaf0); } },
+    blatt: { t: 'hand', v: (x, y, w, e) => { x = rund(e.A === 'lies' ? e.mx - 5 : x - 1); y = rund(y) - 11; next(); eck(x, y, 11, 14, (i, j) => j % 3 === 1 && i > 1 && i < 9 - (j % 4) ? 0x8a8478 : i > 9 ? 0xe3dac4 : 0xfffaf0); } },
+    noten: { t: 'hand', v: (x, y, w, e) => { x = rund(x) - 2; y = rund(y) - 12; next(); eck(x, y, 14, 14, (i, j) => j % 5 === 1 || j % 5 === 3 ? 0xb8b0a0 : (i * 3 + j) % 7 === 0 && j % 5 === 2 ? 0x2a2426 : 0xfffaf0); } },
+    laterne: { t: 'henkel', m: (x, y, w, e) => { x = rund(x); y = rund(y) + 1; next(); kette([[-3, 3], [-3, 2], [-2, 1], [-1, 0], [0, 0], [1, 0], [2, 1], [3, 2], [3, 3]].map(q => [x + q[0], y + q[1]]), 0x3a3630); next(); eck(x - 3, y + 3, 7, 2, 0x3a3630); next(); glut = 1; eck(x - 4, y + 5, 9, 9, (i, j) => i === 0 || i === 8 || i === 4 && j < 2 ? 0x3a3630 : abs(i - 4) < 2 && j > 2 && j < 8 ? (abs(i - 4) < 1 && j > 3 ? 0xfffbe0 : 0xffd860) : 0xffb84a); glut = 0; next(); eck(x - 4, y + 14, 9, 2, 0x4a443c); } },
+    buch: { t: 'unterarm', m: (x, y, w, e) => { if (e.A === 'unterarm') { next(); eck(x - 9, y - 13, 13, 14, (i, j) => i < 2 ? 0x7d2f38 : j > 11 ? 0xf6ecd8 : j === 3 && i > 4 && i < 11 ? GOLD : 0xb0454a); return; } const X = rund(e.mx) - 1, Y = rund(e.ay) + 2, f = e.f; next(); poly(Array.from({ length: 12 }, (_, j) => [X - 9 + (j >> 3), X + 10 - (j >> 3)]), Y, (a, b) => { const j = b - Y; return j > 10 ? 0xb0454a : abs(a - X) < 1 ? 0xb8ac92 : j % 3 === 1 && abs(a - X) > 2 && abs(a - X) < 8 ? 0xb0a48c : a < X ? 0xfff8e8 : 0xf2e8d2; }); if (e.A === 'lies' && f > 1 && f < 6) { next(); const k = (f - 2) / 3, u = cos(k * Math.PI) * 9; strich(X, Y + 1, X + u, Y - 4 - sin(k * Math.PI) * 3, 0xffffff, 1); for (let j = 0; j < 9; j++) strich(X, Y + 1 + j, X + u, Y - 4 - sin(k * Math.PI) * 3 + j, 0xfffdf4); } } },
+    tablet: { t: 'unterarm', m: (x, y, w, e) => { if (e.A === 'unterarm') { next(); eck(x - 9, y - 12, 14, 13, (i, j) => i < 1 || j < 1 || i > 12 || j > 11 ? 0x2a2e38 : 0x3f4a58); return; } const X = rund(e.mx) - 9, Y = rund(e.ay) + 1; next(); eck(X, Y, 18, 13, 0x2a2e38); glut = 1; eck(X, Y, 18, 13, (i, j) => i < 1 || j < 1 || i > 16 || j > 11 ? -1 : j < 3 ? 0x2f6f7a : i < 6 ? ((j + (e.f >> 1)) % 3 === 0 ? 0xd8fff2 : 0x4fb8a8) : (i + j * 2 + e.f) % 9 === 0 ? 0xffffff : 0x8fe0d4); glut = 0; } },
+    klemmbrett: { t: 'unterarm', m: (x, y, w, e) => { const u = e.A === 'unterarm', X = u ? x - 9 : rund(e.fx) - 9, Y = u ? y - 14 : rund(e.fy) - 11; next(); eck(X, Y, 14, 16, (i, j) => i < 1 || i > 12 || j > 14 || j < 1 ? 0x8a5a34 : j < 3 ? (i > 4 && i < 9 ? 0xc9d2da : 0xa87444) : j % 3 === 1 && i > 2 && i < 10 - j % 4 ? 0x7a8090 : 0xfffaf0); }, v: (x, y, w, e) => { if (e.A === 'notier') ding.stift.v(x, y, w, e); } },
+    stift: { t: 'hand', v: (x, y, w, e) => { if (e.A === 'schreib') { } next(); strich(x + 1, y + 2, x + 5, y - 7, t => t < .12 ? 0x2a2426 : t > .85 ? 0xe58fa0 : 0xf0b030, 2); }, m: (x, y, w, e) => { if (e.A === 'schreib') { next(); poly([[43, 57], [42, 57], [42, 56], [41, 56], [41, 55]], rund(e.ay) + 12, (a, b) => b % 2 && a < 53 && a > 43 ? 0xb8b0a0 : 0xfffaf0); } } },
+    koffer: { t: 'henkel', m: (x, y, w, e) => { x = rund(x); y = rund(y); next(); eck(x - 3, y + 1, 7, 3, (i, j) => j > 0 && i > 0 && i < 6 ? -1 : 0x2a2426); next(); eck(x - 9, y + 4, 19, 13, (i, j) => i < 2 || i > 16 ? (j < 2 || j > 10 ? 0xd3dae0 : 0x3a4250) : j === 5 ? 0x20242e : j > 3 && j < 7 && (i === 5 || i === 13) ? 0xe8edf2 : i > 14 ? 0x3a4250 : j < 2 ? 0x66718a : 0x4a5466); } },
+    hammer: { t: 'henkel', m: (x, y, w, e) => { const r = e.A === 'hammer' ? w : -70, a = hin(x, y, r, -3), b = hin(x, y, r, 13), n0 = hin(b[0], b[1], r + 90, 4.5), n1 = hin(b[0], b[1], r - 90, 4.5); next(); strich(a[0], a[1], b[0], b[1], 0xc99a5c, 3); next(); limb(n0[0], n0[1], n1[0], n1[1], 4.4, 6, 0x7f8a95); } },
+    zollstock: { t: 'hand', m: (x, y, w, e) => { if (e.A === 'mess') { next(); for (let k = 0; k < 3; k++) strich(x + 1, y - 2 + k, e.fx, e.fy - 2 + k, t => (t * 24 | 0) % 6 === 0 ? 0xc9403a : (t * 24 | 0) & 1 ? 0xf6d84a : 0xffe98a); } else { next(); eck(x - 1, y - 10, 5, 11, (i, j) => j % 3 === 0 ? 0xc9a02a : 0xf6d84a); } } },
+    schrauber: { t: 'henkel', v: (x, y, w, e) => { const r = e.A === 'schraub' ? w : -60, a = hin(x, y, r, 3), b = hin(x, y, r, 11); next(); strich(a[0], a[1], b[0], b[1], 0xd3dae0, 2); const c = hin(x, y, r, -3); next(); limb(c[0], c[1], a[0], a[1], 5, 4, 0xe8583a); } },
+    schrauben: { t: 'henkel', v: (x, y, w, e) => { const a = hin(x, y, w, 13), b = hin(x, y, w, -4); next(); strich(b[0], b[1], a[0], a[1], STAHL, 3); next(); el(a[0], a[1], 4.2, 4.2, (p, q, u, v) => u > .1 && abs(v) < .4 ? 0x17110f : STAHL); } },
+    pinsel: { t: 'hand', v: (x, y, w, e) => { const a = hin(x, y, w, -5), b = hin(x, y, w, 6), c = hin(x, y, w, 11); next(); strich(a[0], a[1], b[0], b[1], 0xb07a45, 2); next(); limb(b[0], b[1], c[0], c[1], 5, 6, t => t < .4 ? 0xb9c4cf : e.st.farbe || 0x3f8f7a); }, m: (x, y, w, e) => { if (e.A !== 'mal') return; const X = rund(e.fx), Y = rund(e.fy); next(); eck(X - 5, Y + 1, 11, 9, (i, j) => j < 2 ? (e.st.farbe || 0x3f8f7a) : i > 7 ? 0x98a3ae : (i === 3 && j < 6) ? (e.st.farbe || 0x3f8f7a) : 0xd3dae0); } },
+    giesskanne: { t: 'henkel', m: (x, y, w, e) => { const g = e.A === 'giess', X = rund(x) + (g ? 2 : 0), Y = rund(y) + 3, c = 0x4a9a8a; next(); for (let a = Math.PI; a < TAU; a += .1) px(X + cos(a) * 6, Y + 2 + sin(a) * 4.6, mul(c, .7)); next(); const n = g ? 8 : 1; strich(X + 6, Y + 8, X + 17, Y + (g ? 4 : 0), mul(c, .85), 3); next(); el(X + 18, Y + (g ? 5 : 0), 2.6, 3.4, 0x8fd0c4); next(); poly(Array.from({ length: 11 }, (_, j) => { const k = g ? (j - 5) * -.35 | 0 : 0; return [X - 7 - k, X + 8 - k]; }), Y + 2, (a, b, u) => b === Y + 2 ? 0x8fd0c4 : u > .7 ? mul(c, .76) : u < .2 ? mul(c, 1.2) : b === Y + 9 ? mul(c, .85) : c); } },
+    topf: { t: 'vorn', m: (x, y, w, e) => { const X = rund(e.mx), Y = rund(e.my) - 6; next(); eck(X - 12, Y + 3, 24, 3, 0x2a2e38); next(); eck(X - 9, Y, 18, 12, (i, j) => j < 2 ? (j < 1 ? 0xe8a060 : 0xf2c088) : i > 13 ? 0x983a34 : i < 3 ? 0xe06a5a : 0xc44a40); } },
+    loeffel: { t: 'hand', m: (x, y, w, e) => { next(); strich(x + 3, y - 5, x + 1, y + 9, 0xc99a5c, 2); } },
+    teller: { t: 'vorn', m: (x, y, w, e) => { const s = e.A === 'iss', X = s ? e.fx - 1 : e.mx, Y = s ? e.fy - 1 : e.my - 1; next(); el(X, Y, 10, 4, (a, b, u, v) => v > .4 ? 0xc9d0da : 0xffffff); next(); el(X - 1, Y - 2, 6, 2.6, (a, b, u, v) => (a + b) % 3 ? 0xd98a3a : 0x6aa84a); }, v: (x, y, w, e) => { if (e.A !== 'iss') return; next(); strich(x + 1, y + 2, x + 3, y - 6, 0xd3dae0, 1); el(x + 3, y - 7, 1.8, 2, e.f > 1 && e.f < 5 ? 0xd98a3a : 0xd3dae0); } },
+    schale: { t: 'vorn', m: (x, y, w, e) => { const s = e.A === 'iss', X = rund(s ? e.fx - 1 : e.mx), Y = rund(s ? e.fy : e.my) - 5; next(); poly([[-7, 8], [-7, 8], [-7, 8], [-6, 7], [-5, 6], [-4, 5], [-3, 4]].map(q => [X + q[0], X + q[1]]), Y, (a, b, u) => b < Y + 2 ? 0xe89a3a : u > .7 ? 0x3a7a8a : 0x5aa0b0); }, v: (x, y, w, e) => { if (e.A === 'iss') { next(); strich(x + 1, y + 2, x + 3, y - 5, 0xc99a5c, 1); el(x + 3, y - 6, 2.2, 1.8, 0xe89a3a); } } },
+    kuchen: { t: 'vorn', m: (x, y, w, e) => { const X = rund(e.mx), Y = rund(e.my) - 2; next(); el(X, Y + 1, 13, 4, (a, b, u, v) => v > .4 ? 0xc9d0da : 0xffffff); next(); eck(X - 9, Y - 10, 19, 10, (i, j) => j < 3 + (i % 5 < 2 ? 1 : 0) ? (j < 1 ? 0xfff6f0 : 0xf7dfe6) : j === 6 ? 0xc93a4a : i > 14 ? 0xb87a3a : 0xdca45a); for (const a of [-6, -1, 4, 7]) { px(X + a, Y - 11, 0xc92a3a); px(X + a + 1, Y - 11, 0xe04a5a); px(X + a, Y - 12, 0xe04a5a); } } },
+    girlande: { t: 'vorn', m: (x, y, w, e) => { const F = [0xe8584a, 0xf2c14a, 0x4a9ac4, 0x6ab04a, 0xf08a3a], h = e.A === 'haeng'; next(); const x0 = h ? 34 : x - 5, y0 = h ? e.ay - 5 : y, x1 = h ? 68 : e.fx + 4, y1 = e.fy - (h ? 3 : 0), seg = h ? [[x0, y0, x, y, 5], [x, y, e.fx, e.fy, 6], [e.fx, e.fy, x1, y1, 2]] : [[x0, y0 - 1, x1, y1, 9]]; let n = 0; for (const [a, b, c, d, s] of seg) for (let i = 0; i <= 12; i++) { const t = i / 12, X = zw(a, c, t), Y = zw(b, d, t) + 4 * t * (1 - t) * s; px(X, Y, 0xf6ecd8); if (i % 4 === 2) { const q = F[n++ % 5]; for (let j = 0; j < 6; j++) for (let k = -(5 - j >> 1); k <= 5 - j >> 1; k++) px(X + k, Y + 1 + j, k > 0 ? mul(q, .85) : q); } } } },
+    fernglas: { t: 'hand', v: (x, y, w, e) => { const g = e.A === 'glas', X = g ? 40 : rund(x) - 1, Y = g ? rund(e.hy) - 1 : rund(y) - 8; next(); if (g) { limb(X - 2, Y + 3, X + 6, Y + 3, 6, 7, 0x2f3a34); next(); limb(X + 6, Y + 4, X + 12, Y + 5, 6, 8, 0x3f4e46); next(); el(X + 13, Y + 5, 2, 4, 0x9fd8f0); } else { eck(X, Y, 4, 9, (i, j) => j < 2 ? 0x9fd8f0 : 0x2f3a34); eck(X + 6, Y, 4, 9, (i, j) => j < 2 ? 0x9fd8f0 : 0x3f4e46); eck(X + 4, Y + 3, 2, 3, 0x20282a); } } },
+    lupe: { t: 'hand', v: (x, y, w, e) => { next(); strich(x + 1, y + 2, x + 4, y - 6, 0x8a5a34, 3); next(); el(x + 6, y - 11, 6.4, 6.4, (a, b, u, v) => Math.hypot(u, v) > .7 ? (e.o.pappe ? 0xb98a52 : GOLD) : u + v < -.45 && u + v > -.85 ? 0xffffff : 0xbfe2f2); } },
+    karte: { t: 'unterarm', m: (x, y, w, e) => { if (e.A === 'unterarm') { next(); eck(x - 7, y - 10, 8, 14, (i, j) => (i + j * 2) % 7 === 0 ? 0xc9583a : i > 5 ? 0xb8ccaa : 0xdcebc8); return; } const X = rund(e.mx) - 11, Y = rund(e.ay) + 1; next(); eck(X, Y, 23, 15, (i, j) => { const q = (i / 5.75 | 0); return i % 6 === 5 ? 0x9ab48a : abs(j - 7 - sin(i * .5) * 3) < 1 ? 0x5a9ac8 : abs(i - 12 - sin(j * .6) * 4) < .8 ? 0xe08a4a : (i === 17 && j > 2 && j < 6) || (j === 4 && i > 15 && i < 19) ? 0xc92a2a : q & 1 ? 0xcfe0ba : 0xe6f0d4; }); } },
+    rucksack: { t: 'henkel', m: (x, y, w, e) => { x = rund(x); y = rund(y); const c = e.o.pack || 0x4a7a5a; next(); eck(x - 2, y, 5, 3, (i, j) => j && i > 0 && i < 4 ? -1 : mul(c, .6)); next(); el(x, y + 11, 8.5, 9, (a, b, u, v) => v > .1 && v < .26 ? mul(c, .6) : u > .5 ? mul(c, .76) : c, 3); } },
+    blume: { t: 'hand', v: (x, y, w, e) => { for (const [a, b, c] of [[-2, -12, 0xf2c14a], [4, -14, 0xf0f0ff], [8, -10, 0xe87aa0]]) { next(); strich(x + 2, y + 3, x + 2 + a, y + b, 0x4a8a3a); next(); for (const [u, v] of [[0, -2], [2, 0], [0, 2], [-2, 0]]) el(x + 2 + a + u, y + b + v, 1.7, 1.7, c); px(x + 2 + a, y + b, 0xd9862a); } } },
+    schluessel: { t: 'hand', v: (x, y, w, e) => { next(); el(x + 2, y - 7, 3.4, 3.4, (a, b, u, v) => Math.hypot(u, v) < .45 ? 0x17110f : GOLD); next(); eck(x + 1, y - 3, 2, 9, GOLD); eck(x + 3, y + 2, 2, 1, GOLD); eck(x + 3, y + 4, 2, 1, GOLD); } },
+    stimmgabel: { t: 'hand', v: (x, y, w, e) => { next(); eck(x + 1, y - 4, 2, 6, STAHL); eck(x - 1, y - 6, 6, 2, STAHL); eck(x - 1, y - 14, 2, 8, 0xe6edf2); eck(x + 3, y - 14, 2, 8, STAHL); } },
+    glocke: { t: 'hand', v: (x, y, w, e) => { const u = e.A === 'laeut' || e.A === 'melde' ? -1 : 1; x = rund(x) + 1; y = rund(y) - 2; next(); eck(x - 1, y - 5, 3, 5, 0x8a5a34); next(); poly([[0, 2], [-1, 3], [-2, 4], [-3, 5], [-3, 5], [-4, 6], [-5, 7]].map(q => [x + q[0], x + q[1]]), y - 12, (a) => a < x ? 0xffe9a8 : a > x + 2 ? 0xb98a3a : GOLD); } },
+    baby: { m: (x, y, w, e) => tragetuch(e, 0x8fc0a8) },
+    sieb: { t: 'henkel', m: (x, y, w, e) => { const h = e.A !== 'henkel', X = h ? e.mx : x + 1, Y = h ? e.my - 2 : y + 7; next(); el(X, Y, 11, 4.6, (a, b, u, v) => Math.hypot(u, v) > .78 ? 0xc99a5c : (a + b) & 1 ? 0x8a7a64 : 0xcbbda4); next(); poly([[-11, 12], [-10, 11], [-8, 9]].map(q => [rund(X) + q[0], rund(X) + q[1]]), rund(Y) + 3, 0xa87444); } },
+    decke: { t: 'vorn', m: (x, y, w, e) => { const X = rund(e.mx), Y = rund(e.my) - 7, q = e.st.throw || 0xb5503f; next(); eck(X - 10, Y, 21, 13, (i, j) => j % 4 === 3 ? mul(q, .6) : (i % 7 === 2 || j % 4 === 1 && i & 1) ? 0xf6ecd8 : i > 16 ? mul(q, .8) : q); } },
+    kerze: { t: 'hand', v: (x, y, w, e) => { x = rund(x); y = rund(y) - 3; next(); eck(x - 2, y, 8, 3, GOLD); next(); eck(x, y - 9, 4, 9, i => i > 2 ? 0xe0d2b0 : 0xfff6e0); const g = pfad([0, 0, 1, 1, 0, -1, -1, 0], e.f); glut = 1; kette([[x + 1, y - 10, 0xffb52e], [x + 2, y - 10, 0xffb52e], [x + 1, y - 11, 0xfff6c0], [x + 2, y - 11, 0xffe070], [x + 1 + (g > 0 ? 1 : 0), y - 12, 0xffe070], [x + 1 + (g > 0 ? 1 : 0) + (g < 0 ? -1 : 0), y - 13, 0xffb52e]]); glut = 0; } },
+    handy: { t: 'hand', v: (x, y, w, e) => { const q = e.A === 'knips'; next(); if (q) { const X = rund(e.mx) - 6, Y = rund(e.my) - 7; eck(X, Y, 14, 8, (i, j) => i > 10 && j < 3 ? 0x8fd6ff : 0x2a2e38); } else { eck(x, y - 9, 7, 11, 0x2a2e38); glut = 1; eck(x + 1, y - 8, 5, 9, (i, j) => (j + 1 + (e.f >> 1)) % 3 ? 0x9fdcff : 0xffffff); glut = 0; } } },
+    kamera: { t: 'hand', v: (x, y, w, e) => { const X = rund(e.A === 'knips' ? e.mx - 5 : x - 2), Y = rund(e.A === 'knips' ? e.my - 7 : y - 7); next(); eck(X, Y, 13, 9, (i, j) => j < 2 ? 0xb9c4cf : 0x2f343e); next(); el(X + 9, Y + 5, 4, 4, (a, b, u, v) => Math.hypot(u, v) < .5 ? 0x7fb8e0 : 0x4a5260); } },
+    lappen: { t: 'hand', v: (x, y) => { next(); el(x + 2, y + 2, 5.5, 3.6, (a, b, u, v) => (a + b) % 4 === 0 ? 0xf0b0a8 : 0xfff2e8); } },
+    platte: { t: 'vorn', m: (x, y, w, e) => { next(); el(e.fx - 1, e.fy - 3, 6.4, 7, (a, b, u, v) => Math.hypot(u, v) < .55 ? 0xffffff : Math.hypot(u, v) < .7 ? 0x8fb0d8 : 0xeef2f8); }, v: (x, y) => ding.lappen.v(x, y) },
+    kranz: { t: 'vorn', m: (x, y, w, e) => { const X = e.mx, Y = e.my - 5, d = e.f * .1; next(); el(X, Y, 11, 10, (a, b, u, v) => { const r = Math.hypot(u, v); return r < .52 ? 0x000001 : (a * 3 + b * 5) % 7 < 3 ? 0x4a8a3a : 0x6aaa4a; }, 2, (a, b) => Math.hypot((a + .5 - X) / 11, (b + .5 - Y) / 10) > .5); for (let i = 0; i < 7; i++) { const a = i / 7 * TAU + d; next(); el(X + cos(a) * 8.2, Y + sin(a) * 7.4, 2.3, 2.3, [0xffffff, 0xf2a0c0, 0xffd84a][i % 3]); } } },
+    wabe: { t: 'vorn', m: (x, y, w, e) => { const X = rund(e.mx) - 10, Y = rund(e.my) - 1; next(); eck(X, Y, 21, 17, (i, j) => j < 3 || i < 2 || i > 18 || j > 15 ? 0xc99a5c : (i * 7 + j * 13 + (e.f >> 1) * 5) % 23 === 0 ? 0x3a2a14 : ((i + (j & 2)) % 4 < 1 || j % 3 === 0) ? 0xc8801e : 0xf0b03a); } },
+    smoker: { t: 'henkel', m: (x, y, w, e) => { const X = rund(e.A === 'smoker' ? e.mx : x), Y = rund(e.A === 'smoker' ? e.my : y + 5); next(); eck(X - 9, Y - 5, 6, 11, 0x9a5a34); next(); eck(X - 4, Y - 6, 10, 12, (i, j) => i > 7 ? 0x8f9aa6 : j % 4 === 3 ? 0xa8b4be : 0xd6dee5); next(); limb(X + 1, Y - 8, X + 8, Y - 13, 7, 3, 0xb9c4cf); } },
+    setzling: { t: 'hand', m: (x, y, w, e) => { const g = e.A === 'pflanz', X = g ? 57 : x + 2, Y = g ? y + 1 : y - 3; next(); strich(X, Y + 3, X, Y - 7, 0x5a8a3a); next(); for (const [a, b, k] of [[-4, -7, 0x5aa03e], [4, -8, 0x6ab84a], [0, -12, 0x7cc858], [-3, -3, 0x4a8a34], [4, -3, 0x5aa03e]]) el(X + a, Y + b, 3, 2, k); next(); el(X, Y + 5, 5, 3, 0x6b4a30); } },
+    moehre: { t: 'hand', v: (x, y) => { next(); limb(x + 2, y - 2, x + 10, y + 3, 5, 2, 0xf08a24); next(); for (const [a, b] of [[-3, -5], [-1, -7], [1, -7]]) strich(x + 2, y - 2, x + a, y + b, 0x4fa35a, 2); } },
+    beutel: { t: 'henkel', m: (x, y, w, e) => { const h = e.A === 'henkel', X = h ? x : e.fx, Y = h ? y + 8 : e.fy - 2; next(); el(X, Y + 1, 6.6, 8, (a, b, u, v) => v < -.6 ? 0xffffff : (a + b) % 9 === 0 ? 0xd8c8a8 : u > .5 ? 0xd2c09c : 0xf2e6cc, 2.6); } },
+    bohrer: { t: 'schulter', m: (x, y, w, e) => { if (e.A !== 'bohr') { ding.spaten.m(x, y, w, { ...e, A: '' }); return; } const X = e.mx, Y = e.my; next(); strich(X, Y, X, e.bo - 4, 0x9aa6b2, 3); for (let j = 0; j < 12; j += 1) px(X + 1 + sin((j + e.f) * 1.57) * 3, e.bo - 5 - j, 0xe6edf2); next(); el(X, e.bo - 3, 7, 3, 0x6b4a30); next(); limb(x, y, e.fx, e.fy, 4, 4, 0xe07a2c); } },
+    stethoskop: { t: 'hand', v: (x, y, w, e) => { next(); const X = 27, Y = e.hy + 5; for (let i = 0; i <= 24; i++) { const t = i / 24; px(zw(X, x + 3, t), zw(Y, y, t) + sin(t * Math.PI) * 9, 0x2a3a4a); } next(); el(x + 4, y, 2.6, 3.4, 0xd6dee5); } },
+    kaefer: { t: 'hand', v: (x, y, w, e) => { x = rund(x) - 1; y = rund(y) - 11; next(); eck(x, y, 10, 12, (i, j) => j > 8 ? 0x7a5234 : (i > 3 && i < 7 && j > 4 && j < 9) ? 0x2a1a14 : i === 1 ? 0xffffff : 0xcfe8ee); next(); eck(x, y - 3, 10, 3, 0x8f9aa6); } },
+    spielkarte: { t: 'hand', v: (x, y, w, e) => { for (const a of [-3, 0, 3]) { next(); eck(x + a, y - 9 + abs(a) * .3, 7, 10, (i, j) => i < 1 || j < 1 ? 0xffffff : (i + j) % 5 === 0 ? 0xd04a4a : 0xfffaf0); } } },
+    ball: { t: 'hand', v: (x, y, w, e) => { const h = e.A === 'wurf' ? pfad([0, 2, 12, 22, 26, 22, 12, 2], e.f) : 0; next(); el(x + 2, y - 5 - h, 5, 5, (a, b, u, v) => u < -.2 && v < -.3 ? 0xffffff : (abs(u + v * .4) < .3 ? 0xfff2d8 : u > .4 ? 0xb03a34 : 0xe0564a)); } },
+    drachen: { t: 'hand', v: (x, y) => { next(); for (let j = 0; j < 14; j++) for (let i = -min(j, 13 - j); i <= min(j, 13 - j); i++) px(x + 4 + i, y - 14 + j, i < 0 === j < 7 ? 0xf2c14a : 0xe8584a); } },
+    waesche: { t: 'vorn', m: (x, y, w, e) => { const c = e.st.farbe || 0xf4f6fb; if (e.A !== 'waesche') { ding.korb.m(e.mx, e.my - 12, w, { ...e, A: 'henkel' }); return; } next(); poly(Array.from({ length: 19 }, (_, j) => [rund(x) - 1 + (j > 15 ? 1 : 0), rund(e.fx) + 2 - (j > 15 ? 1 : 0)]), rund(y) + 1, (a, b, u) => { const q = sin(a * .9 + b * .12 + e.f * .8); return q > .75 ? mul(c, .82) : u > .85 ? mul(c, .86) : (b - rund(y)) % 8 === 5 ? mix(c, 0x4a7ab0, .5) : c; }); } },
+    // Fang
+    stiefel: { t: 'hand', v: (x, y, w, e) => { const X = rund(e.mx), Y = rund(e.my) + 1, c = 0x4a5a3a; next(); eck(X - 4, Y, 9, 12, (i, j) => j < 2 ? mul(c, 1.4) : i > 6 ? mul(c, .75) : (i + j) % 7 === 0 ? 0x6a8a4a : c); next(); eck(X - 4, Y + 11, 15, 6, (i, j) => j > 4 ? 0x2a2a22 : i > 11 ? mul(c, .75) : c); } },
+    kanne: { t: 'hand', v: (x, y, w, e) => { ding.giesskanne.m(e.mx, e.my - 2, 0, { ...e, A: '' }); blaetter(e.mx - 7, e.my + 5, 14, 0x5a9a44); } },
+    barsch: { t: 'vorn', v: (x, y, w, e) => fisch(e.mx, e.my + 1, 11, 4.6, 0x7a9a4a, 0xe8784a, e.f) }, hecht: { t: 'vorn', v: (x, y, w, e) => fisch(e.mx + 2, e.my + 3, 27, 7, 0x5f7f4a, 0xd98a4a, e.f, 1) },
+    ente: { t: 'hand', v: (x, y, w, e) => { const X = e.mx, Y = e.my; next(); el(X, Y, 8, 5.4, h2(0xffd83a)); next(); el(X + 5, Y - 7, 4.6, 4.6, h2(0xffe05a)); px(X + 7, Y - 8, K); px(X + 6, Y - 8, K); next(); el(X + 10, Y - 6, 2.8, 1.6, 0xf08a24); } },
+    // Instrumente
+    gitarre: { t: 'down', h: (x, y, w, e) => { if (e.A === 'gitarre' || e.A === 'stimm' || e.B) return; gitarre(20, e.ay + 14, 118, 1); }, k: (x, y, w, e) => { if (e.B && e.A !== 'gitarre' && e.A !== 'stimm') gitarre(37, e.ay + 16, 112, 1); }, m: (x, y, w, e) => { if (e.A === 'gitarre' || e.A === 'stimm') gitarre(39, e.ay + 14, e.B ? 38 : 30, 0); } },
+    akkordeon: { t: 'akkordeon', m: (x, y, w, e) => { const X0 = rund(x) + 1, X1 = rund(e.fx) - 2, Y = rund(e.ay) + 3, c = 0xc42f38; next(); for (let X = X0 + 5; X < X1; X++) for (let j = 0; j < 15; j++) { const q = (X - X0) % 3; px(X, Y + 1 + j + (q === 1 ? -1 : 0), q === 1 ? 0xf6ecd8 : q === 0 ? 0x7a1a24 : 0xa82a34); } next(); eck(X0 - 1, Y - 1, 7, 18, (i, j) => i === 0 || j === 0 ? mul(c, 1.25) : i > 1 && i < 4 && j > 2 && j < 15 ? (j % 3 === 0 ? 0x17110f : 0xffffff) : c); next(); eck(X1 - 1, Y - 1, 7, 18, (i, j) => j === 0 ? mul(c, 1.25) : i > 1 && i < 5 && j > 2 && j < 15 ? ((i + j) & 1 ? 0xfff0c8 : c) : i > 5 ? mul(c, .75) : c); } },
+    bass: { t: 'basstrag', h: (x, y, w, e) => { if (e.A !== 'bass') bass(23, e.bo - 22, 100, e, 1); }, m: (x, y, w, e) => { if (e.A === 'bass') bass(57, e.bo - 4, 97, e, 0); } },
+    trompete: { t: 'henkel', m: (x, y, w, e) => { const s = e.A === 'trompete', X = s ? 39 : x - 2, Y = s ? rund(e.hy) + 9 : y + 5; next(); for (let i = 0; i < 20; i++) for (let k = 0; k < 2; k++) px(X + i, Y + k + (s && !e.B ? i * .12 : s ? -i * .16 : 0), k ? 0xc08a2a : 0xffe08a); const yy = Y + (s ? (e.B ? -3 : 2) : 0); next(); [2, 2, 3, 3, 4, 5, 7].forEach((h, i) => { for (let j = -h; j <= h; j++) px(X + 19 + i, yy + 1 + j, i > 5 ? (abs(j) > 5 ? GOLD : 0x9a6a20) : j < -h * .3 ? 0xfff0b0 : j > h * .5 ? 0xb98a3a : GOLD); }); next(); eck(X + 7, Y + 2, 8, 5, (i, j) => j === 4 || i === 0 || i === 7 ? GOLD : i % 3 === 1 ? 0xfff0b0 : -1); } },
+    notenmappe: { t: 'unterarm', m: (x, y, w, e) => { next(); eck(x - 8, y - 11, 12, 13, (i, j) => i < 2 ? 0x2a3f5a : 0x3f5f86); } },
+  };
+  // zweiter Stiefel und andere Doppelnamen
+  ding.stiefel2 = ding.stiefel; ding.spaghetti = ding.teller; ding.suppe = ding.schale; ding.kiste = { t: 'vorn', m: (x, y, w, e) => { const X = rund(e.mx) - 11, Y = rund(e.my) - 8; next(); eck(X, Y, 23, 14, (i, j) => j % 5 === 4 ? 0x7a4a28 : i < 2 || i > 20 ? 0xa87444 : 0xc99556); } };
+  function fisch(X, Y, l, h, c, fl, f, muster) { const s = welle(f, 1.4); next(); limb(X - l * .75, Y, X - l * 1.05, Y - 5 + s, 3, 4, fl); limb(X - l * .75, Y, X - l * 1.05, Y + 5 + s, 3, 4, fl); next(); limb(X - l * .1, Y - h * .7, X - l * .35, Y - h * 1.3, 4, 2, fl); limb(X, Y + h * .6, X - 4, Y + h * 1.25, 3, 2, fl); next(); el(X, Y, l, h, (a, b, u, v) => v > .4 ? 0xe8ecc8 : muster && (a * 3 + b * 7) % 11 < 2 ? 0xc8d08a : !muster && (a - rund(X)) % 5 === 0 && v < .3 ? mul(c, .6) : v < -.5 ? mul(c, .72) : c, 1.7); px(X + l * .72, Y - 2, 0xffffff); px(X + l * .72 + 1, Y - 2, K); strich(X + l * .8, Y + 1, X + l * .96, Y, mul(c, .5)); }
+  function gitarre(X, Y, w, rueck) { const n = hin(X, Y, w, 10), k = hin(X, Y, w, 30), b = hin(X, Y, w, 5), q = hin(X, Y, w, -4), c = 0xd98a3e; next(); strich(n[0], n[1] - 1, k[0], k[1] - 1, t => (t * 20 | 0) % 4 === 0 ? 0xd9c08a : 0x5a3420, 3); next(); const k2 = hin(X, Y, w, 34); limb(k[0], k[1], k2[0], k2[1], 5, 6, 0x4a2a1a); next(); for (const [p, r] of [[q, 10], [b, 7.6]]) el(p[0], p[1], r, r, (a, d, u, v) => Math.hypot(u, v) > .84 ? 0x8a4a20 : u + v < -.7 ? 0xf0b060 : c); if (!rueck) { el(b[0] - 1, b[1] + 1, 3, 3, 0x3a1f14); const g = hin(X, Y, w, -8), h = hin(X, Y, w, 28); strich(g[0], g[1], h[0], h[1], 0xfff0c8); const s0 = hin(g[0], g[1], w + 90, 3), s1 = hin(g[0], g[1], w - 90, 3); strich(s0[0], s0[1], s1[0], s1[1], 0x4a2a1a, 2); } else { next(); strich(q[0] - 8, q[1] + 4, n[0] + 2, n[1], 0x3a2a24, 2); } }
+  function bass(X, Y, w, e, trag) { const c = 0xa85a2a, p = l => hin(X, Y, w, l), a = p(13), b = p(32), n0 = p(38), n1 = p(68), k = p(73); next(); const sp = p(-3); if (!trag) strich(X, Y, sp[0], sp[1], 0x3a3630, 2); next(); strich(n0[0], n0[1], n1[0], n1[1], 0x3a2218, 4); next(); limb(n1[0], n1[1], k[0], k[1], 5, 6, 0x7a3f1e); el(k[0] - 1, k[1] - 1, 3.6, 3.6, (u, v, i, j) => Math.hypot(i, j) < .4 ? 0x4a2412 : 0x8a4a24); next(); const f = (u, v, i, j) => Math.hypot(i, j) > .86 ? 0x5a2c14 : i + j < -.75 ? 0xd08a4a : i > .45 ? mul(c, .82) : c; el(a[0], a[1], 13.5, 13.5, f); el(b[0], b[1], 10, 11, f); el((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 8, 9, c); if (!trag) { next(); const s = p(8), z = p(66); strich(s[0], s[1], z[0], z[1], 0xf0e0c0); strich(s[0] + 2, s[1], z[0] + 1, z[1], 0xf0e0c0); next(); eck(s[0] - 3, s[1] - 2, 8, 2, 0x3a2218); const m = p(22); for (const q of [-7, 7]) for (let i = -3; i < 4; i++) px(m[0] + q + (i > 1 ? 1 : i < -1 ? -1 : 0), m[1] + i, 0x2a140c); } }
+  function tragetuch(e, c) { const y = e.ay, B = e.B; next(); if (B) { for (let i = 0; i < 24; i++) for (let k = 0; k < 4; k++) { px(23 + i * .9, y - 2 + i * .75 + k, k ? c : mul(c, 1.15)); px(45 - i * .9, y - 2 + i * .75 + k, k > 2 ? mul(c, .75) : c); } return; } el(38, y + 11, 10.5, 11.5, (a, b, u, v) => u > .5 ? mul(c, .76) : (a + b) % 6 === 0 ? mul(c, .88) : u + v < -.8 ? mul(c, 1.15) : c, 2.3); next(); const kn = e.st.f & 4 && !e.walk ? 1 : 0; el(41, y + 2 + kn, 7, 6.6, (a, b, u, v) => v < -.2 ? 0xe07a3a : u > .6 ? 0xe0b090 : 0xf6cda8); kette([[42, y + 3 + kn], [43, y + 4 + kn], [44, y + 3 + kn]], 0x6a4030); px(40, y + 5 + kn, 0xf0a090); px(43, y + 6 + kn, 0xc06060); next(); limb(25, y - 2, 32, y + 6, 5, 6, c); }
+
+  /* ---------- Körper ---------- */
+  const SEITE = { down: 1, henkel: 1, schulter: 1, aufschulter: 1, unterarm: 1, huefte: 1, ruecken: 1, taschen: 1, kopfhinten: 1, wave: 1, basstrag: 1, eilig: 1 }, NUR_STEHEND = { henkel: 1, schulter: 1, aufschulter: 1, unterarm: 1, basstrag: 1 };
+  // Ellbogen (oder Knie) zwischen zwei Punkten; seite: wohin das Gelenk zeigt
+  function gelenk(x0, y0, x1, y1, a, b, gx, gy) { const dx = x1 - x0, dy = y1 - y0, d0 = Math.hypot(dx, dy) || .01, L = min(1, (d0 * .95 + 3.5) / (a + b)); a *= L; b *= L; const d = min(d0, a + b - .01), m = (a * a - b * b + d * d) / (2 * d), h = Math.sqrt(max(0, a * a - m * m)), ux = dx / d0, uy = dy / d0, k = d0 > a + b ? d0 * a / (a + b) : m, p = [x0 + ux * k - uy * h, y0 + uy * k + ux * h], q = [x0 + ux * k + uy * h, y0 + uy * k - ux * h]; return p[0] * gx + p[1] * gy > q[0] * gx + q[1] * gy ? p : q; }
+
+  // Stoff des Oberkörpers: Farbe an der Stelle (x, Zeile j), t = 0..1 von links nach rechts
+  function stoff(o, B, torL) {
+    const c = o.top, c2 = o.top2 || mul(c, .7), pat = o.pat, m = 37;
+    return (x, j, t) => {
+      let k = c;
+      if (pat === 'karo') { const a = ((x + 60) >> 2) & 1, b = (j >> 2) & 1; k = a && b ? c2 : a || b ? mix(c, c2, .45) : c; } else if (pat === 'streifen') k = (j >> 1) & 1 ? c2 : c; else if (pat === 'ringel') k = (j >> 2) & 1 ? c2 : c; else if (pat === 'nadel') k = x % 3 === 0 ? c2 : c;
+      else if (pat === 'punkte') k = (x + (j >> 2) * 2) % 5 === 0 && j % 4 === 1 ? c2 : c; else if (pat === 'bluemchen') { const u = (x + (j / 6 | 0) * 3) % 7, v = j % 6; k = u === 2 && v === 2 ? 0xffe27a : (u === 2 && (v === 1 || v === 3)) || (v === 2 && (u === 1 || u === 3)) ? c2 : c; } else if (pat === 'tarn') { const n = hash((x + 90) >> 2, j >> 2, 3) + hash((x + j) >> 1, 5) * .25; k = n < .4 ? c : n < .7 ? c2 : n < .95 ? 0x3c4a34 : 0x9a8a5c; } else if (pat === 'band') k = j > 7 && j < 13 ? c2 : c; else if (pat === 'strick') k = (x % 6 < 2 ? (j & 1 ? mul(c, .84) : mul(c, 1.1)) : (x % 6 === 2 || x % 6 === 5) ? mul(c, .86) : c); else if (pat === 'schraeg') k = x + j > 48 && x + j < 56 ? c2 : c; else if (pat === 'latzhemd') k = c;
+      if (!B) {
+        if (o.revers !== undefined) { const v = (12 - j) * .52, d = abs(x - m); if (j < 13 && d < v) k = o.krawatte && d < 1.6 ? (j < 2 ? mul(o.krawatte, .8) : o.krawatte) : o.revers; else if (j < 14 && d < v + 2) k = mul(c, .82); else if (x === m && j > 12) k = mul(c, .6); else if ((x === m + 2) && (j === 15 || j === 19)) k = mul(c, .45); }
+        if (o.offen) { const d = abs(x - m); if (d < 4 + j * .06) k = o.offen; else if (d < 5.2 + j * .06) k = mul(c, .66); }
+        if (o.knoepfe && x === m && j % 5 === 4) k = o.knoepfe;
+        if (o.krawatte && o.revers === undefined && abs(x - m) < 1.6 && j < 17) k = j === 3 ? mul(o.krawatte, .7) : o.krawatte;
+      }
+      if (o.weste) { const d = abs(x - m), g = o.westezu ? (j < 9 ? (9 - j) * .45 : 0) : 3.6 + j * .09; if (B || d >= g) { k = o.westepat === 'strick' ? (x % 5 < 2 ? (j & 1 ? mul(o.weste, .84) : mul(o.weste, 1.12)) : x % 5 === 2 ? mul(o.weste, .8) : o.weste) : o.weste; if (!B && d < g + 1) k = mul(o.weste, .66); if (!B && o.westetasche && ((x > 26 && x < 32) || (x > 41 && x < 45)) && j > 12 && j < 19) k = j === 13 || x === 27 || x === 42 ? mul(o.weste, .66) : j < 15 ? mul(o.weste, 1.14) : mul(o.weste, .9); if (o.westeband && (j === 8 || j === 9 || (B ? j === 15 || j === 16 : j === 16 || j === 17))) k = o.westeband; if (!B && o.westezu && x === m && j > 9 && j % 4 === 2) k = 0xf0e0b0; } }
+      if (o.traeger && (B ? abs(abs(x - 34) - max(1.4, 7 - j * .55)) < 1.2 && j < 12 || abs(x - 34) < 1.4 && j >= 10 : x === 29 || x === 30 || x === 41 || x === 42)) k = j > torL - 4 ? 0xd9b45a : o.traeger;
+      if (o.latz) { const q = o.latz, in1 = x > 27 && x < 43; if (B ? j > 15 || abs(abs(x - 34) - max(1, 8 - j * .5)) < 1.6 : j > 15 || j > 7 && in1 || j <= 7 && (x === 29 || x === 30 || x === 40 || x === 41)) k = !B && j === 8 && (x === 29 || x === 30 || x === 40 || x === 41) ? 0xf0d080 : !B && j > 9 && j < 15 && x > 31 && x < 39 ? (j === 10 || x === 32 || x === 38 ? mul(q, .76) : mul(q, 1.1)) : j === 16 ? mul(q, .84) : q; }
+      if (o.tragband && (B ? x - j === 19 || x - j === 20 : 60 - x - j === 14 || 60 - x - j === 15 || 60 - x - j === 16)) k = o.tragband;
+      if (o.guertel && j > torL - 4) k = !B && x > 34 && x < 39 && j < torL ? 0xd9c08a : o.guertel;
+      return t > .76 ? mul(k, .74) : t < .11 ? mul(k, 1.1) : k;
+    };
+  }
 
   function draw(o, st) {
-    C = new Uint32Array(W * H); P = new Uint8Array(W * H); part = 0;
-    const B = st.back, flo = st.pose === 'floor', knie = st.pose === 'knie', sit = st.pose === 'sit' || flo, walk = st.pose === 'walk', kid = o.kid ? 1 : 0, f = st.f | 0;
-    const legL = kid ? 15 : 24, torL = kid ? 19 : 25, bob = walk && (f & 1) ? -1 : st.dance ? -(f & 1) * 2 : 0;
-    const hip = AY - (flo ? 9 : knie ? 16 : sit ? 21 : legL) + bob, sh = hip - torL + (st.lean ? 2 : 0), hy = sh - 11 + (st.laugh ? (f & 1) : 0) + (st.arm === 'nap' ? 10 : st.arm === 'stretch' ? -1 : st.look || st.sleep ? 2 : 0) + (st.nod ? 1 : 0);
-    const c = o.top, c2 = o.top2 || mul(c, .7), leg = o.legs, shoe = o.shoes || 0x3a2a24, sk = o.skin;
-    const long = o.coat || o.dress;
-    // Beine
-    if (flo) {
-      const k = kid ? -4 : 0; next(); if (B) el(34, AY - 6, 15 + k, 6, leg, 2.4);
-      else { limb(29, hip, 19 - k, AY - 5, 9, 8, mul(leg, .84)); limb(19 - k, AY - 5, 38, AY - 2, 8, 6.5, mul(leg, .86)); next(); el(41, AY - 2, 5, 3, mul(shoe, .9), 2.6); next(); limb(40, hip, 52 + k, AY - 5, 9, 8, leg); limb(52 + k, AY - 5, 33, AY - 1, 8, 6.5, leg); next(); el(29, AY - 1, 5, 3, shoe, 2.6); }
-      if (long) { next(); el(35, AY - 7, 15 + k, 7, (x, y, a) => a > .5 ? mul(o.skirt || c, .78) : o.skirt || c, 2.4); }
-    } else if (sit) {
-      if (!B) { const L = (dx, dy, k) => { next(); limb(30 + dx, hip - 2 + dy, 42 + dx, hip + 4 + dy, 9, 9, mul(leg, k)); limb(42 + dx, hip + 5 + dy, 42 + dx, hip + 19 + dy - kid * 6, 8, 7, mul(leg, k * .92)); next(); el(44 + dx, hip + 22 + dy - kid * 6, 6, 3.4, shoe, 2.6); }; L(6, -3, .84); L(-3, 1, 1); if (long) { next(); limb(30, hip - 2, 42, hip + 3, 13, 13, c); } }
-      else { next(); el(34, hip, 12, 6, leg, 2.6); }
+    if (st.pose === 'getragen') st.ohnepack = 1; C = MC; P = MP; cw = MW; ch = MH; off = MO; part = 0; sx = sy = 0; bx0 = MW; bx1 = 0; by0 = MH; by1 = 0; C.fill(0); P.fill(0); glut = 0; if (glutda) MG.fill(0); glutda = 0;
+    if (st.pose === 'lieg') { liegen(o, st); return fertig(st, 2, 0); }
+    const pose = st.pose, leiter = pose === 'leiter', getr = pose === 'getragen', B = leiter ? 1 : getr ? !st.back : st.back, flo = pose === 'floor', knie = pose === 'knie', rad_ = pose === 'radelt', sit = pose === 'sit' || flo || rad_, walk = pose === 'walk', bueck = pose === 'buecken', kid = o.kid ? 1 : 0, f = st.f | 0, AY = MY;
+    const gr = o.gr || 0, legL = (kid ? 15 : 24) + gr, torL = (kid ? 19 : 25) + (o.lang || 0), phi = f8(f), AMP = walk ? (st.eilig ? (kid ? 7 : 10) : o.schritt || (kid ? 6 : 8)) : 0, sw = walk ? -cos(phi) * AMP * .72 : 0;
+    // Haltung der Arme
+    let A = st.arm || 'down', I = st.item && ding[st.item] ? st.item : 0; const trag = A === 'down' && I;
+    if (trag) { const t = ding[I].t; if (t) { if (NUR_STEHEND[t] && (sit || knie)) I = 0; else A = t; } }
+    if (I === 'bass' && A !== 'bass' && sit) I = 0; if (o.rollator && !sit && !knie && (A === 'down' || walk) && !I) A = 'schieb'; if (A === 'down' && st.eilig && !I) A = 'eilig'; if (rad_) A = 'lenker'; if (leiter) A = 'steig'; if (getr) A = 'schoss'; if (sit && (A === 'huefte' || A === 'ruecken' || A === 'taschen')) A = 'schoss'; if (!ARM[A] && A !== 'steig') A = 'down';
+    const e = { f, A, B, s: B ? -.5 : .5, sit, walk, kid, sw, o, st, bo: AY }, Q = A === 'steig' ? { n: [24, -15 - max(0, sin(phi)) * 8], ne: [18, -2], f: [44, -15 - max(0, -sin(phi)) * 8], fe: [50, -2] } : ARM[A](f, e);
+    const ux = (Q.ux || 0) + (st.eilig && walk ? 3 : 0) + (bueck ? 12 : 0) + (st.lean || 0), uy = (Q.uy || 0) + (bueck ? 10 : 0), hoch = Q.hoch || 0;
+    const bob = walk ? -rund(abs(sin(phi)) * 1.3) : 0, hip = AY - hoch - (getr ? 14 : flo ? 9 : knie ? 16 : sit ? 21 : legL) + bob, sh = hip - torL + rund(uy) - (st.atem || 0), hy = sh - 11 + rund((Q.kd || 0) + (st.look || st.sleep ? 2 : 0) + (st.nod || 0));
+    const c = o.top, leg = o.legs, shoe = o.stiefel || o.shoes || 0x4a3426, sk = o.skin, hose = k => t => mul(leg, k), untb = k => t => mul(o.stiefel && t > .3 ? (t < .42 ? mul(o.stiefel, 1.25) : o.stiefel) : o.kurz ? (o.socken && t > .55 ? o.socken : t < .06 ? leg : sk) : leg, k), rock = o.kleid ? o.rock || c : o.rock || 0, sb = o.schlag ? 11.5 : o.stiefel ? 8.5 : o.kurz ? 6.4 : 7.5, sb0 = o.kurz ? 7.4 : 8.5, dir = B ? -1 : 1;
+    const fuss = (x, y, k, back) => { next(); el(x, y, back ? 4.6 : 5.8, 3.3, (a, b, u, v) => v > .45 ? mul(shoe, k * .6) : u < -.1 && v < -.2 ? mul(shoe, k * 1.25) : mul(shoe, k), 2.6); };
+    const rockstoff = (x, y, t, j) => { const q = rock, k = o.rockpat === 'karo' ? (((x + 60) >> 2) + (j >> 2)) & 1 ? mul(q, .78) : q : o.rockpat === 'bluemchen' || o.pat === 'bluemchen' && o.kleid ? ((x + (j / 5 | 0) * 3) % 7 === 2 && j % 5 === 2 ? 0xffe9a0 : (x + (j / 5 | 0) * 3) % 7 === 3 && j % 5 === 2 ? (o.top2 || 0xffffff) : q) : o.rockpat === 'punkte' || o.pat === 'punkte' && o.kleid ? ((x + (j >> 2) * 2) % 5 === 0 && j % 4 === 1 ? o.top2 || 0xffffff : q) : (x + 60) % 6 === 0 ? mul(q, .84) : q; return t > .74 ? mul(k, .74) : t < .12 ? mul(k, 1.1) : k; };
+    /* Arme: Schultern und Hände */
+    const ay = sh + 5, hebt = y => kid && y > 0 ? y * .84 : y, seite = SEITE[A], wb = p => p ? [p[0], ay + hebt(p[1]) - (B && !seite && A !== 'steig' ? max(0, p[0] - 38) * .55 : 0)] : null, br = o.breit || 0;
+    const N = wb(Q.n), F = wb(Q.f), aermel = (t0, k) => t => mul(o.short && t0 + t > .62 || o.krempel && t0 + t > 1.25 ? sk : o.unterarm && t0 + t > 1 ? o.unterarm : c, k), hand = o.handschuh || sk;
+    let w = Q.w === undefined ? (trag ? 80 : 0) : Q.w; if (B && !seite) w += 46 * cos(rad(w));
+    Object.assign(e, { ay, hy: hy - 0, hip, fx: F[0], fy: F[1], nx: N[0], ny: N[1], mx: (N[0] + F[0]) / 2, my: (N[1] + F[1]) / 2 });
+    function geraet(l) { const d = ding[I]; if (d && d[l]) d[l](e.nx, e.ny, w, e); }
+    const gx = getr ? -10 : 0; if (getr) { off = MO + gx; sy = 7; }                   // schaut dem Träger über die Schulter
+    // Rucksack von vorn: schaut hinter der Schulter hervor
+    if (o.pack && !B && !st.ohnepack) { next(); const g = o.packgross; el(g ? 19 : 22, sh + (g ? 10 : 12), g ? 12 : 7, g ? 17 : 12, (a, b, u, v) => v > .1 && v < .2 ? mul(o.pack, .6) : v < -.6 ? mul(o.pack, 1.15) : o.pack, 2.8); if (g) { next(); el(19, sh - 8, 11, 4.4, (a, b, u, v) => a % 5 === 0 ? 0x3a4a5a : 0x6a8ab0, 2.6); } }
+    if (I && ding[I].h) geraet('h');
+
+    /* Beine */
+    if (getr) { const d = welle(f, 1); next(); limb(39, hip, 43, hip + 9 + d, 8, 7, mul(leg, .84)); fuss(44, hip + 12 + d, .84, 1); next(); limb(30, hip, 28, hip + 9 - d, 8, 7, leg); fuss(28, hip + 12 - d, 1, 1); }
+    else if (leiter) { const a = max(0, sin(phi)) * 8, b = max(0, -sin(phi)) * 8; for (const [x, l, k] of [[40, b, .82], [29, a, 1]]) { const fy = AY - 3 - l, [kx, ky] = gelenk(x, hip, x + 1, fy, 13, 12, x > 34 ? 1 : -1, 0); next(); limb(x, hip, kx, ky, 9.5, 8.5, mul(leg, k)); limb(kx, ky, x + 1, fy, sb0, sb, untb(k)); fuss(x + 1, fy + 1, k, 1); } }
+    else if (flo) {
+      const k = kid ? -4 : 0; next(); if (B) { el(34, AY - 6, 15 + k, 6, (a, b, u) => u > .4 ? mul(leg, .8) : leg, 2.4); }
+      else { const U = o.kurz ? sk : leg; limb(29, hip, 19 - k, AY - 5, 9, 8, mul(leg, .84)); limb(19 - k, AY - 5, 38, AY - 2, 8, 6.5, mul(U, .86)); fuss(41, AY - 2, .9); next(); limb(40, hip, 52 + k, AY - 5, 9, 8, leg); limb(52 + k, AY - 5, 33, AY - 1, 8, 6.5, U); fuss(29, AY - 1, 1); }
+      if (rock) { next(); el(35, AY - 7, 16 + k, 7.4, (x, y, u) => rockstoff(x, y, (u + 1) / 2, y - AY + 14), 2.4); }
+    } else if (rad_) { const mx = 45, my = hip + 14 - kid * 3, r = 5; for (const [dx, p, k, dy] of [[5, Math.PI, .84, -3], [-3, 0, 1, 1]]) { const a = phi + p, fx = mx + dx + cos(a) * r, fy = my + dy + sin(a) * r + (kid ? 2 : 5), [kx, ky] = gelenk(33 + dx, hip - 2 + dy, fx, fy, 14, 14, 1, -.6); next(); limb(33 + dx, hip - 2 + dy, kx, ky, 9, 8.5, mul(leg, k)); limb(kx, ky, fx, fy, sb0, sb, untb(k)); fuss(fx + 2, fy + 2, k); } }
+    else if (sit) {
+      if (!B) { const L = (dx, dy, k) => { const q = kid * 6 - gr * .5; next(); limb(30 + dx, hip - 2 + dy, 42 + dx, hip + 4 + dy, 9, 9, mul(leg, k)); limb(42 + dx, hip + 5 + dy, 42 + dx, hip + 19 + dy - q, sb0 - .5, sb - .3, untb(k * .92)); fuss(44 + dx, hip + 21.4 + dy - q, k); }; L(6, -3, .84); L(-3, 1, 1); if (rock) { next(); limb(30, hip - 2, 43, hip + 3, 14, 14, rock); limb(43, hip + 3, 43, hip + 11 - kid * 4, 13, 14, rock); if (o.pat === 'bluemchen' || o.pat === 'punkte' || o.rockpat) for (let i = 0; i < 9; i++) { const a = 28 + i * 2.6, b = hip - 1 + i * .6 + (i % 3) * 4 - 3; px(a, b, i & 1 ? 0xffffff : o.top2 || 0xffe27a); } } if (o.mantel) { next(); limb(30, hip - 2, 40, hip + 2, 13, 13, c); } }
+      else { next(); el(34, hip, 12.5, 6, (a, b, u) => u > .4 ? mul(rock || leg, .8) : rock || leg, 2.6); }
     } else if (knie) {                                   // ein Knie am Boden, der andere Fuß steht vorn
-      const m = mul(leg, .84); next(); limb(38, hip, 50, hip + 1, 9, 8.5, m); limb(50, hip + 1, 50, AY - 5, 8, 7, m); next(); el(52, AY - 2, 5.6, 3.2, mul(shoe, .84), 2.6); next(); limb(30, hip, 32, AY - 5, 9.5, 8.5, leg); limb(32, AY - 5, 21, AY - 4, 8, 7, leg); next(); el(18, AY - 4, 3.6, 4.2, shoe, 2.6);
-      if (long) { next(); poly(Array.from({ length: 11 }, (_, j) => [23 - (j * .3 | 0), 45 + (j * .3 | 0)]), hip - 2, (x, y, t) => t > .74 ? mul(c, .74) : c); }
+      const m = .84; next(); limb(38, hip, 50, hip + 1, 9, 8.5, mul(leg, m)); limb(50, hip + 1, 50, AY - 5, 8, 7, untb(m)); fuss(52, AY - 2, m); next(); limb(30, hip, 32, AY - 5, 9.5, 8.5, leg); limb(32, AY - 5, 21, AY - 4, 8, 7, untb(1)); next(); el(18, AY - 4, 3.6, 4.2, shoe, 2.6);
+      if (rock) { next(); poly(Array.from({ length: 12 }, (_, j) => [23 - (j * .4 | 0), 45 + (j * .5 | 0)]), hip - 2, (x, y, t) => rockstoff(x, y, t, y - hip)); }
     } else {
-      const sw = walk ? [6, 0, -6, 0][f & 3] : 0, dir = B ? -1 : 1, lift = walk ? [0, 3, 0, 0][f & 3] : 0, lift2 = walk ? [0, 0, 0, 3][f & 3] : 0;
-      const L = (x, s, k, lf) => { next(); const fx = x + s, fy = AY - 4 + s * .5 * dir - lf + (x > 34 ? (B ? 2 : -2) : 0) + (B ? -1 : 1); limb(x, hip, (x + fx) / 2, (hip + fy) / 2, 9.5, 8.5, mul(leg, k)); limb((x + fx) / 2, (hip + fy) / 2, fx, fy, 8.5, 7.5, mul(leg, k)); next(); el(fx + (B ? .5 : 1.5), fy + 2, B ? 4.6 : 5.6, 3.2, mul(shoe, k), 2.6); };
-      if (B) { L(39, -sw, .82, lift2); L(30, sw, 1, lift); } else { L(39, -sw, .82, lift2); L(29, sw, 1, lift); }
-      if (long) { next(); const l = o.dress ? legL * .62 : legL * .7; poly(Array.from({ length: l | 0 }, (_, j) => [23 - (j * .16 | 0), 45 + (j * .16 | 0)]), hip - 2, (x, y, t) => t > .72 ? mul(o.dress && o.skirt || c, .74) : o.dress && (x % 6 === 0) ? mul(o.skirt || c, .86) : o.skirt || c); }
+      const L = (x, p, k) => { const a = phi + p, s = walk ? cos(a) * AMP : 0, lf = walk ? max(0, -sin(a)) * (st.eilig ? 6 : 3.6) : 0, fx = x + s, fy = AY - 4 - hoch * (walk ? 0 : 1) + s * .5 * dir - lf + (x > 34 ? (B ? 2 : -2) : 0) + (B ? -1 : 1) - (bueck ? 0 : 0), sp = o.xbein ? 0 : 0, kx = (x + fx) / 2 + (walk ? lf * .9 + .6 : 0) + (uy > 6 ? 2 : 0) + sp, ky = (hip + fy) / 2 - lf * .35; next(); limb(x, hip, kx, ky, 9.5 + (o.breit || 0), 8.5, mul(leg, k)); limb(kx, ky, fx, fy, sb0, sb, untb(k)); fuss(fx + (B ? .5 : 1.7), fy + 2, k, B); };
+      L(39, Math.PI, .82); L(B ? 30 : 29, 0, 1);
+      if (o.gurt) for (const [x, k] of [[29, 1], [39, .8]]) { next(); limb(x - 5, hip + 6, x + 5, hip + 5, 3, 3, mul(o.gurt, k)); }
+      if (rock || o.mantel) { next(); const q = rock || c, l = (legL * (o.rockL || (o.mantel ? .42 : .62))) | 0, wd = o.rockweit || .17, z = walk ? cos(phi) * 2 : 0; poly(Array.from({ length: l }, (_, j) => { const u = j / l * z; return [rund(23 - (o.breit || 0) - j * wd - (u < 0 ? -u : 0)), rund(45 + (o.breit || 0) + j * wd + (u > 0 ? u : 0))]; }), hip - 2, (x, y, t) => { const j = y - hip + 2; if (!rock) return !B && abs(x - 37) < 1 ? mul(q, .55) : t > .74 ? mul(q, .74) : j > l - 3 ? mul(q, .86) : q; return o.saum && j > l - 4 ? (t > .74 ? mul(o.saum, .8) : o.saum) : rockstoff(x, y, t, j); }); }
     }
-    // Arme
-    const A = st.arm || 'down', ay = sh + 5, sleeve = o.short ? sk : c;
-    const arm = (x, ex, ey, hx, hy2, k, front) => { next(); limb(x, ay, ex, ey, 7.5, 7, mul(c, k)); limb(ex, ey, hx, hy2, 7, 6, mul(sleeve, k)); next(); el(hx, hy2, 3.4, 3.3, mul(sk, k)); };
-    const swg = walk ? [-5, 0, 5, 0][f & 3] : 0, Q = ARMS[A], g = f & 1;
-    const far = () => {
-      if (Q) arm(45, Q[0], ay + Q[1], Q[2], ay + Q[3] - (A === 'reach' ? g * 2 : 0), .84);
-      else if (A === 'down' || A === 'sip' || A === 'phone' || A === 'wave' && B) { sit ? arm(45, 47, ay + 9, 46, ay + 16, .82) : arm(45, 47 - swg * .4, ay + 9, 46 - swg, ay + 19, .82); }
-      else if (A === 'wave') arm(45, 51, ay - 2, 51 + (f & 1 ? 3 : -1), ay - 14, .86);
-      else if (A === 'cheer') arm(45, 50, ay - 5, 50, ay - 17 - (f & 1) * 2, .86);
-      else if (A === 'clap') arm(45, 48, ay + 8, 45 - (f & 1) * 1, ay + 6, .86);
-      else if (A === 'type') arm(45, 49, ay + 8, 52, ay + 9 + (f & 1), .84);
-      else arm(45, 48, ay + 8, 51, ay + 9, .84);                                  // carry, read, tray
-    };
-    const near = () => {
-      if (Q) arm(24, Q[4], ay + Q[5], Q[6] + g * Q[8], ay + Q[7] + g * Q[9], 1);
-      else if (A === 'down' || (A === 'wave' && !B)) { sit ? arm(24, 23, ay + 10, 27, ay + 17, 1) : arm(23, 21 + swg * .4, ay + 9, 22 + swg, ay + 19, 1); }
-      else if (A === 'wave') arm(23, 17, ay - 2, 16 + (f & 1 ? 3 : -1), ay - 14, 1);
-      else if (A === 'cheer') arm(23, 17, ay - 5, 17, ay - 17 - (f & 1) * 2, 1);
-      else if (A === 'clap') arm(24, 28, ay + 10, 40 + (f & 1) * 3, ay + 7, 1);
-      else if (A === 'sip') arm(24, 28, ay + 9, 40, ay - 3, 1);
-      else if (A === 'phone') arm(24, 27, ay + 10, 40, ay + 6, 1);
-      else if (A === 'type') arm(24, 28, ay + 11, 42, ay + 12 - (f & 1), 1);
-      else arm(24, 28, ay + 11, 41, ay + 12, 1);
-    };
-    const item = () => {
-      const I = st.item; if (!I) return; next();
-      const y = A === 'sip' ? ay - 5 : ay + 6, x = A === 'sip' ? 42 : 47;
-      if (I === 'mug') { const m = o.mug || 0xc9303a, u = 40, v = A === 'drink' ? ay - 9 : A === 'hold' ? ay + 1 : y - 3; const X = A === 'toast' ? 57 : A === 'drink' || A === 'hold' ? u : 47; poly(Array.from({ length: 9 }, (_, j) => [X - 4, X + 5 + (j > 1 && j < 6 ? 2 : 0)]), A === 'toast' ? ay - 8 - g : v, (a, b) => { b -= A === 'toast' ? ay - 8 - g : v; return b === 0 ? 0xfff6e6 : a > X + 4 ? mul(m, .8) : (b === 4 && (a - X) % 3 === 0) || (b === 5 && (a - X + 1) % 3 === 0) ? 0xffffff : a > X + 2 ? mul(m, .84) : m; }); }
-      if (I === 'knit') {                               // Schal wächst über die Knie, darüber gekreuzte Nadeln
-        const yc = st.yarn || o.yarn || 0xc9303a, e = j => Math.max(0, Math.min(17, j) - 7) * .5 | 0; poly(Array.from({ length: st.len === undefined ? 19 : 7 + st.len * 5 }, (_, j) => [35 + e(j), 46 + e(j)]), ay + 8, (a, b) => ((b - ay) >> 1) % 4 === 3 ? 0xf6ecd8 : (a + b) & 1 ? mul(yc, .84) : yc);
-        next(); for (let i = 0; i < 17; i++) for (const k of [0, 1]) { px(35 + i - g, ay + 10 - i * .62 - g + k, k ? 0x8a6a3a : 0xfff0c8); px(48 - i + g, ay + 10 - i * .62 + g + k, k ? 0x8a6a3a : 0xfff0c8); }
-      }
-      if (I === 'pen') { for (let i = 0; i < 9; i++) { px(43 + g + i * .4, ay + 12 - i, i > 6 ? 0xe58fa0 : 0xf0c040); px(44 + g + i * .4, ay + 12 - i, i > 6 ? 0xc96f80 : 0xc99a28); } }
-      if (I === 'song') { poly(Array.from({ length: 11 }, (_, j) => [35 + (j >> 3), 49 + (j >> 3)]), ay - 1, (a, b) => a === 42 ? 0xd8ccb0 : (b - ay) % 3 === 1 && a % 7 > 1 ? 0x8a8478 : 0xfffaf0); }
-      if (I === 'light') { poly(Array.from({ length: 8 }, () => [39, 43]), ay - 1, a => a > 41 ? 0xe0d2b0 : 0xfff6e0); next(); poly([[38, 44], [37, 45]], ay + 6, 0xe3b04b); for (const [a, b, k] of [[40, -3, 0xffb52e], [41, -3, 0xffb52e], [40, -4, 0xfff0a0], [41, -4, 0xffd34d], [40, -5, 0xffd34d], [41, -6 + g, 0xffb52e]]) px(a, ay + b, k); }
-      if (I === 'cookie') { el(44, ay + 7, 4, 3.6, 0xd2924e); for (const [a, b, k] of [[42, 6, 0xffffff], [44, 5, 0xd23b3b], [46, 7, 0x4fa35a], [43, 8, 0xffffff]]) px(a, ay + b, k); }
-      if (I === 'log') { for (const [d, e] of [[3, 3], [0, 0]]) { next(); limb(33, ay + 9 - e, 53, ay + 5 - e, 7, 7, 0x7a4a28); next(); el(54, ay + 5 - e, 3, 3.6, (a, b, u, v) => Math.hypot(u, v) < .45 ? 0xb5834a : 0xdcab6a); } }
-      if (I === 'orb') { el(54, ay - 20 - g * 2, 4, 4, (a, b, u, v) => u < -.1 && v < -.1 ? 0xffb0a0 : u > .4 ? 0x9c2028 : 0xd0303a); px(54, ay - 25 - g * 2, 0xe3b04b); }
-      if (I === 'cup') { poly([[x - 3, x + 4], [x - 3, x + 6], [x - 3, x + 6], [x - 3, x + 4], [x - 2, x + 3], [x - 2, x + 3]], y - 2, (a, b) => a > x + 3 ? 0xd8d0c0 : 0xfffaf0); }
-      if (I === 'togo') { poly(Array.from({ length: 10 }, (_, j) => [x - 3 + (j > 6 ? 1 : 0), x + 4 - (j > 6 ? 1 : 0)]), y - 4, (a, b) => b < y - 2 ? 0x3a2a24 : b < y + 1 || b > y + 3 ? 0xfffaf0 : 0xc4693d); }
-      if (I === 'tray') { el(50, y + 2, 12, 4, (a, b, u, v) => v < -.2 ? 0xe9eef2 : 0xaab4bd, 2); next(); poly([[42, 48], [42, 48], [42, 48], [43, 47], [43, 47]], y - 5, 0xfffaf0); next(); poly([[50, 57], [49, 58], [49, 58], [49, 58], [50, 57]], y - 6, (a, b) => b < y - 4 ? 0xd7263d : 0xf4c95d); }
-      if (I === 'dirty') { el(50, y + 2, 12, 4, 0xaab4bd, 2); next(); poly([[44, 50], [44, 50], [45, 49]], y - 3, 0xfffaf0); next(); poly([[50, 58], [51, 57]], y - 1, 0xffffff); }
-      if (I === 'cake') { el(48, y + 3, 11, 4, 0xffffff, 2); next(); poly(Array.from({ length: 10 }, () => [40, 57]), y - 8, (a, b) => b < y - 5 ? 0xf2a7c8 : b === y - 3 ? 0xd7263d : 0xf7e7c6); for (const a of [43, 48, 53]) { px(a, y - 9, 0x3a86a8); px(a, y - 10, 0x3a86a8); px(a, y - 11, 0x3a86a8); px(a, y - 12, 0xffd34d); px(a, y - 13, f & 1 ? 0xfff0a0 : 0xffb52e); } }
-      if (I === 'phone') { poly(Array.from({ length: 9 }, () => [41, 47]), ay - 1, (a, b) => a > 41 && a < 46 && b > ay - 1 && b < ay + 7 ? 0x8fd6ff : 0x222230); }
-      if (I === 'book') { poly(Array.from({ length: 10 }, (_, j) => [39 + (j >> 2), 55 + (j >> 2)]), ay + 1, (a) => Math.abs(a - 48) < 1 ? 0x7d2430 : a < 48 ? 0xc0392b : 0xa93226); }
-      if (I === 'snow') { el(A === 'cheer' ? 17 : 46, A === 'cheer' ? ay - 21 : y, 4, 4, 0xf4f8ff); }
-      if (I === 'bag') { poly(Array.from({ length: 14 }, () => [40, 52]), y + 8, (a, b) => b < y + 10 ? 0xffffff : a > 48 ? 0x8f3040 : 0xc24a3f); px(44, y + 6, K); px(48, y + 6, K); px(44, y + 7, K); px(48, y + 7, K); }
-      if (I === 'gift') { poly(Array.from({ length: 12 }, () => [41, 54]), y - 6, (a, b) => a > 45 && a < 49 || b === y - 3 ? 0xffd977 : 0x3a86a8); }
-      if (I === 'cloth') el(44, ay + 14, 5, 3, 0xf6ecd8);
-      if (I === 'letter') { const u = A === 'point' ? 54 : 41, v = A === 'point' ? ay - 15 : ay + 3; poly(Array.from({ length: 9 }, () => [u, u + 13]), v, (a, b) => { a -= u + 6; b -= v; return Math.abs(b - 5) < 2 && Math.abs(a) < 2 ? 0xd23b3b : Math.abs(b - 4 + Math.abs(a) * .6) < .6 ? 0xc9bfa6 : 0xfffaf0; }); }
-      if (I === 'plane') { const u = A === 'cheer' ? 12 : 44, v = A === 'cheer' ? ay - 25 : ay + 2; for (let i = 0; i < 13; i++) for (let j = 0; j <= i >> 2; j++) px(u + 13 - i, v + j + (i >> 2) * .5, j ? 0xffffff : 0xcfd8ea); }
-      if (I === 'stick') { for (let i = 0; i < 20; i++) px(47 + i, ay + 6 - i * .42, 0x7a4a28); next(); el(67, ay - 3, 3, 3.4, (a, b, u, v) => v > .3 ? 0xd9a463 : 0xfffaf0); }
-      if (I === 'blanket') { const q = 0xb52b30; poly(Array.from({ length: 13 }, () => [38, 57]), ay + 5, (a, b) => a % 6 === 0 || (b - ay) % 5 === 0 ? 0xf3e6cc : (a + b) & 1 ? mul(q, .82) : q); }
-      if (I === 'lupe') { for (let i = 0; i < 9; i++) for (const k of [0, 1]) px(53 + i * .5 + k, ay + 9 - i, k ? 0x8a5a34 : 0x5a3420); next(); el(60, ay - 5, 7.4, 7.4, (a, b, u, v) => Math.hypot(u, v) > .72 ? 0xe3b04b : u + v < -.45 && u + v > -.85 ? 0xffffff : 0xb9dcf2); }
-      if (I === 'ring') { poly([[54, 63], [53, 64], [53, 64], [53, 64], [54, 63]], ay + 3, (a, b) => b < ay + 4 ? 0xf6ecd8 : 0x8d2430); next(); for (const [a, b, k] of [[57, 1, 0xe3b04b], [60, 1, 0xe3b04b], [57, 2, 0xe3b04b], [60, 2, 0xb98a3a], [58, 0, 0xffffff], [59, 0, 0xcfe6ff], [58, -1, 0xcfe6ff], [59, -1, 0xffffff]]) px(a, ay + b, k); }
-      if (I === 'blech') { el(47, ay + 9, 17, 5.6, (a, b, u, v) => v > .55 || Math.abs(u) > .9 ? 0x6a737e : 0x9aa3ad, 3); for (const [a, b] of [[36, 7], [42, 6], [48, 6], [54, 6], [38, 10], [44, 10], [50, 10], [56, 9]]) { el(a, ay + b, 2.4, 1.7, 0xd2924e); px(a - 1, ay + b - 1, 0xffffff); } }
-      if (I === 'schal') { const q = st.yarn || 0xc9303a; poly(Array.from({ length: 22 }, (_, j) => j < 7 ? [38, 57] : [40, 50]), ay + 4, (a, b) => { const j = b - ay - 4; return j > 19 ? (a & 1 ? q : 0xf6ecd8) : (j >> 1) % 4 === 3 ? 0xf6ecd8 : (a + b) & 1 ? mul(q, .84) : q; }); }
-      if (I === 'karotte') { const u = A === 'reach' ? 56 : 46, v = A === 'reach' ? ay - 20 : ay + 5; limb(u, v, u + 11, v - 2, 5, 2, 0xf08a24); for (const [a, b] of [[-3, -2], [-4, 0], [-3, 1], [-2, -3]]) px(u + a, v + b, 0x4fa35a); }
-      if (I === 'blatt') { const u = A === 'reach' ? 49 : 41, v = A === 'reach' ? ay - 28 : ay + 1; poly(Array.from({ length: 12 }, () => [u, u + 10]), v, (a, b) => { a -= u; b -= v; return a > 1 && a < 8 && b > 1 && b < 9 ? (b > 6 ? 0x7fb070 : Math.abs(a - 4.5) + Math.abs(b - 4) < 2.6 ? 0xe8842e : 0xbcd8ee) : 0xfffaf0; }); }
-      if (I === 'stern') { const q = st.yarn || 0xe3b04b, u = A === 'reach' ? 54 : A === 'offer' ? 58 : 48, v = A === 'reach' ? ay - 21 : A === 'offer' ? ay + 1 : ay + 9; el(u, v, 6, 6, (a, b, x, y) => { x = Math.abs(x); y = Math.abs(y); return Math.min(x, y) * 1.9 + Math.max(x, y) * .72 > .74 && Math.abs(x - y) * 1.5 + Math.max(x, y) * .75 > .74 ? mul(q, .5) : x + y < .5 ? 0xfff2c0 : (a + b) & 1 ? q : mul(q, 1.22); }); }
-      if (I === 'glocke') { const u = A === 'wave' ? 17 : 52, v = A === 'wave' ? ay - 24 : ay - 4; poly([[u, u + 2], [u - 1, u + 3], [u - 2, u + 4], [u - 2, u + 4], [u - 3, u + 5], [u - 4, u + 6]], v, (a) => a < u ? 0xffe9a8 : a > u + 2 ? 0xb98a3a : 0xe3b04b); px(u + (f & 1 ? 2 : -1), v + 6, 0x8a5a2a); px(u + (f & 1 ? 3 : 0), v + 6, 0x8a5a2a); }
-      if (I === 'papier') { const u = A === 'cheer' ? 17 : 46, v = A === 'cheer' ? ay - 21 : ay + 9; el(u, v, 3.4, 3.2, (a, b) => (a * 3 + b * 5) % 4 < 1 ? 0xc9c2b2 : 0xfffaf0); }
-      if (I === 'bone') { el(47, ay + 6, 5, 4, 0xc98a4a); px(46, ay + 5, 0xffffff); px(48, ay + 6, 0xd23b3b); }
-    };
-    const torso = () => {
-      next(); const w0 = kid ? 24 : 23, w1 = kid ? 43 : 45;
-      poly(Array.from({ length: torL + 2 }, (_, j) => { const e = j < 2 ? 3 - j * 1.5 | 0 : 0, t = o.fem && j > 8 && j < 17 ? 1 : 0; return [w0 + e + t, w1 - e - t]; }), sh, (x, y, t) => {
-        let k = c; const j = y - sh;
-        if (o.pat === 'stripes' && (j >> 2) % 2) k = c2; if (o.pat === 'check' && ((x >> 2) + (j >> 2)) % 2) k = c2; if (o.pat === 'dots' && x % 5 === 0 && j % 5 === 2) k = c2; if (o.pat === 'band' && j > 8 && j < 13) k = c2;
-        if (o.pat === 'xmas') { if (j > 6 && j < 9) k = (x + j) % 3 ? c2 : 0xffffff; if (j === 12) k = x % 3 ? 0xffffff : c2; }
-        if (o.pat === 'nordic') { if (j > 2 && j < 10 && NORD[j - 3][x & 7] === 'x') k = c2; else if ((j === 1 || j === 11) && x & 1) k = c2; else if (j === 14 && x % 4 === 0) k = c2; }
-        if (o.pat === 'tree') { const m = Math.abs(x - (B ? 33 : 36)), q = j - 5; if (q >= 0 && q < 11) { if (q < 9 && m <= ((q % 4) * .9 + q * .32)) k = (x + j) % 4 ? 0x3f9a5a : 0xffe28a; else if (q > 8 && m < 1) k = 0x7a4a28; } if ((j === 2 || j === 18) && x % 3 === 0) k = 0xffffff; }
-        if (o.pat === 'open' && !B) { const m = Math.abs(x - 37); if (m < 5) k = c2; else if (m < 6) k = mul(c, .6); }
-        if (o.pat === 'suspend' && (Math.abs(x - 29) < 1 || Math.abs(x - 41) < 1)) k = c2;
-        return t > .74 ? mul(k, .74) : t < .12 ? mul(k, 1.1) : k;
-      });
-      if (!B && !o.scarf) { for (let i = 0; i < 6; i++) { px(33 + i, sh, sk); if (i > 0 && i < 5) px(33 + i, sh + 1, sk); if (i > 1 && i < 4) px(33 + i, sh + 2, mul(sk, .8)); } }
-      if (o.apron) { next(); const q = o.apron; poly(Array.from({ length: torL - 5 + (sit ? 0 : 9) }, (_, j) => j < 9 ? [29, 43] : [24, 45]), sh + 6, (x, y, t) => B ? (x > 32 && x < 37 ? mul(q, .8) : -1) === -1 ? c : q : t > .75 ? mul(q, .78) : (y - sh > 16 && y - sh < 22 && x > 30 && x < 40) ? mul(q, .85) : q); }
-      if (o.scarf) { next(); el(35, sh + 1, 10, 4, (x) => x % 4 < 2 ? o.scarf : mul(o.scarf, 1.25), 2.6); if (!B) { next(); limb(30, sh + 4, 30, sh + 15, 5, 5, o.scarf); } }
+
+    const arm = (x, E, H, k, gx, sicht) => { const l = kid ? [9, 8] : [11, 10.4], g = E || gelenk(x, ay, H[0], H[1], l[0], l[1], gx, 1); next(); limb(x, ay, g[0], g[1], 7.6 + br * .5, 7, aermel(0, k)); limb(g[0], g[1], H[0], H[1], 7, 6, aermel(1, k)); if (sicht !== 0) { next(); el(H[0], H[1], 3.5, 3.4, mul(hand, k)); if (o.uhr && k === 1) { px(H[0] - 2, H[1] - 4, o.uhr); px(H[0] - 1, H[1] - 4, o.uhr); px(H[0], H[1] - 4, o.uhr); } } };
+    const haengt = (p, x) => p[1] > 14 && abs(p[0] - x) < 4, fern = () => arm(45 + br, wb(Q.fe || (haengt(Q.f, 46) ? [47.5, 9] : 0)), F, .84, .5, Q.fh), nah = () => arm((seite || Q.hinten ? 23.4 : 24.4) - br, wb(Q.ne), N, 1, -.7, Q.nh), fernhand = () => { if (Q.fv) { next(); el(F[0], F[1], 3.5, 3.4, mul(hand, .9)); } };
+
+    const rumpf = () => {
+      const w0 = (kid ? 24 : 23) - br, w1 = (kid ? 43 : 45) + br, n = hip + 2 - sh, S = stoff(o, B, torL), bau = o.bauch || 0; next();
+      for (let j = 0; j < n; j++) { const q = j / n, J = j / n * (torL + 2) | 0, r = J < 2 ? 3 - J * 1.5 | 0 : 0, t = o.fem && J > 8 && J < 17 ? 1 : 0, bb = bau ? sin(min(1, max(0, (q - .2) / .8)) * Math.PI) * bau : 0, a = rund(w0 + r + t - bb * .25), b = rund(w1 - r - t + (B ? bb * .3 : bb)); sx = rund(ux * (1 - q) ** .85); for (let x = a; x < b; x++) px(x, sh + j, S(x, J, (x - a) / (b - a))); }
+      sx = rund(ux); const hals = () => { for (let i = 0; i < 6; i++) { px(33 + i, sh, sk); if (i > 0 && i < 5) px(33 + i, sh + 1, sk); if (i > 1 && i < 4) px(33 + i, sh + 2, mul(sk, .8)); } };
+      if (!B && !o.rolli && !o.halstuch) hals(); if (o.kragen && !B) { next(); limb(30, sh, 35, sh + 4, 3.4, 2.4, o.kragen); limb(42, sh, 38, sh + 4, 3.4, 2.4, mul(o.kragen, .85)); } if (o.rolli) { next(); el(35, sh, 8, 3.4, (x) => x & 1 ? c : mul(c, .85), 2.6); }
+      if (o.fliege && !B) { next(); poly([[33, 42], [32, 43], [33, 42], [32, 43]], sh + 2, x => abs(x - 37) < 1 ? mul(o.fliege, .6) : o.fliege); }
+      if (o.kette && !B) for (let i = 0; i <= 8; i++) px(33 + i, sh + 2 + sin(i / 8 * Math.PI) * 5, o.kette);
+      if (o.stetho && I !== 'stethoskop' && !B) { next(); for (let i = 0; i <= 22; i++) { const a = i / 22 * Math.PI; px(37 - cos(a) * 7, sh + 2 + sin(a) * 9, 0x24344a); } strich(37, sh + 11, 37, sh + 15, 0x24344a); next(); el(37, sh + 17, 2.4, 2.4, 0xd6dee5); }
+      if (o.fglas && I !== 'fernglas' && !B) { strich(31, sh + 2, 35, sh + 12, 0x2a2426); strich(42, sh + 2, 39, sh + 12, 0x2a2426); next(); eck(33, sh + 12, 4, 6, 0x2f3a34); eck(38, sh + 12, 4, 6, 0x3f4e46); eck(33, sh + 17, 4, 2, 0x9fd8f0); eck(38, sh + 17, 4, 2, 0x9fd8f0); eck(37, sh + 13, 1, 3, 0x20282a); }
+      if (o.schuerze) { const q = o.schuerze, l = sit || knie ? 0 : (o.schuerzeL || 10), h = hip - sh; next(); if (B) { for (let x = 24; x < 45; x++) { px(x, sh + 14, q); px(x, sh + 15, mul(q, .85)); } next(); el(31, sh + 15, 3, 2.4, q); el(37, sh + 15, 3, 2.4, q); strich(33, sh + 16, 31, sh + 23, q, 2); } else poly(Array.from({ length: h + l - 5 }, (_, j) => j < 9 ? [29, 43] : [24 - br, 45 + br + rund(bau * .6)]), sh + 6, (x, y, t) => { const j = y - sh; return t > .78 ? mul(q, .8) : j > 16 && j < 22 && x > 30 && x < 40 ? (j === 17 ? mul(q, .7) : mul(q, .88)) : (hash(x, y, 4) < .03 && o.mehl) ? 0xffffff : q; }); }
+      if (o.halstuch) { next(); el(35, sh + 1, 10, 4, (x, y, a, b) => (x + y) % 4 === 0 ? mul(o.halstuch, 1.3) : b > .4 ? mul(o.halstuch, .8) : o.halstuch, 2.6); if (!B) { next(); poly([[33, 42], [34, 41], [35, 40], [36, 39], [37, 38]], sh + 4, (x, y) => (x + y) % 4 === 0 ? mul(o.halstuch, 1.3) : o.halstuch); } }
+      if (o.gurt) { next(); sx = 0; eck(22 - br, hip - 3, 24 + br * 2, 4, (i, j) => j === 0 ? mul(o.gurt, 1.25) : i > 19 ? mul(o.gurt, .78) : o.gurt); if (!B) { next(); eck(35, hip - 4, 4, 5, 0xd6dee5); for (const x of [24, 27, 42]) { next(); kette([[x, hip + 1], [x - 1, hip + 2], [x - 1, hip + 3], [x, hip + 4], [x + 1, hip + 3], [x + 1, hip + 2]], x === 27 ? 0x5ab0e0 : 0xd6dee5); } } sx = rund(ux); }
+      if (o.jackebauch) { const q = o.jackebauch; sx = 0; next(); eck(22, hip - 3, 24, 4, (i) => i > 18 ? mul(q, .8) : i % 7 === 6 ? mul(q, .85) : q); if (B) { next(); if (!sit) poly(Array.from({ length: 14 }, (_, j) => [23 - (j >> 3), 45 + (j >> 3)]), hip, (x, y, t) => t > .74 ? mul(q, .76) : x === 33 ? mul(q, .8) : q); } else if (!sit) { next(); limb(37, hip, 34, hip + 11, 5, 4.4, q); next(); limb(39, hip, 43, hip + 10, 5, 4.4, mul(q, .88)); next(); el(38, hip - 1, 3.4, 2.8, mul(q, 1.12)); } sx = rund(ux); }
+      if (o.werkzeug && !sit) { sx = 0; next(); eck(20, hip - 1, 7, 9, (i, j) => j < 2 ? 0x6a4426 : i > 4 ? 0x7a4e2c : 0x9a6a3c); next(); strich(22, hip - 5, 22, hip - 1, 0xe8583a, 2); strich(25, hip - 4, 25, hip - 1, 0xd3dae0, 1); sx = rund(ux); }
+      if (o.tasche && !sit) { sx = 0; next(); if (B) eck(38, hip - 3, 11, 11, (i, j) => j < 5 ? mul(o.tasche, 1.12) : j === 5 ? mul(o.tasche, .6) : o.tasche); else eck(17, hip - 4, 9, 12, (i, j) => j < 5 ? mul(o.tasche, 1.12) : j === 5 ? mul(o.tasche, .6) : i > 6 ? mul(o.tasche, .8) : o.tasche); sx = rund(ux); }
+      if (o.pack && !st.ohnepack) { if (B) { next(); const g = o.packgross; el(33, sh + (g ? 10 : 13), g ? 14 : 9.4, g ? 18 : 12, (x, y, a, b) => b > .1 && b < .2 ? mul(o.pack, .6) : a > .5 ? mul(o.pack, .75) : b < -.6 ? mul(o.pack, 1.15) : abs(a) < .5 && b > .3 && b < .7 ? mul(o.pack, .88) : o.pack, 3); if (g) { next(); el(33, sh - 7, 14, 4.6, (x, y, u, v) => x % 6 === 0 ? 0x3a4a5a : v > .3 ? 0x4a6a90 : 0x6a8ab0, 2.6); next(); el(45, sh + 16, 3, 5, 0x8fd0e8); } } else { for (const x of [27, 42]) for (let j = 1; j < 15; j++) { px(x, sh + j, mul(o.pack, .7)); px(x + 1, sh + j, mul(o.pack, .7)); } } }
+      if (o.baby) tragetuch(e, o.baby);
       if (st.throw && sit && !B) {                       // Wolldecke über den Knien
-        const q = st.throw, plaid = (x, y) => { const a = (x + 60) % 9, b = (y + ((x - 23) >> 1)) % 9; return (a === 1 || b === 1) && (x + y) & 1 ? 0xf3e6cc : a > 5 && b > 5 ? mul(q, .66) : a > 5 || b > 5 ? mul(q, .82) : q; };
-        next(); if (flo) el(35, AY - 7, kid ? 14 : 18, 8, plaid, 2.6); else { const n = kid ? 17 : 22; poly(Array.from({ length: n }, (_, j) => [23 + Math.max(0, j - 5) * .85 | 0, (kid ? 45 : 47) + Math.min(j, 6) | 0]), hip - 6, (x, y, t) => y - hip > n - 9 ? ((x & 1) ? mul(q, .8) : 0xf3e6cc) : t > .84 ? mul(plaid(x, y), .8) : plaid(x, y)); }
+        const q = st.throw, plaid = (x, y) => { const a = (x + 60) % 9, b = (y + ((x - 23) >> 1) + 90) % 9; return (a === 1 || b === 1) && (x + y) & 1 ? 0xf3e6cc : a > 5 && b > 5 ? mul(q, .66) : a > 5 || b > 5 ? mul(q, .82) : q; };
+        next(); if (flo) el(35, AY - 7, kid ? 14 : 18, 8, plaid, 2.6); else { const n = kid ? 17 : 22; poly(Array.from({ length: n }, (_, j) => [23 + max(0, j - 5) * .85 | 0, (kid ? 45 : 47) + min(j, 6) | 0]), hip - 6, (x, y, t) => y - hip > n - 9 ? ((x & 1) ? mul(q, .8) : 0xf3e6cc) : t > .84 ? mul(plaid(x, y), .8) : plaid(x, y)); }
       }
       if (st.shawl) {                                    // Decke um die Schultern
-        const q = st.shawl, w = kid ? 1 : 0; next(); poly(Array.from({ length: torL - 3 }, (_, j) => [20 + w + (j < 3 ? 3 - j : 0), 48 - w - (j < 3 ? 3 - j : 0)]), sh - 1, (x, y, t) => { if (!B && Math.abs(x - 37) < 2 + (y - sh) * .16) return o.top; const a = (x + 60) % 8, b = (y - sh + 40) % 8, k = (a === 1 || b === 1) && (x + y) & 1 ? 0xf3e6cc : a > 4 && b > 4 ? mul(q, .66) : a > 4 || b > 4 ? mul(q, .82) : q; return y - sh > torL - 7 ? (x & 1 ? mul(q, .8) : 0xf3e6cc) : t > .82 ? mul(k, .78) : k; });
+        const q = st.shawl, d = kid ? 1 : 0; next(); poly(Array.from({ length: torL - 3 }, (_, j) => [20 + d + (j < 3 ? 3 - j : 0), 48 - d - (j < 3 ? 3 - j : 0)]), sh - 1, (x, y, t) => { if (!B && abs(x - 37) < 2 + (y - sh) * .16) return o.top; const a = (x + 60) % 8, b = (y - sh + 40) % 8, k = (a === 1 || b === 1) && (x + y) & 1 ? 0xf3e6cc : a > 4 && b > 4 ? mul(q, .66) : a > 4 || b > 4 ? mul(q, .82) : q; return y - sh > torL - 7 ? (x & 1 ? mul(q, .8) : 0xf3e6cc) : t > .82 ? mul(k, .78) : k; });
       }
-      if (o.pack && B) { next(); el(33, sh + 13, 9, 11, (x, y, a, b) => b > .1 && b < .22 ? mul(o.pack, .6) : a > .5 ? mul(o.pack, .75) : o.pack, 3); }
     };
-    if (B) { item(); far(); near.call ? (A !== 'down' && A !== 'wave' && A !== 'cheer' ? near() : 0) : 0; torso(); if (A === 'down' || A === 'wave' || A === 'cheer') near(); sx = st.tilt | 0; head(o, hy + (sx ? 1 : 0), B, st); sx = 0; }
-    else { far(); torso(); sx = st.tilt | 0; head(o, hy + (sx ? 1 : 0), B, st); sx = 0; if (A !== 'sip') { item(); near(); } else { near(); item(); } }
-    // Konturen
-    const out = new Uint32Array(W * H).fill(0xffffffff), w = W;
-    let x0 = W, x1 = 0, y0 = H, y1 = 0;
-    for (let y = 1; y < H - 1; y++) for (let x = 1; x < w - 1; x++) {
-      const i = y * w + x, p = P[i];
-      if (!p) { if (P[i - 1] || P[i + 1] || P[i - w] || P[i + w]) out[i] = K; else continue; }
-      else { const a = P[i + 1], b = P[i + w]; out[i] = (a && a !== p) || (b && b !== p) ? mul(C[i], .5) : C[i]; }
-      if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+    const haupt = () => { sx = rund(ux * 1.15 + (Q.tilt || 0) + (st.tilt || 0)); kopf(o, hy, B, st); sx = rund(ux); };
+    const wagen = () => { if (!o.rollator || sit || knie) return; sx = 0; const s = e.s, x0 = 50, y0 = AY - 6 + s * 14, r = 0xb5303a; for (const [dx, dy] of [[4, -5], [-3, 1]]) { next(); strich(x0 + dx - 1, ay + 11 + dy, x0 + dx + 2, y0 + dy + 2, r, 2); strich(x0 + dx + 2, ay + 15 + dy, x0 + dx + 14, y0 + dy + s * 14, r, 2); for (const [a, b] of [[3, 3], [14, 3 + s * 13]]) { next(); el(x0 + dx + a, y0 + dy + b, 3, 3, (p, q, u, v) => Math.hypot(u, v) < .4 ? 0xd6dee5 : 0x2a2426); } } next(); poly(Array.from({ length: 7 }, () => [x0 + 1, x0 + 14]), y0 - 13, (a, b) => ((a >> 1) + (b >> 1)) & 1 ? 0xd9b080 : 0xb98a52); sx = rund(ux); };
+    sx = rund(ux); const im = l => { if (I) geraet(l); };
+    if (B) { if (Q.hinten || seite) { fern(); } else { wagen(); im('m'); fern(); nah(); im('v'); } if (o.rollator && seite) wagen(); rumpf(); im('k'); if (seite) { if (A === 'schulter') im('m'); nah(); if (A !== 'schulter') im('m'); im('v'); } if (A !== 'steig') haupt(); else haupt(); }
+    else { if (Q.hinten) nah(); fern(); rumpf(); im('k'); if (A === 'schulter') im('m'); haupt(); if (A !== 'schulter') im('m'); wagen(); if (!Q.hinten) nah(); fernhand(); im('v'); }
+    return fertig(st, 0, sit ? hip - 4 : 0, B);
+  }
+
+  /* Liegen: Kopf bei p = -23, Füße bei p = 34 entlang der Achse. st.matte: ohne Bettdecke, in der Hängematte */
+  function liegen(o, st) {
+    const B = st.back, s = B ? -1 : 1, AY = MY, kid = o.kid, f = st.f | 0, at = (sin(f8(f)) + 1) * .5, ende = kid ? 24 : 34, q = st.throw || o.decke || 0xb5503f, matte = st.matte;
+    const pt = (p, a, z) => { const h = matte ? -5 * (1 - (p / 34) ** 2) : 0; return [34 + p - a, AY + s * p * .5 + a * .5 - z - h]; };
+    const kopfda = () => { const [x, y] = pt(-21, 0, matte ? 12 : 13); sx = rund(x - 34); kopf(o, rund(y), B, st); sx = 0; };
+    const kissen = () => { next(); for (let p = -36; p < -13; p += .5) for (let a = -12; a < 12; a += .5) { const u = (p + 24.5) / 11.5, v = a / 12, r = abs(u) ** 3 + abs(v) ** 3; if (r > 1) continue; const [x, y] = pt(p, a, 6 * Math.sqrt(1 - r)); px(x, y, v > .55 || u > .7 ? 0xd9d2e0 : (p + a | 0) % 8 === 0 ? 0xe8e2ea : 0xfaf6f0); } };
+    const koerper = () => {
+      if (matte) {                                       // offen: Hemd, Beine übereinander
+        const l = (p0, a0, z0, p1, a1, z1, w0, w1, c) => { const a = pt(p0, a0, z0), b = pt(p1, a1, z1); limb(a[0], a[1], b[0], b[1], w0, w1, c); };
+        const b1 = () => { next(); l(6, -3, 6, 34, -1, 7, 9, 7, mul(o.legs, .84)); const p = pt(37, -1, 9); next(); el(p[0], p[1], 3.6, 4.6, mul(o.shoes || 0x4a3426, .84), 2.6); next(); l(6, 3, 6, 20, 2, 13, 9.5, 8.5, o.legs); l(20, 2, 13, 34, 0, 11, 8, 7, o.kurz ? o.skin : o.legs); const q = pt(37, 0, 13); next(); el(q[0], q[1], 3.6, 4.8, o.stiefel || o.shoes || 0x4a3426, 2.6); }, b2 = () => { next(); l(-14, 0, 7 + at, 7, 0, 7, 19, 18, o.top); const S = stoff(o, 1, 25); for (let y = by0; y <= by1; y++) for (let x = bx0; x <= bx1; x++) if (P[y * MW + x] === part) { const v = C[y * MW + x]; C[y * MW + x] = v === o.top ? S(x - MO, (y - by0) >> 0, .5) : v; } next(); l(-9, 7, 9, 0, 9, 10, 7, 7, mul(o.top, 1.06)); l(0, 9, 10, 4, 2, 15 + at, 7, 6, o.short || o.krempel ? o.skin : o.top); const h = pt(4, 1, 16 + at); next(); el(h[0], h[1], 3.4, 3.2, o.skin); };
+        if (B) { b1(); b2(); } else { b2(); b1(); } return;
+      }
+      next(); for (let p = -13; p < ende; p += .5) for (let a = -11; a < 11; a += .5) {
+        const u = a / 11, ru = p > ende - 4 ? .8 + (ende - p) * .05 : 1, fuss = max(0, 1 - ((p - ende + 6) / 6) ** 2) * 5, rumpf = max(0, 1 - ((p - 2) / 17) ** 2) * (3 + at * 1.4), z = (5 + (6 + rumpf + fuss) * Math.sqrt(max(0, 1 - u * u)) * .8) * ru, [x, y] = pt(p, a, z), i = (p + 80 | 0) % 11, k = (a + 44 | 0) % 11; let c = (i === 1 || k === 1) && ((p | 0) + (a | 0)) & 1 ? 0xf3e6cc : i > 6 && k > 6 ? mul(q, .68) : i > 6 || k > 6 ? mul(q, .84) : q; if (p < -7) c = p > -8 ? 0xc9c2cc : 0xfaf6f0; c = mul(c, u > .62 ? .74 : u > .3 ? .9 : u < -.4 ? 1.1 : 1); px(x, y, c);
+      }
+      // Arm auf der Decke
+      const a = pt(-11, 9, 12), b = pt(1, 10, 12 + at), h = pt(6, 3, 17 + at); next(); limb(a[0], a[1], b[0], b[1], 7, 7, o.nachthemd || o.top); limb(b[0], b[1], h[0], h[1], 6.6, 6, o.nachthemd || o.top); next(); el(h[0] + 2, h[1], 3.4, 3.2, o.skin);
+    };
+    if (B) { koerper(); if (!matte) kissen(); kopfda(); } else { if (!matte) kissen(); kopfda(); koerper(); }
+  }
+
+  // Konturen ziehen, zuschneiden, bei Bedarf spiegeln; -1 = durchsichtig. art 2: liegt, Tiefe folgt der Fläche
+  function fertig(st, art, knieab, B) {
+    const w = MW, x0 = max(1, bx0 - 1), x1 = min(MW - 2, bx1 + 1), y0 = max(1, by0 - 1), y1 = min(MH - 2, by1 + 1), sw = x1 - x0 + 1, shh = y1 - y0 + 1, col = new Int32Array(sw * shh).fill(-1), dep = new Int16Array(sw * shh), AXX = AX + MO, self = glutda ? new Uint8Array(sw * shh) : null;
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+      const i = y * w + x, p = P[i]; let v; if (!p) { if (P[i - 1] || P[i + 1] || P[i - w] || P[i + w]) v = K; else continue; } else { const a = P[i + 1], b = P[i + w]; v = (a && a !== p) || (b && b !== p) ? mul(C[i], .5) : C[i]; }
+      const j = (y - y0) * sw + (st.flip ? x1 - x : x - x0); col[j] = v; if (self && p && MG[i]) self[j] = 1; dep[j] = art === 2 ? 3 * (y - MY + 8) + 8 : MY - y + (knieab && y > knieab && !B ? 14 : 0) + (!st.back && x > MO + 48 ? 2 * (x - MO - 48) : 0);   // was nach vorn ragt, liegt näher
     }
-    // zuschneiden, ggf. spiegeln; -1 = durchsichtig
-    const sw = x1 - x0 + 1, shh = y1 - y0 + 1, col = new Int32Array(sw * shh).fill(-1), dep = new Int16Array(sw * shh);
-    for (let y = 0; y < shh; y++) for (let x = 0; x < sw; x++) { const v = out[(y + y0) * w + (st.flip ? x1 - x : x0 + x)]; if (v !== 0xffffffff) { col[y * sw + x] = v; dep[y * sw + x] = AY - (y + y0) + (sit && y + y0 > hip - 4 && !B ? 14 : 0); } }
-    return { w: sw, h: shh, ax: st.flip ? x1 - AX : AX - x0, ay: AY - y0, col, dep };
+    sx = sy = 0; return { w: sw, h: shh, ax: st.flip ? x1 - AXX : AXX - x0, ay: MY - y0, col, dep, self };
   }
   const cache = new Map();
   function get(o, st) {
-    const k = o.key + '|' + st.dir + st.pose + st.f + (st.arm || '') + (st.item || '') + (st.blink ? 'b' : '') + (st.mouth | 0) + (st.lean ? 'l' : '') + (st.look ? 'k' : '') + (st.dance ? 'd' : '') + (st.laugh ? 'h' : '') + (st.sleep ? 's' : '') + (st.joy ? 'j' : '') + (st.gaze ? 'g' + st.gaze : '') + (st.nod ? 'n' : '') + (st.shawl ? 'S' + st.shawl : '') + (st.tilt || '') + '/' + (st.throw || '') + (st.len === undefined ? '' : 'L' + st.len) + (st.yarn || '');
-    let s = cache.get(k); if (!s) { if (cache.size > 1600) cache.clear(); st.back = st.dir > 1; st.flip = st.dir === 1 || st.dir === 2; cache.set(k, s = draw(o, st)); } return s;
+    const d = st.dir & 3, k = o.key + '|' + d + (st.pose || '') + '|' + (st.f | 0) + (st.arm || '') + '|' + (st.item || '') + (st.blink ? 'b' : '') + (st.mouth | 0) + (st.lean ? 'l' + st.lean : '') + (st.look ? 'k' : '') + (st.sleep ? 's' : '') + (st.joy ? 'j' : '') + (st.sad ? 'T' : '') + (st.wow ? 'W' : '') + (st.zorn ? 'Z' : '') + (st.traene ? 't' + st.traene : '') + (st.gaze ? 'g' + st.gaze : '') + (st.nod ? 'n' + st.nod : '') + (st.shawl ? 'S' + st.shawl : '') + (st.throw ? '/' + st.throw : '') + (st.tilt ? 'k' + st.tilt : '') + (st.eilig ? 'E' : '') + (st.atem ? 'a' : '') + (st.farbe ? 'F' + st.farbe : '') + (st.schleier ? 'V' : '') + (st.matte ? 'M' : '') + (st.ohnepack ? 'P' : '');
+    let s = cache.get(k); if (s) return s; if (cache.size > 2400) { let n = 800; for (const q of cache.keys()) { cache.delete(q); if (!--n) break; } }
+    st.back = d > 1; st.flip = d === 1 || d === 2; if (st.pose === undefined) st.pose = 'stand'; cache.set(k, s = draw(o, st)); return s;
   }
+  // Schrittphase aus der gelaufenen Strecke: passt zur Schrittlänge, damit die Füße nicht rutschen
+  const schritt = (o, weg, eilig) => Math.floor(weg * 64 / (eilig ? (o.kid ? 7 : 10) : o.schritt || (o.kid ? 6 : 8))) & 7;
 
-  // Tiere
+  /* ---------- Tiere aus dem Café ---------- */
+  const flaeche = () => { cw = W; ch = H; off = 0; sx = sy = 0; C = new Uint32Array(W * H); P = new Uint8Array(W * H); part = 0; bx0 = by0 = 999; bx1 = by1 = 0; };
   function fox(pose, f, B, c, y) {
     const d = mul(c, .76), l = mul(c, 1.14), w = 0xfff4e2, dk = 0x3a2420;
     const ear = (x, yy) => { next(); for (let i = 0; i < 7; i++) for (let j = 0; j <= i >> 1; j++) { px(x - j, yy + i, i < 3 ? dk : c); px(x + j, yy + i, i < 3 ? dk : i > 3 && j < 2 && !B ? 0x6b3a2a : c); } };
@@ -246,8 +466,8 @@ const Leute = (() => {
     else { const q = [[4, -4], [0, 0], [-4, 4], [0, 0]][f & 3], h = 12; next(); limb(41, y - h, 41 + q[1], y - 1 + (B ? -2 : 2), 4.6, 3.6, mul(dk, .9)); limb(27, y - h, 27 + q[0], y - 1 + (B ? 2 : -2), 4.6, 3.6, mul(dk, .9)); next(); limb(24, y - h - 3, 9, y - h - 2 - (f & 1) * 2, 7, 9.5, c); el(7, y - h - 2 - (f & 1) * 2, 4.8, 4.4, w); next(); limb(26, y - h - 2 + (B ? 3 : -1), 42, y - h - 2 + (B ? -3 : 3), 11, 11, c); next(); limb(38, y - h, 38 + q[0], y - 5, 5, 4, c); limb(38 + q[0], y - 5, 38 + q[0], y, 4, 3.8, dk); limb(25, y - h, 25 + q[1], y - 5, 5, 4, c); limb(25 + q[1], y - 5, 25 + q[1], y, 4, 3.8, dk); head(47, y - h - 9 + (B ? -4 : 2), 0); }
   }
   function beast(kind, pose, f, dir, c) {
-    const k = 'B' + kind + pose + f + dir + c; let s = cache.get(k); if (s) return s;
-    C = new Uint32Array(W * H); P = new Uint8Array(W * H); part = 0; const d = mul(c, .76), B = dir > 1, y = AY, cat = kind === 'cat';
+    const k = 'B' + kind + pose + f + '/' + dir + c; let s = cache.get(k); if (s) return s;
+    flaeche(); const d = mul(c, .76), B = dir > 1, y = AY, cat = kind === 'cat';
     if (kind === 'fox') fox(pose, f, B, c, y);
     else if (pose === 'sleep' && !cat) {
       next(); limb(22, y - 5, 16, y - 2, 4, 3, d); next(); el(30, y - 8, 14, 8.5, (x, yy, a, b) => b > .45 ? d : b < -.5 ? mul(c, 1.12) : c, 2.3); next(); limb(40, y - 3, 52, y - 1, 5, 4.5, mul(c, .9)); next(); el(43, y - 9, 8, 7, (x, yy, a, b) => b < -.45 ? mul(c, 1.12) : c, 2.2); next(); el(51, y - 6, 5, 3.6, mul(c, 1.18)); px(55, y - 8, K); px(54, y - 8, K); px(55, y - 7, K); for (const [a, b] of [[45, -9], [46, -8], [47, -8], [48, -9]]) px(a, y + b, K); next(); el(39, y - 9, 3.4, 6, d); next(); limb(36, y - 13, 38, y - 3, 2.6, 2.6, 0xc9303a);
@@ -262,31 +482,5 @@ const Leute = (() => {
     for (let yy = 1; yy < H - 1; yy++) for (let x = 1; x < W - 1; x++) { const i = yy * W + x, p = P[i]; let v; if (!p) { if (P[i - 1] || P[i + 1] || P[i - W] || P[i + W]) v = K; else continue; } else { const a = P[i + 1], b = P[i + W]; v = (a && a !== p) || (b && b !== p) ? mul(C[i], .55) : C[i]; } const j = yy * W + (flip ? W - 1 - x : x); out.col[j] = v; out.dep[j] = AY - yy + 6; }
     cache.set(k, out); return out;
   }
-  // Schimmel im Galopp, von der Seite; f = Phase 0 bis 3. Dahinter weht der Umhang der Reiterin
-  const HUFE = [                                         // je Bein: Knie x y, Huf x y; erst die fernen, dann die nahen
-    [-2, [[92, -30, 104, -21], [30, -27, 17, -17], [96, -36, 109, -29], [27, -32, 12, -23]]],
-    [0, [[95, -27, 103, -12], [31, -27, 18, -20], [87, -21, 90, -1], [36, -22, 24, -11]]],
-    [-1, [[82, -20, 73, -4], [51, -20, 55, -2], [85, -25, 74, -15], [54, -25, 63, -8]]],
-    [1, [[89, -27, 82, -14], [46, -19, 43, -1], [94, -33, 91, -18], [38, -20, 30, -1]]]];
-  const pferde = {};
-  function pferd(f, links) {
-    const k = f + (links ? 'l' : 'r'); if (pferde[k]) return pferde[k]; cw = 132; ch = 128; C = new Uint32Array(cw * ch); P = new Uint8Array(cw * ch); part = 0;
-    const y = 118, [b, L] = HUFE[f], w = 0xf1f4fb, d = 0xc3cde6, q = y - 40 + b * 2, wh = f & 1 ? 3 : 0;
-    // Umhang, Schweif
-    next(); for (let i = 0; i < 34; i++) { const h = 7 + i * .42, m = q - 34 + i * .5 + Math.sin(i / 5 + f * 1.6) * 2.4; for (let j = -h / 2; j < h / 2; j++) px(56 - i, m + j, j > h * .28 ? 0x4f6fae : (i + f * 3) % 9 < 2 ? 0x86a6de : 0x6a8cc9); }
-    next(); limb(32, q - 9, 20, q - 7 - wh, 6, 8, d); limb(20, q - 7 - wh, 8, q + 2 - wh, 8, 4, d); limb(26, q - 9, 14, q - 9 - wh, 3, 2.5, 0xe6ebf6);
-    const bein = (l, c, v) => { const [kx, ky, hx, hy] = l; next(); limb(v ? 80 : 42, q + 2, kx, y + ky, v ? 11 : 14, 7, c); limb(kx, y + ky, hx, y + hy - 3, 6, 4.6, c); next(); el(hx + 1, y + hy - 1.5, 3.4, 2.6, 0x4a4f62, 2.6); };
-    bein(L[0], d, 1); bein(L[1], d, 0);
-    next(); limb(42, q - 3, 80, q - 2, 26, 24, (w)); el(40, q - 3, 13, 14, (x, yy, u, v) => v > .55 ? d : w); el(82, q - 2, 11.5, 13.5, (x, yy, u, v) => v > .5 ? d : w); for (let x = 46; x < 78; x++) for (let j = 6; j < 12; j++) if (P[(q + j | 0) * cw + x] === part) C[(q + j | 0) * cw + x] = d;
-    next(); limb(84, q - 7, 99, q - 28, 19, 12, w); next(); limb(98, q - 30, 113, q - 20, 12.5, 8.5, w); el(114, q - 19, 5, 4.6, 0xd9c6cc); px(116, q - 20, 0x6a5060); px(105, q - 29, K); px(106, q - 29, K); px(105, q - 28, K); px(112, q - 16, 0x8a7080); px(113, q - 16, 0x8a7080);
-    next(); for (const e of [[94, -41], [99, -41]]) for (let j = 0; j < 7; j++) for (let i = -(j >> 1); i <= j >> 1; i++) px(e[0] + i, q + e[1] + j, i ? w : 0xe0b8c0);
-    next(); for (let i = 0; i < 9; i++) limb(97 - i * 2.2, q - 36 + i * 3.4, 86 - i * 2.4 - wh, q - 37 + i * 4 + (i & 1), 4.4, 2, i & 1 ? 0xdde3f0 : 0xcdd6ea);
-    // Zaumzeug, Satteldecke
-    next(); for (let i = 0; i < 9; i++) px(106 + i * .3, q - 32 + i * 1.4, 0xb52b30); for (let i = 0; i < 40; i++) px(110 - i, q - 17 + Math.sin(i / 40 * Math.PI) * 5, 0xb52b30); el(56, q - 9, 13, 10, (x, yy, u, v) => Math.max(Math.abs(u), Math.abs(v)) > .8 ? 0xe3b04b : 0xb52b30, 4);
-    bein(L[3], w, 0); bein(L[2], w, 1);
-    const out = { w: cw, h: ch, ax: links ? cw - 1 - 60 : 60, ay: y, col: new Int32Array(cw * ch).fill(-1), dep: new Int16Array(cw * ch) };
-    for (let yy = 1; yy < ch - 1; yy++) for (let x = 1; x < cw - 1; x++) { const i = yy * cw + x, p = P[i]; let v; if (!p) { if (P[i - 1] || P[i + 1] || P[i - cw] || P[i + cw]) v = K; else continue; } else { const a = P[i + 1], e = P[i + cw]; v = (a && a !== p) || (e && e !== p) ? mul(C[i], .6) : C[i]; } const j = yy * cw + (links ? cw - 1 - x : x); out.col[j] = v; out.dep[j] = y - yy; }
-    cw = W; ch = H; return pferde[k] = out;
-  }
-  return { get, beast, pferd, W, H };
+  return { get, beast, schritt, W, H, ARM, ding };
 })();

@@ -12,8 +12,8 @@ const PX = (() => {
   const PANE = 7, LIT = 12;           // Flächennummern: Scheiben (dahinter schneit es) und selbst Leuchtendes
   const flags = new Uint16Array(65536);
   // Höhenkarte für die Schatten: je 1/8 Kachel höchster und tiefster Punkt. Sie füllt sich beim Bauen von selbst
-  const HN = 720, H0 = -10, HR = 8; let hoch = null, tief = null, standard = 0;
-  const hoehen = an => { if (an) { hoch = new Int16Array(HN * HN); tief = new Int16Array(HN * HN).fill(9999); } const r = { hoch, tief, HN, H0, HR }; if (!an) hoch = tief = null; return r; };
+  const HN = 720, H0 = -10, HR = 8; let hoch = null, tief = null, laubH = null, laubT = null, standard = 0;
+  const hoehen = an => { if (an) { hoch = new Int16Array(HN * HN); tief = new Int16Array(HN * HN).fill(9999); laubH = new Int16Array(HN * HN); laubT = new Int16Array(HN * HN).fill(9999); } const r = { hoch, tief, laubH, laubT, HN, H0, HR }; if (!an) hoch = tief = laubH = laubT = null; return r; };   // Laub hat eine eigene Schicht, sonst würde jeder Stein unter einer Krone zur Schattenwand
   // Vorgabe-Flaggen, die jedes folgende obj() zusätzlich bekommt (z. B. PX.IN für alles in der Hütte)
   const immer = f => { standard = f; };
 
@@ -52,7 +52,7 @@ const PX = (() => {
   function put(sx, sy, d, c, face, oid) {
     if (hoch && !T.model && !(flags[oid || id] & (FLOOR | FAR | WASSER))) {
       const s = (d + sy) / 4, z = s - sy, m = sx / 64, a = ((s / 32 + m - H0) * HR) | 0, b = ((s / 32 - m - H0) * HR) | 0;
-      if (z > 1 && a >= 0 && b >= 0 && a < HN && b < HN) { const q = b * HN + a; if (z > hoch[q]) hoch[q] = z; const u = flags[oid || id] & LAUB ? z : 0; if (u < tief[q]) tief[q] = u; }
+      if (z > 1 && a >= 0 && b >= 0 && a < HN && b < HN) { const q = b * HN + a; if (flags[oid || id] & LAUB) { if (z > laubH[q]) laubH[q] = z; if (z < laubT[q]) laubT[q] = z; } else { if (z > hoch[q]) hoch[q] = z; tief[q] = 0; } }
     }
     const X = sx + T.ox, Y = sy + T.oy;
     if (X < 0 || Y < 0 || X >= T.w || Y >= T.h) return;

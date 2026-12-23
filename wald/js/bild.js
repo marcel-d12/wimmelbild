@@ -15,8 +15,8 @@ const Bild = (() => {
   const scr = Orte.scr;
   function blit(s, x, y, z, L, bias = 0, geist = 0) {     // Sprite mit Tiefe; geist: verdeckte Teile halb durchscheinend zeichnen
     const bx = Math.round((x - y) * 32) + OX - s.ax - camX, by = Math.round((x + y) * 16 - z) + OY - s.ay - camY, d0 = Math.round(48 * (x + y) + z) + bias, w = s.w, col = s.col, dp = s.dep, self = s.self;
-    if (bx + w < 0 || by + s.h < 0 || bx >= vw || by >= vh) return 0; const lr = L[0], lg = L[1], lb = L[2];
-    for (let j = Math.max(0, -by), je = Math.min(s.h, vh - by); j < je; j++) { const q = (by + j) * vw + bx, k = j * w; for (let i = Math.max(0, -bx), ie = Math.min(w, vw - bx); i < ie; i++) { const c = col[k + i]; if (c < 0) continue; const d = d0 + dp[k + i], u = self && self[k + i]; if (d < zb[q + i]) { if (geist && ((i + j) & 1)) { const o = buf[q + i]; const m = .55; buf[q + i] = 0xff000000 | ((o >> 16 & 255) * (1 - m) + (c & 255) * m) << 16 | ((o >> 8 & 255) * (1 - m) + (c >> 8 & 255) * m) << 8 | ((o & 255) * (1 - m) + (c >> 16 & 255) * m); } continue; } zb[q + i] = d; const r = (c >> 16 & 255) * (u ? 1 : lr), g = (c >> 8 & 255) * (u ? 1 : lg), b = (c & 255) * (u ? 1 : lb); buf[q + i] = 0xff000000 | (b > 255 ? 255 : b) << 16 | (g > 255 ? 255 : g) << 8 | (r > 255 ? 255 : r); } }
+    if (bx + w < 0 || by + s.h < 0 || bx >= vw || by >= vh) return 0; const nv = L.nebel || 0, nk = 1 - nv, nr = nv && L.dunst[0] * 255 * nv, ng = nv && L.dunst[1] * 255 * nv, nb = nv && L.dunst[2] * 255 * nv, lr = L[0] * nk, lg = L[1] * nk, lb = L[2] * nk;
+    for (let j = Math.max(0, -by), je = Math.min(s.h, vh - by); j < je; j++) { const q = (by + j) * vw + bx, k = j * w; for (let i = Math.max(0, -bx), ie = Math.min(w, vw - bx); i < ie; i++) { const c = col[k + i]; if (c < 0) continue; const d = d0 + dp[k + i], u = self && self[k + i]; if (d < zb[q + i]) { if (geist && ((i + j) & 1)) { const o = buf[q + i]; const m = .55; buf[q + i] = 0xff000000 | ((o >> 16 & 255) * (1 - m) + (c & 255) * m) << 16 | ((o >> 8 & 255) * (1 - m) + (c >> 8 & 255) * m) << 8 | ((o & 255) * (1 - m) + (c >> 16 & 255) * m); } continue; } zb[q + i] = d; const r = (c >> 16 & 255) * (u ? 1 : lr) + (u ? 0 : nr), g = (c >> 8 & 255) * (u ? 1 : lg) + (u ? 0 : ng), b = (c & 255) * (u ? 1 : lb) + (u ? 0 : nb); buf[q + i] = 0xff000000 | (b > 255 ? 255 : b) << 16 | (g > 255 ? 255 : g) << 8 | (r > 255 ? 255 : r); } }
     return 1;
   }
   // X, Y in Szenenpixeln (wie scr() sie liefert), d = Tiefe
@@ -33,7 +33,7 @@ const Bild = (() => {
     const w = Math.min(W, Math.ceil(bw * dpr / scale)), h = Math.min(H, Math.ceil(bh * dpr / scale)); if (w !== vw || h !== vh) { vw = w; vh = h; cv.width = vw; cv.height = vh; img = cx.createImageData(vw, vh); buf = new Uint32Array(img.data.buffer); zb = new Int16Array(vw * vh); } cv.style.width = vw * scale / dpr + 'px'; cv.style.height = vh * scale / dpr + 'px';
   }
   function kamera(dt) {
-    if (Kamera.folgt) { const s = Buch.zustand(Kamera.folgt, Uhr.tag, Uhr.t); if (!s.versteckt) { const q = scr(s.x, s.y, s.z + 50); Kamera.ziel = { x: q[0], y: q[1] + Math.min(60, vh * .08) }; } }
+    if (Kamera.folgt) { const s = Buch.zustand(Kamera.folgt, Uhr.tag, Uhr.t); if (!s.versteckt) { const q = scr(s.x, s.y, s.z + 50); Kamera.ziel = { x: q[0], y: q[1] + Math.min(60, vh * .08) + (Kamera.tiefer || 0) }; } }
     if (Kamera.ziel) { const k = Uhr.sprung && Kamera.folgt ? 1 : 1 - Math.exp(-dt * (Kamera.folgt ? 5 : 4)); Kamera.x += (Kamera.ziel.x - Kamera.x) * k; Kamera.y += (Kamera.ziel.y - Kamera.y) * k; if (!Kamera.folgt && Math.hypot(Kamera.ziel.x - Kamera.x, Kamera.ziel.y - Kamera.y) < 1) Kamera.ziel = null; }
     Kamera.x = klemm(Kamera.x, vw / 2, W - vw / 2); Kamera.y = klemm(Kamera.y, vh / 2, H - vh / 2); camX = Math.round(Kamera.x - vw / 2); camY = Math.round(Kamera.y - vh / 2);
   }
@@ -51,7 +51,13 @@ const Bild = (() => {
   }
   // Figuren: Menschen kommen aus Leute, alles andere aus Wesen[art]. Ergebnis: Liste von { s: Sprite, x, y, z, bias }
   function koerper(f, z) {
-    if (f.art === 'mensch') { const st = Object.assign({ f: 0 }, z); st.dir = z.dir & 3; if (st.pose === undefined) st.pose = 'stand'; if (!z.geht && z.pose !== 'lieg') { const p = (zeit * .35 + (f.ph || (f.ph = hash(f.id.length, f.id.charCodeAt(0), f.id.charCodeAt(1)) * 9))) % 4; st.blink = p > 3.9 ? 1 : 0; } if (st.f === undefined) st.f = 0; const s = Leute.get(f.aussehen, st); return s && [{ s, x: z.x, y: z.y, z: z.z, bias: z.bias || 0 }]; }
+    if (f.art === 'mensch') {
+      const st = Object.assign({ f: 0 }, z), o = typeof f.aussehen === 'function' ? f.aussehen(T.tag, T.min) : f.aussehen; if (z.vorn && (z.dir & 3) > 1) z.dir = 3 - (z.dir & 3); st.dir = z.dir & 3; if (st.pose === undefined) st.pose = 'stand'; if (st.f === undefined) st.f = 0; const ph = f.ph || (f.ph = hash(f.id.length, f.id.charCodeAt(0), f.id.charCodeAt(1)) * 9 + .1);
+      if ((z.geht && st.pose === 'walk' || z.klettert) && z.strecke !== undefined) st.f = z.klettert ? Math.floor(z.strecke * 5) & 7 : Leute.schritt(o, z.strecke, z.eilig);      // 8 Schrittphasen passend zur Schrittlänge
+      const p = (zeit * .35 + ph) % 4; st.blink = p > 3.93 || p > 2.2 && p < 2.26 ? 1 : 0; if (z.sleep || z.joy || st.pose === 'lieg') st.blink = 0;
+      const redet = z.sprichtMit && z.sprichtMit.wer === f.id && z.sprichtMit.art === 'sag'; if (redet) { st.mouth = [0, 3, 1, 3, 0, 1, 1, 3, 2, 3, 1, 0][Math.floor(T.t * 9 + ph) % 12]; if (!z.geht && !st.item && (st.arm === 'down' || st.arm === 'offer' || !st.arm) && st.pose !== 'lieg') { st.arm = 'rede'; st.f = Math.floor(T.t * 5 + ph) & 15; } } else if (z.sprichtMit && !z.geht && !st.mouth) st.mouth = 0;
+      if (!z.effekt && (z.item === 'laterne' || z.item === 'kerze') && Leute.schein) z.effekt = Leute.schein(z); if (z.ort === 'haengematte') st.matte = 1;
+      const s = Leute.get(o, st); return s && [{ s, x: z.x, y: z.y, z: z.z, bias: z.bias || 0 }]; }
     const w = typeof Wesen !== 'undefined' && Wesen[f.wesen || f.id]; if (!w) return null; const r = w(z, T, f, P); return !r ? null : Array.isArray(r) ? r : [{ s: r, x: z.x, y: z.y, z: z.z, bias: 0 }];
   }
   function render() {
@@ -59,6 +65,7 @@ const Bild = (() => {
     for (const d of Ding.alle) { if (d.wann && !sicher('Ding ' + d.id, () => d.wann(T))) continue; const s = typeof d.bild === 'function' ? sicher('Ding ' + d.id, () => d.bild(T, d)) : d.bild, x = typeof d.x === 'function' ? d.x(T) : d.x, y = typeof d.y === 'function' ? d.y(T) : d.y, z = typeof d.z === 'function' ? d.z(T) : d.z || 0; if (s && s.w) liste.push({ s, x, y, z, bias: d.bias || 0, ding: d, L: d.schein ? [1, 1, 1] : null, flach: d.boden }); }
     liste.sort((a, b) => (b.flach ? 1 : 0) - (a.flach ? 1 : 0)); const figs = [];
     for (const id of Buch.folge) { const f = Buch.figuren[id]; if (f.art === 'stimme') continue; const z = sicher('Figur ' + id, () => Buch.zustand(id, Uhr.tag, Uhr.t)); if (!z || z.versteckt) continue; const q = scr(z.x, z.y, z.z); if (q[0] < camX - 90 || q[0] > camX + vw + 90 || q[1] < camY - 60 || q[1] > camY + vh + 130) continue; const k = sicher('Bild von ' + id, () => koerper(f, z)); if (k) figs.push({ f, z, k }); }
+    figs.sort((a, b) => (a.z.pose === 'getragen' ? 1 : 0) - (b.z.pose === 'getragen' ? 1 : 0));      // getragene Kinder nach ihren Trägern
     for (const e of liste) blit(e.s, e.x, e.y, e.z, e.L || Licht.bei(e.x, e.y, e.z), e.bias);
     for (const e of figs) if (!e.z.fliegt && e.z.pose !== 'lieg') schatten(e.z.x, e.z.y, e.f.art === 'mensch' ? e.z.z : Weg.z(e.z.x, e.z.y, e.z.l), e.f.schatten || (e.f.art === 'mensch' ? 13 : 9));
     for (const e of figs) { const L = Licht.bei(e.z.x, e.z.y, e.z.z); for (const k of e.k) { blit(k.s, k.x, k.y, k.z, k.schein ? [1, 1, 1] : L, k.bias || 0, Kamera.folgt === e.f.id); liste.push({ s: k.s, x: k.x, y: k.y, z: k.z, bias: k.bias || 0, fig: e.f }); } }
