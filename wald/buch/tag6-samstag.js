@@ -172,7 +172,7 @@
     ['5:00', 'rand.links', 'schlaeft'],
     ['5:20', 'steg.ende', 'angelt', { traegt: 'angel', text: 'angelt, bevor der Kaiser wach ist' }],
     ['8:20', 'ufer.2', 'angelt', { traegt: 'angel', text: 'versucht es von der anderen Seite' }],
-    ['10:20', 'steg.ende', 'angelt', { traegt: 'angel', fang: 'ente', text: 'hat etwas am Haken' }],
+    ['10:20', 'steg.ende', 'angelt', { traegt: 'angel', fang: 'ente', bei: 26, text: 'hat etwas am Haken' }],
     ['12:10', 'tafel.6', 'isst', { text: 'isst und schweigt über die Ente' }],
     ['13:30', 'boot', 'angelt', { traegt: 'angel', text: 'angelt vom Boot aus' }],
     ['16:40', 'steg.ende', 'angelt', { traegt: 'angel', text: 'spürt, dass Wetter in der Schnur ist' }],

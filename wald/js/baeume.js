@@ -58,12 +58,15 @@ const Baeume = (() => {
   function kronenschatten(puffs, x, y, id, flip, weit) {
     const T = PX.T, w = T.w; T.w = 0; puffs.forEach((q, k) => { const vz = flip ? -1 : 1, g = (hash(k, 77) - .5) * weit * q[3] / 16, m = (q[0] - q[1]) / 2 * vz, n = (q[0] + q[1]) / 2, cx = x + n + m + g, cy = y + n - m + g, R = q[3] / 45 * .95, rz = (q[4] || q[3] * .8) * .62; for (let a = -R; a <= R; a += .125) for (let b = -R; b <= R; b += .125) { const e = 1 - (a * a + b * b) / R / R; if (e <= 0 || noise((cx + a) * 2.1 + 60, (cy + b) * 2.1 + 60) < .30) continue; const X = cx + a, Y = cy + b; for (const v of [-1, 1]) { const Z = q[2] + v * rz * Math.sqrt(e); if (Z > 4) put(Math.round((X - Y) * 32), Math.round((X + Y) * 16 - Z), Math.round(48 * (X + Y) + Z), 0, 9, id); } } }); T.w = w;
   }
+  // stempelfolge merkt sich je Aufruf, welche Teile neue Nummern bekamen. Der Trockenlauf vergibt sie damit genauso, ohne zu malen
+  const LEER = {}; let stempelfolge = [], naechster = 0;
   // Vorlage auf die Szene stempeln. o: f Flaggen, dz Tiefenversatz, ton Funktion(Farbe), info [Name, Text], flip
   function stempel(L, x, y, o = {}) {
     const X0 = Math.round((x - y) * 32), Y0 = Math.round((x + y) * 16 - (o.z || 0)), D0 = Math.round(48 * (x + y) + (o.z || 0)) + (o.dz || 0), f = o.f || 0, { w, h, ax, ay, col, dep, part } = L, ids = [0, 0, 0, 0, 0, 0], ton = o.ton; if (o.info) PX.info(...o.info);
     const T = PX.T, rs = o.rs || 14, neu = p => ids[p] = obj(f | (p === 2 ? LAUB : p === 3 ? NOLINE : p === 5 ? LAUB | NOLINE : 0));
-    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const k = j * w + i, c = col[k]; if (c < 0) continue; const p = part[k]; T.model = o.flach || p === 2 && L.puffs || p !== 2 && (Math.abs(i - ax) > rs && j < ay - 12 || j < ay - 170) ? 1 : 0; put(X0 + (o.flip ? ax - i : i - ax), Y0 + j - ay, D0 + dep[k], ton ? ton(c) : c, p === 2 || p === 5 ? 9 : 4, ids[p] || neu(p)); }
-    T.model = 0; if (o.info) PX.info(null); if (L.puffs && !(f & FAR)) kronenschatten(L.puffs, x, y, ids[2], o.flip, o.weit || 1);
+    if (L === LEER) { for (const p of stempelfolge[naechster++] || '') neu(+p); if (o.info) PX.info(null); return; } let teile = '';
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const k = j * w + i, c = col[k]; if (c < 0) continue; const p = part[k]; T.model = o.flach || p === 2 && L.puffs || p !== 2 && (Math.abs(i - ax) > rs && j < ay - 12 || j < ay - 170) ? 1 : 0; put(X0 + (o.flip ? ax - i : i - ax), Y0 + j - ay, D0 + dep[k], ton ? ton(c) : c, p === 2 || p === 5 ? 9 : 4, ids[p] || (teile += p, neu(p))); }
+    T.model = 0; stempelfolge.push(teile); if (o.info) PX.info(null); if (L.puffs && !(f & FAR)) kronenschatten(L.puffs, x, y, ids[2], o.flip, o.weit || 1);
   }
   // Vorlage als bewegliches Sprite (für Ding.neu), mit Kontur; wieg > 0 liefert acht Phasen im Wind
   function alsSprite(L, wieg = 0) {
@@ -241,7 +244,7 @@ const Baeume = (() => {
       [2200, 760, 's2'], [2036, 742, 's4'], [2470, 1010, 's1'], [2220, 850, 'j1'], [2492, 1160, 'h1'], [2452, 1216, 'j1'], [130, 1022, 's2'], [240, 940, 'h1'], [40, 1094, 'j1'], [1640, 760, 's1'], [1700, 790, 'j2'], [1950, 780, 's3'], [1580, 780, 'r1'], [1100, 760, 's2'], [2330, 900, 's3']]) dazu(X, Y, a, { boden: 'fkbwae'.includes(a[0]) && !'f7 w4'.includes(a) ? 2 : 1.1 });
     return l.sort((a, b) => a.Y - b.Y);
   })();
-  const lager = {}, holen = (k, fn) => lager[k] || (lager[k] = fn());
+  const lager = {}, holen = (k, fn) => PX.leer ? LEER : lager[k] || (lager[k] = fn());   // im Trockenlauf werden die Vorlagen gar nicht erst gemalt
   /* ---------- Buche und Eichenast: was der Samstag ändert ---------- */
   function buchenStamm(rest) {                            // liegt vom Stumpf (0,0) nach links vorn; rest 2 = ganze Krone, 1 = halb zersägt, 0 = nur noch Stamm
     const L = blatt(560, 330, 470, 180), B = BUHOLZ, S = [[[-.35, .8, 20, 21], [-.9, 1.9, 21, 20], [-1.7, 3.7, 20, 17], [-2.4, 5.2, 22, 13], [-2.9, 6.3, 26, 8], [-3.2, 7.1, 30, 4]]], zw = [[[-1.5, 3.3, 24, 9], [-2.4, 3.7, 44, 6], [-3.2, 4.0, 62, 3]], [[-2.0, 4.3, 24, 8], [-1.5, 5.0, 46, 5], [-1.2, 5.6, 66, 3]], [[-2.3, 5.0, 24, 8], [-3.4, 5.4, 34, 5], [-4.0, 5.6, 48, 2]], [[-2.7, 5.8, 26, 7], [-2.2, 6.8, 30, 4], [-1.9, 7.4, 36, 2]]];
@@ -307,5 +310,5 @@ const Baeume = (() => {
     }
     PX.info('Die alte Eiche, Nr. 1', '412 Jahre, plus minus sechs. Jorin sagt, sie steht nicht herum. Sie steht da.'); stempel(holen('eiche', eiche), Orte.eiche.x, Orte.eiche.y, { rs: 58, weit: 3 }); PX.info(null); Kit.block(28.7, 12.7, 31.3, 15.3); yield; samstag(); funde(); kerben();
   }
-  return { blatt, setz, malen, drauf, bild, ast, holz, krone, stempel, alsSprite, kanten, BORKE, PAL, laubbaum, fichte, kiefer, busch, holen, saeen, zuf, HOEHLE, plan, bauen, flammen, rauch };
+  return { blatt, setz, malen, drauf, bild, ast, holz, krone, stempel, alsSprite, kanten, BORKE, PAL, laubbaum, fichte, kiefer, busch, holen, saeen, zuf, HOEHLE, plan, bauen, flammen, rauch, get folge() { return stempelfolge; }, set folge(l) { stempelfolge = l; naechster = 0; } };
 })();

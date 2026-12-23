@@ -238,5 +238,5 @@ const PX = (() => {
     };
     f.w = str.length * 4 * scale; return f;
   }
-  return { target, use, obj, rnd, reseed, hash, noise, mul, mix, put: wach(put), top: wach(top), sideY: wach(sideY), sideX: wach(sideX), slope: wach(slope), box: wach(box), lathe: wach(lathe), ball: wach(ball), line: wach(line), leaf: wach(leaf), foliage, vine, frond: wach(frond), sprite: wach(sprite), outline, model, text, flags, NOLINE, OUT, FLOOR, GLOW, FAR, LAMP, IN, LAUB, WASSER, PANE, LIT, GREENS, hoehen, immer, info, infos, grp, gruppen, gnr, trocken, get saat() { return seed; }, get T() { return T; }, get id() { return id; }, resume(i) { id = i; } };
+  return { target, use, obj, rnd, reseed, hash, noise, mul, mix, put: wach(put), top: wach(top), sideY: wach(sideY), sideX: wach(sideX), slope: wach(slope), box: wach(box), lathe: wach(lathe), ball: wach(ball), line: wach(line), leaf: wach(leaf), foliage, vine, frond: wach(frond), sprite: wach(sprite), outline, model, text, flags, NOLINE, OUT, FLOOR, GLOW, FAR, LAMP, IN, LAUB, WASSER, PANE, LIT, GREENS, hoehen, immer, info, infos, grp, gruppen, gnr, trocken, get leer() { return leer; }, get saat() { return seed; }, get T() { return T; }, get id() { return id; }, resume(i) { id = i; } };
 })();

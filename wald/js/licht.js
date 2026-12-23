@@ -61,24 +61,25 @@ const Licht = (() => {
     for (let g = 0; g < PX.gruppen.length; g++) { const fn = GRUPPEN[PX.gruppen[g]]; an[g] = fn ? fn(tag, min) : 0; }
     S = sek; return T;
   }
-  function himmel(x, y) { const t = klemm((y + 20) / 380), e = (BAY[(y & 3) * 4 + (x & 3)] / 16 - .5) * .05, k = Math.floor(klemm(t + e, 0, .999) * 26) / 26, [a, b, c] = T.him; return k < .55 ? [0, 1, 2].map(j => misch(a[j], b[j], k / .55)) : [0, 1, 2].map(j => misch(b[j], c[j], (k - .55) / .45)); }
+  function himmel(x, y) { const t = klemm((y + 20) / 380), e = (BAY[(y & 3) * 4 + (x & 3)] / 16 - .5) * .05, s = Math.floor(klemm(t + e, 0, .999) * 26); if (stufeT !== T) { stufeT = T; const [a, b, c] = T.him; for (let q = 0; q < 26; q++) { const k = q / 26, m = k < .55 ? [0, 1, 2].map(j => misch(a[j], b[j], k / .55)) : [0, 1, 2].map(j => misch(b[j], c[j], (k - .55) / .45)); stufen[q] = (0xff000000 | m[2] * 255 << 16 | m[1] * 255 << 8 | m[0] * 255) >>> 0; } } return stufen[s]; }
+  const stufen = new Uint32Array(26); let stufeT = null;
 
   const LR = new Float32Array(1024), LG = new Float32Array(1024), LB = new Float32Array(1024);
   function kachel(kx, ky) {                               // ein Kästchen neu beleuchten
     const X0 = kx * KA, Y0 = ky * KA, X1 = Math.min(W, X0 + KA), Y1 = Math.min(H, Y0 + KA), { amb, son, st, innen: IA, dunst, w } = T, A = SEITE[st.i], B = SEITE[st.j], sw = [0, 1, 2, 3].map(q => misch(A[q], B[q], st.k)), ba = 1 << st.i, bb = 1 << st.j, k = st.k; let lamp = 0;
     for (const l of lampen) { const p = an[l.gi]; if (p < .02 || l.x1 * 2 <= X0 || l.x0 * 2 >= X1 || l.y1 * 2 <= Y0 || l.y0 * 2 >= Y1) continue; if (!lamp) { LR.fill(0); LG.fill(0); LB.fill(0); lamp = 1; } const hx = X0 >> 1, hy = Y0 >> 1, [r, g, b] = l.rgb; for (let y = Math.max(l.y0, hy), ye = Math.min(l.y1, hy + 32); y < ye; y++) for (let x = Math.max(l.x0, hx), xe = Math.min(l.x1, hx + 32); x < xe; x++) { const v = l.f[(y - l.y0) * l.w + x - l.x0]; if (!v) continue; const q = v / 255 * p, i = (y - hy) * 32 + x - hx; LR[i] += r * q; LG[i] += g * q; LB[i] += b * q; } }
-    const nb = w.nebel, tag3 = klemm(amb[1] * 1.35);
-    for (let y = Y0; y < Y1; y++) { let i = y * W + X0; const hr = (y >> 1) * HW; for (let x = X0; x < X1; x++, i++) {
-      const q = art[i], a = q & 15; if (!a) { const c = himmel(x, y); lit[i] = (0xff000000 | c[2] * 255 << 16 | c[1] * 255 << 8 | c[0] * 255) >>> 0; continue; }
-      let r = col[i] >> 16 & 255, g = col[i] >> 8 & 255, b = col[i] & 255, R, G, Bl; const e = (BAY[(y & 3) * 4 + (x & 3)] - 7.5) / 16 * .9;
-      if (a === 3) { const p = an[PX.grp[id[i]]], o = 1 - p; R = amb[0] * o + p; G = amb[1] * o + p; Bl = amb[2] * o + p; r *= R; g *= G; b *= Bl; }
+    const nb = w.nebel, a0 = amb[0], a1 = amb[1], a2 = amb[2], s0 = son[0], s1 = son[1], s2 = son[2], i0 = IA[0], i1 = IA[1], i2 = IA[2], d0 = dunst[0] * 255, d1 = dunst[1] * 255, d2 = dunst[2] * 255, grp = PX.grp;
+    for (let y = Y0; y < Y1; y++) { let i = y * W + X0; const hr = (y >> 1) * HW, by = (y & 3) * 4; for (let x = X0; x < X1; x++, i++) {
+      const q = art[i], a = q & 15; if (!a) { lit[i] = himmel(x, y); continue; }
+      const f = col[i]; let r = f >> 16 & 255, g = f >> 8 & 255, b = f & 255, R, G, Bl;
+      if (a === 3) { const p = an[grp[id[i]]], o = 1 - p; r *= a0 * o + p; g *= a1 * o + p; b *= a2 * o + p; }
       else {
-        if (a === 2) { R = IA[0]; G = IA[1]; Bl = IA[2]; } else if (a === 4) { R = amb[0] + son[0] * .5; G = amb[1] + son[1] * .5; Bl = amb[2] + son[2] * .5; }
-        else { const m = sch[hr + (x >> 1)], v = (m & ba ? 0 : 1 - k) + (m & bb ? 0 : k), s = sw[q >> 4] * v; R = amb[0] + son[0] * s; G = amb[1] + son[1] * s; Bl = amb[2] + son[2] * s; }
-        if (lamp) { const j = ((y - Y0) >> 1) * 32 + ((x - X0) >> 1); R += LR[j]; G += LG[j]; Bl += LB[j]; }
-        r *= Math.round(R * 24 + e) / 24; g *= Math.round(G * 24 + e) / 24; b *= Math.round(Bl * 24 + e) / 24;
+        if (a === 2) { R = i0; G = i1; Bl = i2; } else if (a === 4) { R = a0 + s0 * .5; G = a1 + s1 * .5; Bl = a2 + s2 * .5; }
+        else { const m = sch[hr + (x >> 1)], s = sw[q >> 4] * ((m & ba ? 0 : 1 - k) + (m & bb ? 0 : k)); R = a0 + s0 * s; G = a1 + s1 * s; Bl = a2 + s2 * s; }
+        if (lamp) { const j = (y - Y0 >> 1) * 32 + (x - X0 >> 1); R += LR[j]; G += LG[j]; Bl += LB[j]; }
+        const e = (BAY[by + (x & 3)] - 7.5) / 16 * .9 + .5; r *= (R * 24 + e | 0) / 24; g *= (G * 24 + e | 0) / 24; b *= (Bl * 24 + e | 0) / 24;      // Licht in 24 Stufen, gerastert
       }
-      if (a !== 3 && a !== 2) { const s = (dep[i] + y - OY) / 64, d = a === 4 ? klemm(.30 + (6 - s) * .05, .12, .72) : klemm((14 - s) * .012, 0, .14), v = Math.min(.92, d + nb * klemm(.85 - s * .0085, .08, .85)); if (v > .01) { r += (dunst[0] * 255 - r) * v; g += (dunst[1] * 255 - g) * v; b += (dunst[2] * 255 - b) * v; } }
+      if (a !== 3 && a !== 2) { const s = (dep[i] + y - OY) / 64, h = .85 - s * .0085; let d = a === 4 ? .30 + (6 - s) * .05 : (14 - s) * .012; d = a === 4 ? d < .12 ? .12 : d > .72 ? .72 : d : d < 0 ? 0 : d > .14 ? .14 : d; let v = d + nb * (h < .08 ? .08 : h > .85 ? .85 : h); if (v > .92) v = .92; if (v > .01) { r += (d0 - r) * v; g += (d1 - g) * v; b += (d2 - b) * v; } }
       lit[i] = (0xff000000 | (b > 255 ? 255 : b) << 16 | (g > 255 ? 255 : g) << 8 | (r > 255 ? 255 : r)) >>> 0;
     } }
   }
