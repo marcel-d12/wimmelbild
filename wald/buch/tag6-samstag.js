@@ -1,6 +1,7 @@
 'use strict';
-/* Samstag, 9. August 2042: Der Sturm. Aufbau im Wettlauf mit dem Wetter, 19:14 der erste Tropfen, danach 22 Leute und ein Baby in Jorins Hütte.
-   Um 20:42 schlägt der Blitz in die Buche. Eine Treppenstufe knarrt nicht, jemand pfeift, und Jorin weiß Bescheid. */
+/* Samstag, 9. August 2042: Der Sturm. Aufbau im Wettlauf mit dem Wetter, 19:14 der erste Tropfen, danach 23 Leute, ein Baby und ein Pflegeroboter in Jorins Hütte.
+   Um 20:42 schlägt der Blitz in die Buche. Eine Treppenstufe knarrt nicht, jemand pfeift, und Jorin weiß Bescheid.
+   Draußen steht Quast mit zwei Bildern und einer Plane. */
 {
   const T = 5, p = (id, l) => Buch.plan(id, T, l), s = (zeit, wer, text, opt) => Buch.szene(T, zeit, wer, text, opt), d = (zeit, wer, ...text) => Buch.denk(T, zeit, wer, text);
 
@@ -18,8 +19,10 @@
     loesung: ['22:35', 'Die Alte steht. Den Blitz hat die Buche genommen. Oben an der Eiche fehlt ein Ast, aber das sieht heute keiner mehr.', 'eiche.vor'],
   });
   Buch.marke(T, '9:18', 'Rike bringt die Axt zurück', 'runa');
+  Buch.marke(T, '11:45', 'Wichtel 3 biegt falsch ab', 'wichtel3');
   Buch.marke(T, '13:15', 'Die Stimmgabel verschwindet', 'glitz');
   Buch.marke(T, '19:14', 'Der erste Tropfen', 'bernd');
+  Buch.marke(T, '19:24', 'Zwei Bilder, eine Plane', 'quast');
   Buch.marke(T, '20:42', 'Der Blitz', 'kiki');
   Buch.marke(T, '21:16', 'Rike pfeift', 'runa');
   Buch.marke(T, '22:42', 'Heimweg mit Laternen', 'hanne');
@@ -78,7 +81,7 @@
     ['13:02', 'feuer.6', 'tablet', { text: 'prüft den Vertrag' }],
     ['14:12', 'platz.4', 'schaut', { text: 'sieht sich die Bretter an und nickt' }],
     ['15:16', 'bau.busch', 'klopft', { text: 'klopft an die Buche' }],
-    ['16:22', 'steg.mitte', 'schaut', { text: 'sieht aufs Wasser' }],
+    ['16:22', 'atelier.gast.1', 'schaut', { text: 'sieht sich zwei Bilder an und bleibt am schiefen hängen' }],
     ['17:36', 'tafel.9', 'wartet', { text: 'wartet auf einen Wagen, der nicht kommt' }],
     ['19:10', 'schutz.18', 'steht', { eilig: 1, text: 'steht im Weg' }],
     ['19:56', 'spuele', 'spuelt', { text: 'trocknet Gläser ab' }],
@@ -124,9 +127,9 @@
     ['6:20', 'station', 'misst', { text: 'liest die Wetterstation ab' }],
     ['7:22', 'anschlag', 'redet', { text: 'streitet mit Hain um eine Minute' }],
     ['8:06', 'eiche.runde.2', 'schaut', { text: 'sieht in den Himmel' }],
-    ['9:15', 'tafel.7', 'notiert', { text: 'zeichnet die Druckkurve von Hand' }],
-    ['11:20', 'station', 'misst', { text: 'liest ab, obwohl es nicht dran ist' }],
-    ['12:20', 'tafel.4', 'isst', { text: 'isst Punkt zwölf Uhr vierzig' }],
+    ['9:08', 'tafel.7', 'notiert', { text: 'zeichnet die Druckkurve von Hand und sieht nicht zum Lichttisch' }],
+    ['10:50', 'ring.5', 'schaut', { text: 'sieht zwei Schuhschachteln beim Streiten zu' }],
+    ['12:05', 'tafel.4', 'isst', { text: 'isst Punkt zwölf Uhr vierzig' }],
     ['13:40', 'station', 'notiert', { text: 'liest ab und nickt' }],
     ['15:00', 'platz.9', 'hoertzu', { text: 'hört der Probe zu, mit Blick nach Westen' }],
     ['16:30', 'station', 'misst', { text: 'hält einen nassen Finger in die Luft' }],
@@ -140,7 +143,7 @@
     ['5:00', 'rand.links', 'schlaeft'],
     ['7:28', 'bienen.1', 'imkert', { text: 'sagt den Bienen Bescheid' }],
     ['9:20', 'honigregal', 'stapelt', { text: 'räumt die Gläser in Kisten' }],
-    ['10:30', 'bienen.2', 'imkert', { text: 'legt Steine auf die Deckel' }],
+    ['10:32', 'bienen.2', 'imkert', { text: 'legt Steine auf die Deckel' }],
     ['12:40', 'tafel.5', 'isst', { text: 'isst und beaufsichtigt' }],
     ['13:36', 'garten.3', 'erntet', { text: 'erntet Jorins Tomaten, er tut es ja nicht' }],
     ['15:00', 'bank.1', 'ruht', { text: 'ruht genau so lange wie nötig' }],
@@ -172,7 +175,7 @@
     ['5:00', 'rand.links', 'schlaeft'],
     ['5:20', 'steg.ende', 'angelt', { traegt: 'angel', text: 'angelt, bevor der Kaiser wach ist' }],
     ['8:20', 'ufer.2', 'angelt', { traegt: 'angel', text: 'versucht es von der anderen Seite' }],
-    ['10:20', 'steg.ende', 'angelt', { traegt: 'angel', fang: 'ente', bei: 26, text: 'hat etwas am Haken' }],
+    ['9:46', 'steg.ende', 'angelt', { traegt: 'angel', fang: 'ente', bei: 26, text: 'hat etwas am Haken' }],
     ['12:10', 'tafel.6', 'isst', { text: 'isst und schweigt über die Ente' }],
     ['13:30', 'boot', 'angelt', { traegt: 'angel', text: 'angelt vom Boot aus' }],
     ['16:40', 'steg.ende', 'angelt', { traegt: 'angel', text: 'spürt, dass Wetter in der Schnur ist' }],
@@ -200,9 +203,12 @@
   p('jonte', [
     ['5:00', 'rand.links', 'schlaeft'],
     ['8:32', 'brotrad', 'redet', { text: 'bringt Neuigkeiten, die meisten falsch' }],
-    ['9:34', 'rand.links', 'sucht', { eilig: 1 }],
-    ['10:50', 'honigregal', 'stapelt', { text: 'bringt Spanngurte' }],
-    ['11:44', 'platz.10', 'schraubt', { text: 'zurrt die Bänke zusammen' }],
+    ['9:27', 'rand.links', 'sucht', { eilig: 1 }],
+    ['9:41', 'honigregal', 'stapelt', { eilig: 1, versatz: [.5, 1], text: 'bringt Spanngurte' }],
+    ['10:09', 'landeplatz.neben', 'wartet', { eilig: 1, text: 'wartet auf ein Paket von der Konkurrenz' }],
+    ['10:37', 'ring.1', 'schraubt', { text: 'setzt Knirps eine neue Feder ein' }],
+    ['11:10', null, 'steuert', { text: 'steuert Knirps, mit der Zunge zwischen den Zähnen' }],
+    ['12:06', 'platz.10', 'schraubt', { text: 'zurrt die Bänke zusammen' }],
     ['12:40', 'tafel.8', 'isst', { text: 'isst und erzählt' }],
     ['13:44', 'holz.gast.2', 'schraubt', { text: 'schraubt heimlich an etwas aus Speichen' }],
     ['15:10', 'brotrad', 'schraubt', { text: 'repariert das Lastenrad, sagt er' }],
@@ -230,8 +236,9 @@
   p('lotte', [
     ['5:00', 'rand.links', 'schlaeft'],
     ['8:44', 'bau.busch', 'kniet', { traegt: 'lupe', text: 'beobachtet die Füchse, streng geheim' }],
-    ['10:16', 'steg.mitte', 'notiert', { text: 'nimmt den Fang auf' }],
-    ['11:50', 'feuer.1', 'isst', { text: 'isst und wertet Spuren aus' }],
+    ['10:02', 'steg.mitte', 'notiert', { text: 'nimmt den Fang auf' }],
+    ['10:54', 'ring.2', 'notiert', { eilig: 1, text: 'ist Schiedsrichterin. Es gibt Regeln' }],
+    ['12:05', 'feuer.1', 'isst', { text: 'isst und wertet Spuren aus' }],
     ['13:00', 'eiche.runde.3', 'spielt', { text: 'sucht Fußabdrücke' }],
     ['13:56', 'platz.3', 'notiert', { traegt: 'lupe', text: 'vernimmt Ole' }],
     ['15:10', 'platz.5', 'notiert', { text: 'beobachtet die Kapelle, alle verdächtig' }],
@@ -245,8 +252,9 @@
   p('juri', [
     ['5:00', 'rand.links', 'schlaeft'],
     ['8:44', 'bau.busch2', 'kniet', { traegt: 'rucksack', text: 'zählt Fuchswelpen, kommt auf vier' }],
-    ['10:16', 'steg.mitte', 'schaut', { versatz: [.8, -.4], text: 'sieht der Schnur zu' }],
-    ['11:50', 'feuer.2', 'isst', { text: 'isst das zweite Brötchen' }],
+    ['10:02', 'steg.mitte', 'schaut', { versatz: [.8, -.4], text: 'sieht der Schnur zu' }],
+    ['10:54', [26.3, 46.4, 2], 'feuert', { eilig: 1, text: 'feuert beide an, damit es gerecht ist' }],
+    ['12:05', 'feuer.2', 'isst', { text: 'isst das zweite Brötchen' }],
     ['13:00', 'eiche.runde.8', 'spielt', { text: 'findet einen Stock' }],
     ['13:56', 'platz.8', 'schaut', { text: 'vernimmt mit' }],
     ['15:10', 'platz.11', 'isst', { text: 'isst ein sichergestelltes Brötchen' }],
@@ -279,8 +287,9 @@
     ['5:00', 'rand.links', 'schlaeft'],
     ['7:14', 'buehne.3', 'misst', { traegt: 'zollstock', text: 'misst nach, was er gestern gemessen hat' }],
     ['9:20', 'platz.6', 'saegt', { traegt: 'brett', text: 'sägt ein Brett, Daumen drücken' }],
-    ['10:16', 'buehne.3', 'haengt', { text: 'hängt die Lichterkette um' }],
-    ['12:04', 'tafel.2', 'isst', {}],
+    ['10:04', 'buehne.3', 'haengt', { text: 'hängt die Lichterkette um' }],
+    ['10:47', 'ring.4', 'steuert', { eilig: 1, text: 'steuert Rumpel und zählt dabei laut' }],
+    ['12:05', 'tafel.2', 'isst', {}],
     ['13:14', 'buehne.2', 'misst', { traegt: 'zollstock', text: 'misst ein drittes Mal' }],
     ['13:48', 'platz.6', 'stapelt', { text: 'stapelt Reste nach Länge' }],
     ['14:46', 'platz.10', 'bindet', { versatz: [-.4, 1], text: 'hält ein Seil und hofft' }],
@@ -366,9 +375,10 @@
     ['5:00', 'rand.links', 'schlaeft'],
     ['8:36', 'buehne.vor', 'redet', { traegt: 'brett', text: 'liefert Bretter und Meinungen' }],
     ['9:46', 'holz.gast.2', 'redet', { text: 'will sich nicht entschuldigen, aber fast' }],
-    ['10:50', 'feuer.6', 'trinkt', { text: 'trinkt Kaffee, laut' }],
-    ['11:44', 'eiche.runde.5', 'misst', { text: 'misst die Eiche mit den Armen' }],
-    ['12:36', 'tafel.3', 'isst', {}],
+    ['10:40', 'feuer.6', 'trinkt', { text: 'trinkt Kaffee, laut' }],
+    ['11:04', 'ring.7', 'feuert', { text: 'feuert an. Hier darf man' }],
+    ['11:56', 'eiche.runde.5', 'misst', { text: 'misst die Eiche mit den Armen' }],
+    ['12:42', 'tafel.3', 'isst', {}],
     ['13:20', 'stapel', 'stapelt', { text: 'stapelt ungefragt Jorins Holz um' }],
     ['14:06', 'platz.5', 'zeigt', { text: 'weiß, wie man abspannt' }],
     ['14:58', 'rand.links', 'schlaeft'],
@@ -383,6 +393,43 @@
     ['15:04', 'platz.12', 'hoertzu', { versatz: [-1.2, .3], text: 'hört der Probe zu' }],
     ['15:50', 'messknoten', 'schraubt', { text: 'nimmt den Messknoten vom Netz' }],
     ['17:10', 'rand.links', 'schlaeft', { traegt: 'koffer' }],
+  ]);
+
+  /* ===== Neue Zeiten: Atelier und Pflege. Knirps, Rumpel und die Wichtel haben ihre Pläne in roboter.js, das Finale ist um 11:49 ===== */
+  p('malou', [
+    ['5:00', 'rand.links', 'schlaeft'],
+    ['8:46', 'atelier.malou', 'schaut', { text: 'sieht erst in den Himmel, dann auf ihr schiefes Bild' }],
+    ['10:10', 'atelier.hocker', 'malt', { text: 'malt Wolken auf Pappe, solange sie noch stillhalten' }],
+    ['12:06', null, 'isst', { text: 'isst einen Apfel mit blauen Fingern' }],
+    ['12:50', null, 'malt', { text: 'malt Wolken auf Pappe. Die halten schon nicht mehr still' }],
+    ['16:00', 'atelier.malou', 'schaut', { text: 'sieht ihr schiefes Bild an und will es nicht mögen' }],
+    ['17:36', null, 'stapelt', { text: 'räumt zusammen, was keinen Regen mag' }],
+    ['18:58', [19.9, 29.4, 0], 'schaut', { eilig: 1, text: 'sieht zum Atelier hinüber, wo man nichts sieht' }],
+    ['21:50', [17.9, 31.5, 1], 'schreibt', { tempo: 1, text: 'zeichnet alle, auf die Rückseite einer Wanderkarte' }],
+    ['22:56', 'rand.links', 'schlaeft', { traegt: 'laterne' }],
+  ]);
+  p('quast', [
+    ['5:00', 'atelier.quast', 'schlaeft', { text: 'schläft unter seiner Plane' }],
+    ['6:10', null, 'betrachtet', { text: 'sieht sich an, was er gestern weggelassen hat' }],
+    ['10:10', null, 'malt', { text: 'malt den Rand fertig. Die Mitte nicht' }],
+    ['12:06', null, 'laedt', { text: 'steht in der Sonne und lädt' }],
+    ['13:20', null, 'betrachtet', { text: 'sieht Malou beim Malen zu' }],
+    ['17:36', null, 'reicht', { text: 'reicht Malou Pinsel, einen nach dem anderen' }],
+    [Buch.min('19:15') - 5, null, 'deckt', { text: 'hat zwei Bilder und eine Plane' }],
+    ['19:48', null, 'betrachtet', { text: 'steht im Regen und sieht dem Blau beim Laufen zu' }],
+    ['23:30', null, 'schlaeft', { ohne: 1, text: 'schläft im Nassen. Die Plane braucht heute wer anders' }],
+  ]);
+  p('flo', [
+    ['5:00', 'rand.links', 'steht'],
+    ['8:52', [24.3, 28.1, 0], 'fragt', { text: 'macht die Runde für Nele, die Dienst hat' }],
+    ['9:46', [21.2, 15.8, 2], 'fragt', { text: 'fragt eine Imkerin nach ihrem Rücken' }],
+    ['10:32', [21.6, 49.4, 0], 'wartet', { text: 'ist die Ringärztin' }],
+    ['12:06', [27.0, 30.8, 3], 'laedt', { text: 'macht Pause und fragt niemanden' }],
+    ['14:30', [35.4, 29.8, 3], 'nickt', { text: 'hört der Kapelle zu und misst den Takt' }],
+    ['18:40', [13.4, 27.9, 0], 'fragt', { text: 'fragt, wer ein Handtuch möchte' }],
+    ['20:46', null, 'misst', { text: 'misst dreiundzwanzig Herzen, alle etwas schnell' }],
+    ['22:20', [19.0, 31.2, 0], 'wartet', { text: 'leuchtet den Leuten auf die Füße' }],
+    ['22:57', 'rand.links', 'steht', { tempo: 1.7, text: 'geht hinter Malou her. Nicht mit' }],
   ]);
 
   /* ================= Morgen ================= */
@@ -413,22 +460,22 @@
   s('10:04', 'viktor', ['klinge: Noch 28 Stunden und 56 Minuten bis zur Unterschrift.', 'viktor: Heute hat mir keiner guten Morgen gesagt.', 'klinge: Grußverhalten ist kein Vertragsbestandteil.', 'viktor: Der Bäcker hat mir am Donnerstag noch ein Hörnchen geschenkt.', 'klinge: Das war vor der Abstimmung.', '(viktor) Vierhundert Jahre. Und ich hab einen Kugelschreiber dabei.']);
   s('10:10', 'gerold jorin', ['gerold: Also wegen gestern.', 'jorin: Halt mal das Ende.', 'gerold: Das geht nicht gegen dich. Das geht ums Dach.', 'jorin: Höher.', 'gerold: Du könntest auch mal was sagen.', 'jorin: Danke. Kannst loslassen.', '(gerold) Das war ein langes Gespräch, für seine Verhältnisse.']);
   s('10:22', 'mira runa', ['mira: Du bist noch da.', 'runa: Sieht so aus.', 'mira: Er hat dich gestern weggeschickt.', 'runa: Hast du gelauscht?', 'mira: Ich stand hinterm Baum. Da wachsen die Pilze.', 'mira: Wer bist du eigentlich, Rike?', 'runa: Heute die mit den Wimpeln. Links höher?', 'mira: Links höher.']);
-  s('10:32', 'ines tarek', ['ines: Wer hat die Kette an die Dachlatte geklemmt?', 'tarek: Ich. Zweimal.', 'ines: Wenn es blitzt, zieh den blauen Stecker. Nicht den roten.', 'tarek: Was macht der rote?', 'ines: Ärger.']);
+  s('10:12', 'ines tarek', ['ines: Wer hat die Kette an die Dachlatte geklemmt?', 'tarek: Ich. Zweimal.', 'ines: Wenn es blitzt, zieh den blauen Stecker. Nicht den roten.', 'tarek: Was macht der rote?', 'ines: Ärger.']);
   s('10:42', 'klaus sabine', ['klaus: Siehst du. Das ist eine andere. Hier hängen Wimpel.', 'sabine: Klaus, das ist derselbe Baum.', 'klaus: Eichen sehen sich alle ähnlich.', 'sabine: Und derselbe Angler. Er winkt schon gar nicht mehr.', 'klaus: Der Kompass sagt Norden.', 'sabine: Das sagt er seit Donnerstag.']);
-  s('10:58', 'piet juri lotte', ['piet: Still. Da ist was Schweres dran.', 'juri: Das ist gelb.', 'piet: Das ist das Licht.', 'juri: Es quietscht.', 'lotte: Badeente, zwölf Zentimeter. Ich notiere: kein Hecht.', 'piet: Den Haken hat sie genommen wie ein Großer.', '(piet) Kein Wort davon zu Bernd.']);
+  s('10:26', 'piet juri lotte', ['piet: Still. Da ist was Schweres dran.', 'juri: Das ist gelb.', 'piet: Das ist das Licht.', 'juri: Es quietscht.', 'lotte: Badeente, zwölf Zentimeter. Ich notiere: kein Hecht.', 'piet: Den Haken hat sie genommen wie ein Großer.', '(piet) Kein Wort davon zu Bernd.']);
   d('11:04', 'paul', 'Wimpel, Knoten, Emma, Wimpel. Emma sabbert auf den roten.');
-  d('11:14', 'gerold', 'Keiner setzt sich zu mir. Ich bin ja nicht laut. Ich bin deutlich.');
+  d('10:55', 'gerold', 'Keiner setzt sich zu mir. Ich bin ja nicht laut. Ich bin deutlich.');
   s('11:24', 'ole mira', ['ole: Das ist ein a.', 'mira: Schön.', 'ole: Das ist nur die Gabel. Das Lied ist länger.', 'mira: Welches Lied?', 'ole: Keins. Allgemein. Lieder sind länger.', '(ole) Ich hab mit ihr über eine Gabel geredet.']);
   s('11:26', 'sabine klaus', ['sabine: Hier liegt sogar noch unser Krümel von gestern.', 'klaus: Krümel gibt es überall.']);
-  d('11:27', 'jonte', 'Vierzehn Gurte. Zwölf für die Bienen, zwei für mich. Ich sag nicht, wofür.');
+  d('10:01', 'jonte', 'Vierzehn Gurte. Zwölf für die Bienen, zwei für mich. Ich sag nicht, wofür.');
   s('11:36', 'viktor hanne', ['viktor: Der Vertrag liegt morgen um drei bereit.', 'hanne: Gut.', 'viktor: Das klang nicht wie gut.', 'hanne: Ich hab 62 Punkte auf der Liste. Gut ist keiner davon.', 'klinge: Bei Verzug sinkt der Preis um vier Prozent am Tag.', 'viktor: Das war nicht ich.', 'hanne: Es kam aus Ihrer Brille.']);
   d('11:52', 'ines', 'Das Rad dreht im Leerlauf und tut so, als wär nichts. Kenn ich von Leuten.');
   s('11:56', 'tilde jorin', ['tilde: Fester.', 'jorin: Fester geht nicht.', 'tilde: Dass du die Axt hingelegt hast, war richtig. Und dumm.', 'jorin: Was davon mehr?', 'tilde: Das weiß man immer erst sonntags.']);
-  d('12:06', 'jonte', 'Mit acht Speichen statt sechs läuft es schon bei Stärke fünf.');
-  s('12:10', 'gerold', ['gerold: Tag.', '(gerold) Vier Arme und eine Handbreit. Bei meinem Großvater waren es noch vier.']);
+  d('12:26', 'jonte', 'Mit acht Speichen statt sechs läuft es schon bei Stärke fünf.');
+  s('12:26', 'gerold', ['gerold: Tag.', '(gerold) Vier Arme und eine Handbreit. Bei meinem Großvater waren es noch vier.']);
 
   /* ================= Mittag ================= */
-  s('12:24', 'gesa tarek', ['tarek: Das Brett ist einen Zentimeter zu kurz.', 'gesa: Wie oft gemessen?', 'tarek: Dreimal.', 'gesa: Dann ist das Loch zu groß.', '(tarek) Sie hat nicht mal hochgeguckt. Ich glaub, sie mag mich.']);
+  s('12:26', 'gesa tarek', ['tarek: Das Brett ist einen Zentimeter zu kurz.', 'gesa: Wie oft gemessen?', 'tarek: Dreimal.', 'gesa: Dann ist das Loch zu groß.', '(tarek) Sie hat nicht mal hochgeguckt. Ich glaub, sie mag mich.']);
   s('12:30', 'ole', ['(ole) Es reimt sich nicht mehr. Das Schulkind hatte recht.', '(ole) Jetzt fehlt nur noch der Schluss. Und der Mut. Vor allem der Schluss.']);
   s('12:36', 'viktor paul', ['paul: Der ganze Tisch ist frei.', 'viktor: Das sehe ich.', 'paul: So war das nicht gemeint. Rutschen Sie her. Emma mag Krawatten.', 'viktor: Ich trage heute keine.', 'paul: Dann nimmt sie den Finger.', '(viktor) Sie hat wirklich den Finger genommen.']);
   s('12:42', 'mira hanne', ['mira: Du hast nichts gegessen.', 'hanne: Doch. Im Stehen.', 'mira: Was?', 'hanne: Einen Kugelschreiberdeckel.', 'mira: Iss das. Das ist nur ein Ei, das tut nichts.']);
@@ -501,9 +548,9 @@
   s('19:32', 'sabine jorin klaus', ['sabine: Ist hier noch Platz?', 'jorin: Nein. Kommen Sie rein.', 'klaus: Wo sind wir denn hier?', 'jorin: Drinnen.', '(klaus) Drinnen ist auf der Karte nicht drauf.']);
   s('19:36', 'mira ole', ['mira: Du hast nur die Gitarre abgetrocknet.', 'ole: Ich trockne von allein.', 'mira: Tust du nicht. Du tropfst mir in den Korb.']);
   s('19:36', 'tilde wilma yusuf', ['tilde: Alle an diesem Tisch haben gestern dafür gestimmt.', 'yusuf: Du sitzt auch hier.', 'tilde: Ich sitz hier, weil es regnet.', 'wilma: Gib mal den Honig, Tilde.', 'tilde: Den gibt es auch für die Falschen.']);
-  s('19:38', 'hanne paul', ['hanne: Zweiundzwanzig.', 'paul: Dreiundzwanzig, mit Emma.', 'hanne: Emma steht nicht auf der Liste.', 'paul: Emma steht noch gar nicht.']);
+  s('19:38', 'hanne paul', ['hanne: Dreiundzwanzig.', 'paul: Vierundzwanzig, mit Emma.', 'hanne: Emma steht nicht auf der Liste.', 'paul: Emma steht noch gar nicht.']);
   s('19:36', 'lotte juri', ['lotte: Der Täter ist hier drin. Alle sind hier drin.', 'juri: Dann waren es alle.', '(lotte) Logisch. Aber es passt nicht ins Heft.']);
-  d('19:38', 'ida', 'Kein Netz. Zweiundzwanzig Leute. Ich sterbe.');
+  d('19:38', 'ida', 'Kein Netz. Dreiundzwanzig Leute. Ich sterbe.');
   d('19:42', 'viktor', 'Alle haben einen Platz gefunden, der nicht neben mir ist.');
   d('19:40', 'kiki', 'Bei jedem Blitz seh ich sie. Und dann muss ich wieder warten.');
   d('19:46', 'jonte', 'Es regnet. Ich hab es gleich gesagt. Glaubt mir ja keiner.');
@@ -518,9 +565,9 @@
   s('20:16', 'klaus sabine', ['sabine: Das ist die beste Suppe seit Montag.', 'klaus: Montag gab es Suppe?', 'sabine: Montag gab es Wald, Klaus. Iss.']);
   s('20:16', 'gesa', ['(gesa) Kein Nagel in dem ganzen Dachstuhl. Alles gezapft.', '(gesa) Das baut einer, der bleiben will. Und zwar nicht allein.']);
   s('20:24', 'wilma kiki', ['wilma: Was steht eigentlich drin, in dem Buch?', 'kiki: Alles.', 'wilma: Was, alles?', 'kiki: Montag, sechs Uhr fünfzig. Bank am Haus. Ein Ohr'], { weit: 9 });
-  d('20:22', 'viktor', 'Es sind elf Gläser und zweiundzwanzig Leute. Ich komme heute nicht mehr weg hier.');
+  d('20:22', 'viktor', 'Es sind elf Gläser und dreiundzwanzig Leute. Ich komme heute nicht mehr weg hier.');
   d('20:26', 'lotte', 'Anwesend: alle. Alibi: keiner. Suppe: gut.');
-  s('20:42', 'jorin juri bernd hanne kiki viktor mira tilde ole jonte yusuf lotte gesa tarek wilma theo ida sabine klaus paul', ['...', 'juri: Ist jetzt alles kaputt?', 'bernd: Zwanzig Uhr zweiundvierzig.', 'hanne: Sind alle da?', 'kiki: Das war die Buche.', '(kiki) Und da bricht noch was. Von der Alten.'], { weit: 14 });
+  s('20:42', 'jorin juri bernd hanne kiki viktor mira tilde ole jonte yusuf lotte gesa tarek wilma theo ida sabine klaus paul malou', ['...', 'juri: Ist jetzt alles kaputt?', 'bernd: Zwanzig Uhr zweiundvierzig.', 'hanne: Sind alle da?', 'kiki: Das war die Buche.', '(kiki) Und da bricht noch was. Von der Alten.'], { weit: 14 });
   d('20:46', 'runa', 'Es knallt, und ich steh auf der vierten Stufe. Ganz außen. Wie früher.');
   s('21:03', 'theo ole', ['theo: Spiel was. Sonst zählt Bernd die Donner.', 'ole: Ich hab nur was Halbes.', 'theo: Halb ist mehr, als wir sonst haben.']);
   s('21:04', 'gesa paul', ['paul: Bei Donner schläft sie. Jetzt ist es still, jetzt guckt sie.', 'gesa: Die prüft die Balken. Kluges Kind.']);
@@ -538,8 +585,8 @@
   d('22:06', 'tilde', 'Der Käufer kann Gläser. Ohne Rand. Man soll keinen ganz abschreiben.');
   d('22:10', 'theo', 'Na, Alter? War doch schön. Trocken, Kerzen, Publikum.');
   d('22:14', 'jonte', 'Drei Stunden Licht aus einem Fahrrad. Und ich darf es keinem erzählen. Ich.');
-  d('22:10', 'paul', 'Sie schläft. Alle flüstern. Zweiundzwanzig Leute, die für Emma flüstern.');
-  d('22:12', 'sabine', 'Wenn wir je ankommen, soll es da so sein wie hier.');
+  d('22:10', 'paul', 'Sie schläft. Alle flüstern. Dreiundzwanzig Leute, die für Emma flüstern.');
+  d('22:16', 'sabine', 'Wenn wir je ankommen, soll es da so sein wie hier.');
   d('22:16', 'ole', 'Ich hatte sie den ganzen Abend neben mir. Und hab über ein Boot geredet.');
   s('22:24', 'ida wilma', ['ida: Hör mal. Stimmt das so?', '...', 'wilma: Das spielst du morgen.', 'ida: Nie im Leben.']);
 
@@ -547,8 +594,46 @@
   s('22:34', 'kiki bernd jorin', ['kiki: Sie steht.', 'bernd: Und die Buche?', 'kiki: Liegt.', '(jorin) Um die hat keiner gestritten.'], { takt: .9 });
   s('22:44', 'piet', ['(piet) Kerzen. Leere Teller. Alle weg.', '(piet) Hab ich was verpasst?']);
   s('22:52', 'runa jorin', ['runa: Danke für die Suppe.', 'jorin: Ist das Zelt dicht?', 'runa: Nein.', 'jorin: Hm.', 'runa: Gute Nacht, Herr Brackel.'], { takt: .8 });
-  d('22:48', 'hanne', 'Zweiundzwanzig rein, zweiundzwanzig raus. Und Emma.');
+  d('22:48', 'hanne', 'Dreiundzwanzig rein, dreiundzwanzig raus. Und Emma.');
   s('23:04', 'jorin', ['linde: Du hast nichts gesagt.', 'jorin: Nein.', 'linde: Aber du weißt es.', 'jorin: Seit der vierten Stufe.', 'linde: Ich weiß es seit Montag. Sie hat mich gebeten, zu schweigen.', 'jorin: Hättest du gelogen?', 'linde: Nein. Du hast nie gefragt, wer sie ist. Nur, wann sie geht.'], { takt: .75 });
   s('23:28', 'runa', ['(runa) Das Zelt steht. Darauf hätte ich nicht gewettet.', '(runa) Drüben ist noch Licht.']);
   s('23:46', 'jorin', ['(jorin) Liebe Runa.', '...', '(jorin) Du bist ja da.']);
+
+  /* ================= Neue Zeiten ================= */
+  // D. Wer malt hier? Quast hat eine Plane und zwei Bilder
+  d('6:24', 'quast', 'Eine Stelle ist noch weiß. Das ist richtig so.');
+  s('9:30', 'malou quast', ['malou: Heute Abend Sturm. Wie viele Planen haben wir?', 'quast: Eine.', 'malou: Dann kommt die über deins. Das schiefe kann weg.', '..', 'malou: Quast?', 'quast: Ich höre.', '(malou) Das sagt er sonst nur, wenn ich zu viel Grün nehme.']);
+  d('12:28', 'malou', 'So ein Gelb gibt es nur, bevor es kracht. Dafür kauf ich seit Jahren die falschen Tuben.');
+  d('14:06', 'quast', 'Malou malt Wolken. Die dritte ist eine Kartoffel. Sie weiß es.');
+  s('16:46', 'viktor malou', ['viktor: Was kostet das?', 'malou: Das glatte? Vier Nullen. Fragen Sie die Galerie.', 'viktor: Das schiefe.', 'klinge: Dort stimmt links unten der Schatten nicht.', 'malou: Da stimmt gar nichts. Das ist von mir.', 'viktor: Dann seh ich es mir noch einen Moment an.', '(malou) Ausgerechnet der.']);
+  s('17:56', 'malou quast', ['malou: Die sind noch nass. In der Hütte lehnt sich einer dran.', 'malou: Also Plane drüber, Klammern dran. Über deins.', 'quast: Und du?', 'malou: Ich hab heute ein Dach. Mit Leuten drunter, leider.', '..', 'quast: Ich höre.']);
+  d('19:24', 'quast', 'Eine Plane. Zwei Bilder.', 'Gehört habe ich. Gesehen habe ich auch.');
+  d('20:04', 'quast', 'Das Blau läuft. Nach links. Da wollte ich nie hin.');
+  s('20:16', 'malou hanne', ['malou: Er steht da draußen.', 'hanne: Wer?', 'malou: Quast. Ich hab gesagt, du hältst das aus.', 'hanne: Und?', 'malou: Das hab ich zu meinem Mann auch mal gesagt.']);
+  s('21:57', 'malou klaus sabine', ['malou: Bleiben Sie so.', 'klaus: Das ist meine Karte.', 'malou: Das ist die Rückseite. Da ist noch Platz für Leute.', 'sabine: Lass sie, Klaus. Vorne stimmt es ja auch nicht.']);
+  s('22:36', 'malou flo', ['flo: Darf ich mitgehen? Es ist glatt.', 'malou: Und wenn ich Nein sage?', 'flo: Dann gehe ich hinter Ihnen. Das ist nicht mit.', '(malou) Drüben ist alles schwarz. Das seh ich mir morgen an. Bei Licht.']);
+  d('23:08', 'quast', 'Unter der Plane ist es trocken.', 'Gut.');
+
+  // E. Wie geht es dir? Flo macht die Runde
+  s('9:24', 'bernd flo', ['flo: Darf ich fragen, wie es Ihnen geht?', 'bernd: Nein.', 'flo: Danke. Dann schreibe ich: wie immer.', 'bernd: Schickt dich Nele?', 'flo: Sie sagt, Sie sollen es nicht merken.']);
+  s('10:06', 'tilde flo', ['flo: Frau Vogt, darf ich messen?', 'tilde: Miss die Bienen. Denen geht es schlechter.', 'flo: Bienen habe ich nicht gelernt.', 'tilde: Dann halt die Klappe und horch.', '..', 'flo: 240 Hertz.', 'tilde: Das heißt Angst. Schreib mich gleich mit auf.']);
+  s('20:27', 'paul flo', ['flo: Darf ich Emma messen?', 'paul: Frag sie.', 'flo: Emma, darf ich?', '..', 'flo: Das war ein Ja.', 'paul: Das war ein Bäuerchen.']);
+  d('21:26', 'flo', 'Dreiundzwanzig Herzen. Seit einer Minute werden sie langsamer. Alle zusammen.', 'Ich weiß nicht, wo man das einträgt.');
+
+  // F. Lass mich nicht gewinnen: Bernd spielt heute nicht
+  s('10:10', 'bernd', ['hain: Es ist nach zehn, Herr Krause. Das Brett ist an.', 'bernd: Dann mach es aus.', 'hain: Es tut mir leid.', 'bernd: Steht das auch im Protokoll?', 'hain: Seite eins.', '..', 'hain: Gilt unsere Wette noch?', 'bernd: Die gilt. Ein Gewitter kann man nicht absichtlich verlieren.', '(bernd) Obwohl. Dem trau ich das zu.']);
+
+  // H. Blechringen: das Turnier
+  d('10:27', 'jonte', 'Eine Feder, zwei Gramm. Geflogen. Von der Konkurrenz.', 'Das hat jetzt keiner gesehen.');
+  s('10:33', 'gesa tarek', ['tarek: Kann ich kurz zum Ring?', 'gesa: Wie lange ist kurz?', 'tarek: Kommt drauf an, wie Rumpel fällt.', 'gesa: Dann lauf.']);
+  s('11:07', 'lotte juri jonte tarek flo', ['lotte: Regeln. Wer draußen ist, ist draußen. Wer heult, wird notiert.', 'jonte: Knirps heult nicht. Das ist das Lager.', 'flo: Darf ich Rumpel vorher messen?', 'tarek: Das ist ein Kochtopf.', 'flo: Dafür ist er sehr ruhig.']);
+  d('11:28', 'gerold', 'Endlich mal was, wo man schreien darf.');
+  s('11:28', 'juri lotte', ['juri: Knirps beißt.', 'lotte: Der hat keinen Mund.', 'juri: Drum ist es ja verboten.'], { takt: .75 });
+  s('11:36', 'lotte juri jonte tarek bernd', ['juri: Da kommt noch einer.', 'lotte: Der ist nicht gemeldet.', 'tarek: Der will da nur durch.', '..', 'jonte: Er schiebt sie. Er schiebt beide raus.', 'lotte: Sieger ist der mit dem Eichelhut.', 'juri: Weiß der das?', 'bernd: Nein. Drum gilt es.'], { takt: .9 });
+  d('12:46', 'tarek', 'Zweiter Platz. Der erste wollte nur zum Moos.');
+
+  // I. Kleine Hobbys
+  d('14:54', 'kiki', 'Glitz ruft aus der Höhle. Auf der Anzeige steht: Meins.', 'Diesmal ist es ein a.');
+  d('16:28', 'kiki', 'Zweiundvierzig Rufe seit vier. Das Gerät übersetzt alle gleich: Weg hier.');
+  d('17:48', 'jonte', 'Neunzig kleine Flieger im Karton. 89 schlafen. Nummer 41 blinkt.');
 }

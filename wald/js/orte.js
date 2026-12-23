@@ -48,14 +48,15 @@ const Orte = (() => {
   ort('hochsitz.unten', 28.6, 3.8, 3); ort('hochsitz.oben', 28.6, 2.4, 0, { l: 2, pose: 'sit' });
   ort('bau.vor', 37.0, 5.4, 1); ort('bau.busch', 38.4, 9.2, 3, { pose: 'floor' }); ort('bau.busch2', 37.2, 9.8, 3, { pose: 'floor' }); ort('bau', 36.4, 3.4, 1, { versteckt: 1 });
   /* Neue Zeiten: Atelier am Teich, Lichttisch, Praxis, Blechring, Hexenring, Wichtelbau, Landeplatz. Dinge dazu in zukunft.js, lichtspiel.js, schaukel.js */
-  ort('atelier.malou', 46.4, 32.2, 3); ort('atelier.quast', 48.2, 31.4, 2); ort('atelier.hocker', 44.8, 32.8, 0, { pose: 'sit' }); ort('atelier.staffelei', 46.6, 30.8); reihe('atelier.gast', [[44.6, 31.4, 3], [45.4, 33.6, 3], [47.4, 33.4, 3], [48.8, 32.8, 2], [44.0, 32.2, 3]]);
+  ort('atelier.malou', 46.3, 32.1, 3); ort('atelier.quast', 48.6, 31.0, 2); ort('atelier.hocker', 43.5, 32.9, 0, { pose: 'sit' }); ort('atelier.staffelei', 46.6, 30.7); reihe('atelier.gast', [[44.9, 33.2, 3], [46.0, 33.6, 3], [47.4, 33.5, 3], [48.8, 32.8, 2], [43.2, 31.4, 0]]);
   ort('lichttisch', 36.6, 36.0); reihe('licht', [[35.5, 36.0, 0, { pose: 'sit' }], [37.7, 36.0, 2, { pose: 'sit' }], [36.6, 34.8, 1], [36.6, 37.4, 3], [38.4, 37.2, 2]]);
   reihe('spielfeld', [[38.0, 39.6, 0], [40.6, 37.8, 1], [42.4, 40.4, 2], [39.6, 42.0, 3], [41.4, 35.4, 1], [43.6, 38.0, 2]]);
-  ort('praxis.liege', 28.8, 42.6, 0, { pose: 'sit' }); ort('praxis.nele', 30.0, 42.0, 2); ort('praxis.flo', 29.8, 43.6, 3); ort('praxis.neben', 28.6, 43.9, 3, { pose: 'floor' }); reihe('praxis.warten', [[30.8, 40.2, 1, { pose: 'sit' }], [31.8, 40.2, 1, { pose: 'sit' }], [32.4, 41.4, 2]]);
-  ort('ring.mitte', 24.0, 47.6); reihe('ring', [[22.3, 47.2, 0], [23.4, 46.0, 1], [24.8, 46.0, 1], [25.8, 47.4, 2], [22.8, 49.0, 3], [24.6, 49.2, 3], [21.8, 48.4, 0], [26.0, 48.6, 2]]);
-  ort('hexenring', 51.4, 32.4); reihe('hexenring', [[50.4, 33.4, 3, { pose: 'floor' }], [52.4, 33.2, 2, { pose: 'floor' }], [51.6, 34.2, 3], [50.0, 32.2, 0]]);
-  ort('wichtel.bau', 31.6, 47.4, 1, { versteckt: 1 }); ort('wichtel.vor', 31.4, 46.6, 1); ort('landeplatz', 31.6, 37.2, 1); ort('landeplatz.neben', 30.6, 37.0, 0);
-  ort('paddel.stein', 50.3, 24.6, 2, { z: 6 }); ort('schaukel', 32.95, 11.75, 1, { pose: 'sit', z: 24 }); ort('schaukel.hinter', 32.95, 10.6, 1);
+  ort('praxis.liege', 28.4, 41.8, 1, { pose: 'sit' }); ort('praxis.nele', 29.8, 41.8, 2); ort('praxis.flo', 29.4, 42.9, 3); ort('praxis.neben', 28.3, 43.0, 3, { pose: 'floor' }); reihe('praxis.warten', [[31.0, 41.0, 1, { pose: 'sit' }], [31.9, 41.0, 1, { pose: 'sit' }], [32.9, 41.6, 2]]);
+  ort('ring.mitte', 24.0, 47.6, 0, { z: 5 }); reihe('ring', [[22.3, 47.2, 0], [23.4, 46.0, 1], [24.8, 46.0, 1], [25.8, 47.4, 2], [22.8, 49.0, 3], [24.6, 49.2, 3], [21.8, 48.4, 0], [26.0, 48.6, 2], [22.6, 45.2, 1, { pose: 'sit' }], [24.1, 45.0, 1, { pose: 'sit' }]]);   // 9 und 10: Bierkisten
+  ort('hexenring', 51.08, 31.55); reihe('hexenring', [[50.1, 33.2, 3, { pose: 'floor' }], [52.4, 32.9, 2, { pose: 'floor' }], [51.7, 34.1, 3], [52.7, 30.7, 2]]);
+  ort('wichtel.bau', 31.6, 48.0, 1, { versteckt: 1 }); ort('wichtel.vor', 31.6, 48.6, 1); ort('landeplatz', 31.0, 38.1, 1, { z: 4 }); ort('landeplatz.neben', 29.7, 37.9, 0);
+  reihe('setzling', Array.from({ length: 28 }, (_, i) => [33 + (i % 14) * .54, 45.7 + (i / 14 | 0) * .9, 1]));                                   // vier am Tag, in dieser Reihenfolge
+  ort('paddel.stein', 47.9, 24.5, 2, { z: 6 }); ort('schaukel', 32.95, 11.75, 1, { pose: 'sit', z: 24 }); ort('schaukel.hinter', 32.95, 10.6, 1);
   /* Ränder: hier kommen und gehen alle. links = Lindmoor (Dorf), hinten = Forstweg und Bahnhalt, rechts = Moorbach, vorn = Wanderweg */
   ort('rand.links', 3.0, 45.0, 0, { versteckt: 1 }); ort('rand.hinten', 12.0, 4.0, 1, { versteckt: 1 }); ort('rand.rechts', 60.0, 18.0, 2, { versteckt: 1 }); ort('rand.vorn', 45.5, 47.0, 3, { versteckt: 1 });
   /* Luftplätze der Vögel */

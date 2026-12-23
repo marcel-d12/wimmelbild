@@ -18,5 +18,6 @@ const Wetter = (() => {
     let blitz = 0; if (tag === 5) for (const z of BLITZE) { const d = (min - z) * 900 / 1140; if (d >= 0 && d < .9) blitz = Math.max(blitz, d < .12 ? 1 : d < .22 ? .25 : d < .34 ? .9 : .5 * (1 - (d - .34) / .56)); }
     return { wolken: m(1), regen: m(2), nebel: m(3), wind: m(4), blitz };
   }
-  return { at, BLITZE, TAGE };
+  // Windweg: aufsummierter Wind. Wer eine Phase vom Wind beschleunigen lässt, rechnet t * a + lauf * b und nicht t * (a + b * wind), sonst springt alles, sobald der Wind sich ändert
+  const o = { at, BLITZE, TAGE, lauf: 0, weiter(dt, wind) { o.lauf += dt * wind; } }; return o;
 })();

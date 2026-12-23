@@ -1,5 +1,7 @@
 # Was die Eiche weiß
 
+Die zweite Ausbaustufe (Atelier, Sprechstunde, Nebelland, Roboter, Lichterschwarm) steht in [NEUE-ZEITEN.md](NEUE-ZEITEN.md).
+
 Eine Lichtung im Lindmoorer Forst, Woche vom Montag, 4. bis Sonntag, 10. August 2042. Jeder Tag dauert 15 Minuten
 (5:00 bis 24:00), nach dem Sonntag beginnt wieder der Montag. **Jeder Tag hat einen eigenen Fall, der sich am selben Tag klärt.**
 Darüber liegen drei Fäden, die sich durch die Woche ziehen und am Samstag und Sonntag zusammenlaufen. Alles spielt auf der Lichtung.

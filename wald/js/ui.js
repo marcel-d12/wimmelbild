@@ -3,9 +3,9 @@
    Liest nur Uhr, Kamera, Bild und Buch. Was man schon erlebt hat, liegt (wenn erlaubt) im Browser. */
 const UI = (() => {
   const $ = id => document.getElementById(id), W = Orte.W, H = Orte.H, KURZ = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'], D = Buch.DAUER;
-  const klemm = (v, a, b) => v < a ? a : v > b ? b : v, wert = v => typeof v === 'function' ? v(Uhr.tag, Buch.uhr(Uhr.t)) : v, sek = z => Buch.sek(z);
+  const klemm = (v, a, b) => v < a ? a : v > b ? b : v, wert = v => { try { return typeof v === 'function' ? v(Uhr.tag, Buch.uhr(Uhr.t)) : v; } catch (e) { return ''; } }, sek = z => Buch.sek(z);
   const E = (tag, o = {}, ...kinder) => { const e = document.createElement(tag); for (const k in o) if (k === 'an') e.onclick = o[k]; else if (k === 'html') e.innerHTML = o[k]; else if (k in e && k !== 'list') e[k] = o[k]; else e.setAttribute(k, o[k]); for (const c of kinder.flat()) if (c || c === 0) e.append(c); return e; };
-  const still = () => /^#still/.test(location.hash), klein = () => innerWidth < 900;
+  const still = () => /^#still/.test(location.hash), klein = () => innerWidth < 900, sanft = !matchMedia('(prefers-reduced-motion:reduce)').matches, farbe = f => typeof f === 'number' ? '#' + f.toString(16).padStart(6, '0') : f;
 
   /* ---------- Pixelzeichen ---------- */
   const ZEICHEN = {
@@ -44,21 +44,35 @@ const UI = (() => {
     const t = wert(s.opt.text) || s.tun && s.tun.text || 'steht da'; return s.typ === 'folgt' ? (s.opt.text ? t : 'begleitet ' + kurz(s.opt.folgt)) : t;
   }
   function wieder(id) { let l; try { l = Buch.bahn(id, Uhr.tag); } catch (e) { return 0; } for (const s of l) if (s.t0 > Uhr.t && (s.typ === 'weg' || !(s.opt.versteckt || s.ort && s.ort.versteckt))) return s.t0 + .6; return 0; }
-  // Kopf der Figur auf ein kleines Canvas; Tiere und Maschinen ganz
+  // Manche Wesen bestehen aus mehreren Teilen (Arm, Rotor, Mütze): alles, was nah beieinander liegt, zu einem Bild zusammensetzen
+  function zusammen(l) {
+    const e = l.map(q => ({ s: q.s, X: Math.round((q.x - q.y) * 32) - q.s.ax, Y: Math.round((q.x + q.y) * 16 - q.z) - q.s.ay, d: Math.round(48 * (q.x + q.y) + q.z) + (q.bias || 0) })), g = e.reduce((a, b) => b.s.w * b.s.h > a.s.w * a.s.h ? b : a), nah = e.filter(q => Math.abs(q.X + q.s.w / 2 - g.X - g.s.w / 2) < 60 && Math.abs(q.Y + q.s.h / 2 - g.Y - g.s.h / 2) < 60);
+    const x0 = Math.min(...nah.map(q => q.X)), y0 = Math.min(...nah.map(q => q.Y)), w = Math.max(...nah.map(q => q.X + q.s.w)) - x0, h = Math.max(...nah.map(q => q.Y + q.s.h)) - y0, col = new Int32Array(w * h).fill(-1), dep = new Float64Array(w * h).fill(-1e9);
+    for (const q of nah) for (let j = 0; j < q.s.h; j++) for (let i = 0; i < q.s.w; i++) { const c = q.s.col[j * q.s.w + i]; if (c < 0) continue; const k = (j + q.Y - y0) * w + i + q.X - x0, d = q.d + (q.s.dep ? q.s.dep[j * q.s.w + i] : 0); if (d >= dep[k]) { dep[k] = d; col[k] = c; } } return { w, h, col };
+  }
+  // Kopf der Figur auf ein kleines Canvas; Tiere und Maschinen ganz, kleine vergrößert, Stimmen als Welle in ihrer Farbe
   function portraet(id, cv) {
-    const n = cv.width, c = cv.getContext('2d'); c.clearRect(0, 0, n, n); const f = fig(id); let s = null;
+    const f = fig(id), n0 = +(cv.dataset.n || (cv.dataset.n = cv.width)); let n = n0, s = null; cv.width = cv.height = n; cv.classList.remove('gross'); let c = cv.getContext('2d');
+    if (f.art === 'stimme') { c.fillStyle = '#1c2a2b'; c.fillRect(0, 0, n, n); c.fillStyle = farbe(wert(f.farbe)) || KIFARBE[id]; [5, 11, 18, 9, 22, 13, 6].forEach((h, i) => c.fillRect(Math.round(n / 2 - 17 + i * 5), Math.round(n / 2 - h / 2), 3, h)); return; }
     try {
       if (f.art === 'mensch') s = Leute.get(wert(f.aussehen), { dir: 0, pose: 'stand', f: 0 });
-      else if (typeof Wesen !== 'undefined') { const w = Wesen[f.wesen || id], z = Object.assign({ pose: 'sitzt', f: 0, tl: 0, x: 30, y: 20, z: 0 }, zustand(id)); if (z.versteckt) { z.versteckt = 0; z.x = 30; z.y = 20; } z.dir = 0; let r = w && w(z, Bild.T, f, Bild.P); r = Array.isArray(r) ? r.map(q => q.s).filter(Boolean).sort((a, b) => b.w * b.h - a.w * a.h)[0] : r; s = r && r.s ? r.s : r; }
+      else if (typeof Wesen !== 'undefined') { const w = Wesen[f.wesen || id], z = Object.assign({ pose: 'sitzt', f: 0, tl: 0, x: 30, y: 20, z: 0 }, zustand(id)); if (z.versteckt) { z.versteckt = 0; z.x = 30; z.y = 20; } z.dir = 0; const r = w && w(z, Bild.T, f, Bild.P), l = (Array.isArray(r) ? r : [r]).filter(Boolean).map(q => q.s ? Object.assign({ x: z.x, y: z.y, z: z.z }, q) : { s: q, x: z.x, y: z.y, z: z.z }).filter(q => q.s && q.s.col && !q.schein); s = l.length > 1 ? zusammen(l) : l.length ? l[0].s : null; }
     } catch (e) { s = null; }
     if (!s || !s.col) { c.fillStyle = '#23271d'; c.font = `${n * .6 | 0}px Jersey`; c.textAlign = 'center'; c.fillText(name(id)[0], n / 2, n * .7); return; }
     let x0 = s.w, x1 = 0, y0 = s.h, y1 = 0; for (let j = 0; j < s.h; j++) for (let i = 0; i < s.w; i++) if (s.col[j * s.w + i] >= 0) { if (j < y0) y0 = j; if (j > y1) y1 = j; if (f.art !== 'mensch' || j < y0 + 34) { if (i < x0) x0 = i; if (i > x1) x1 = i; } }
-    const mensch = f.art === 'mensch', q = mensch ? 1 : Math.max(1, Math.ceil(Math.max(x1 - x0 + 3, y1 - y0 + 3) / n * 2) / 2), img = c.createImageData(n, n), ox = Math.round((x0 + x1) / 2 - n * q / 2), oy = mensch ? y0 - 3 : Math.round((y0 + y1) / 2 - n * q / 2);
+    const mensch = f.art === 'mensch', g = Math.max(x1 - x0, y1 - y0) + 5; if (!mensch && g > n) { cv.width = cv.height = n = g; cv.classList.add('gross'); c = cv.getContext('2d'); }
+    const q = mensch ? 1 : 1 / Math.max(1, Math.min(3, Math.floor(n / g))), img = c.createImageData(n, n), ox = Math.round((x0 + x1 + 1) / 2 - n * q / 2), oy = mensch ? y0 - 3 : Math.round((y0 + y1 + 1) / 2 - n * q / 2);
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const X = Math.floor(i * q) + ox, Y = Math.floor(j * q) + oy; if (X < 0 || Y < 0 || X >= s.w || Y >= s.h) continue; const p = s.col[Y * s.w + X]; if (p < 0) continue; const k = (j * n + i) * 4; img.data[k] = p >> 16 & 255; img.data[k + 1] = p >> 8 & 255; img.data[k + 2] = p & 255; img.data[k + 3] = 255; }
     c.putImageData(img, 0, 0);
   }
 
   /* ---------- Gerüst ---------- */
+  const TIPPS = [
+    { wann: 'Zur Mittagszeit', text: 'Folge Ida über die Wiese. Sie sieht mehr als du.', d: () => Uhr.tag < 5 ? Uhr.tag : 0, z: '12:42', wer: 'ida' },
+    { wann: 'Samstag, 11:00', text: 'Zwei Ringer aus Blech und einer, der sich verläuft.', d: 5, z: '11:02', wer: 'ring.mitte' },
+    { wann: 'Samstag, 20:36', text: 'Das Gewitter ist gleich da.', d: 5, z: '20:36', wer: 'eiche.vor' },
+    { wann: 'Sonntag, 21:48', text: 'Alle schauen nach oben. Schau mit.', d: 6, z: '21:49', wer: () => Orte.P.schwarm ? 'schwarm' : { x: 31, y: 22, z: 380 } }];
+  function zumTipp(t) { if (offen) klappe(null); if (karteId) schliesseKarte(); springe(wert(t.d), sek(t.z)); wunsch = 1; Uhr.tempo = 1; Uhr.pause = false; const w = wert(t.wer); if (typeof w === 'object') Kamera.auf(w); else hin(w); }
   let ui, offen = null, karteId = null, wunsch = 1, bremsFrei = null, los = false, hinweisUhr = 0, eingabe = 0;
   function geruest() {
     ui = $('ui'); ui.innerHTML = `
@@ -74,16 +88,18 @@ const UI = (() => {
 <section id="menue" class="zettel" aria-label="Menü" hidden><h2>Ton und Ansicht</h2><button class="zu" type="button" aria-label="Menü schließen">${icon('zu')}</button>
 ${[['musik', 'Musik', ''], ['geraeusch', 'Geräusche', ''], ['bremse', 'Bei Gesprächen abbremsen', 'solange du jemandem folgst'], ['punkte', 'Zeigen, wo geredet wird', '']].map(([k, n, z]) => `<button class="schalter" role="switch" data-k="${k}" type="button"><span>${n}${z ? `<small>${z}</small>` : ''}</span><i></i></button>`).join('')}
 <div class="reihe"><button id="nur" class="holzknopf" type="button">Nur Bild</button><button id="teilen" class="holzknopf" type="button">Link kopieren</button></div>
+<h3>Nicht verpassen</h3><ul id="tipps">${TIPPS.map((t, i) => `<li><button type="button" data-i="${i}"><b>${t.wann}</b><span>${t.text}</span></button></li>`).join('')}</ul>
 <p id="tasten"><kbd>Leertaste</kbd> Pause <kbd>←</kbd> <kbd>→</kbd> 15 Minuten<br><kbd>1</kbd> bis <kbd>7</kbd> Wochentag <kbd>+</kbd> <kbd>-</kbd> Zoom<br><kbd>H</kbd> nur Bild <kbd>M</kbd> Ton <kbd>Esc</kbd> loslassen</p></section>
 <section id="ding" class="zettel" aria-live="polite" hidden><button class="zu" type="button" aria-label="Schließen">${icon('zu')}</button><h3></h3><p></p></section>
 <nav id="leiste" aria-label="Zeit"><button id="pause" type="button"></button><button id="tempo" type="button"></button><div id="tage" role="group" aria-label="Wochentag">${KURZ.map((k, i) => `<button type="button" data-d="${i}" aria-label="${Buch.TAGE[i]}">${k}</button>`).join('')}</div>
 <div id="lauf"><div id="uhr"></div><div id="lineal" role="slider" tabindex="0" aria-label="Uhrzeit" aria-valuemin="300" aria-valuemax="1440"><canvas></canvas><div id="lupe" hidden></div></div></div></nav>
+<button id="himmel" class="knopf" type="button" hidden>${icon('auf')}<span></span></button>
 <div id="hinweis" role="status"></div>`;
-    $('pause').onclick = pause; $('tempo').onclick = () => tempo(); $('block').onclick = () => klappe('notiz'); $('kleute').onclick = () => klappe('liste'); $('kmenue').onclick = () => klappe('menue');
+    $('himmel').onclick = himmelwaerts; $('pause').onclick = pause; $('tempo').onclick = () => tempo(); $('block').onclick = () => klappe('notiz'); $('kleute').onclick = () => klappe('liste'); $('kmenue').onclick = () => klappe('menue');
     for (const b of $('tage').children) b.onclick = () => tagWahl(+b.dataset.d); for (const s of ['liste', 'menue']) $(s).querySelector('.zu').onclick = () => klappe(null); $('ding').querySelector('.zu').onclick = () => { $('ding').hidden = true; };
     $('karte').querySelector('.zu').onclick = () => schliesseKarte(); $('klapp').onclick = () => { $('karte').classList.toggle('klein'); lager('klein', $('karte').classList.contains('klein')); klappZeichen(); };
     $('folgen').onclick = () => { if (Kamera.folgt) Kamera.frei(); else folge(karteId); karteNeu = 1; }; $('andere').onclick = () => { const l = Buch.folge.filter(i => fig(i).art !== 'stimme' && da(i)); if (l.length) folge(l[(l.indexOf(karteId) + 1) % l.length]); };
-    $('suche').oninput = () => fuelleListe(); $('nur').onclick = () => nurBild(true); $('teilen').onclick = teilen; for (const b of ui.querySelectorAll('.schalter')) b.onclick = () => schalte(b.dataset.k);
+    $('suche').oninput = () => fuelleListe(); $('nur').onclick = () => nurBild(true); $('teilen').onclick = teilen; for (const b of ui.querySelectorAll('.schalter')) b.onclick = () => schalte(b.dataset.k); for (const b of $('tipps').querySelectorAll('button')) b.onclick = () => zumTipp(TIPPS[b.dataset.i]);
     ui.addEventListener('click', e => { const b = e.target.closest('button'); if (b && e.detail) b.blur(); }); schalterStand(); lineal(); klappZeichen();
   }
   const klappZeichen = () => { const k = $('karte').classList.contains('klein'); $('klapp').innerHTML = icon(k === klein() ? 'auf' : 'ab'); if (!klein()) $('klapp').innerHTML = icon(k ? 'ab' : 'auf'); $('klapp').setAttribute('aria-label', k ? 'Mehr zeigen' : 'Weniger zeigen'); };
@@ -110,7 +126,7 @@ ${[['musik', 'Musik', ''], ['geraeusch', 'Geräusche', ''], ['bremse', 'Bei Gesp
   const WET = { sonne: ['#..#..#', '.#...#.', '..###..', '#.###.#', '..###..', '.#...#.', '#..#..#'], mond: ['..###..', '.##....', '##.....', '##.....', '##.....', '.##...#', '..####.'], wolke: ['.......', '..##...', '.####..', '#######', '#######', '.......', '.......'], heiter: ['....#..', '..#...#', '...###.', '.######', '#####..', '#####..', '.......'], regen: ['..##...', '.#####.', '#######', '.......', '.#.#.#.', '#.#.#..', '.......'], nebel: ['.......', '.#####.', '.......', '#####..', '.......', '..#####', '.......'], blitz: ['.######', '######.', '...##..', '..##...', '.####..', '...#...', '..#....'] };
   const mischF = (a, b, k) => [16, 8, 0].map(s => (a >> s & 255) + ((b >> s & 255) - (a >> s & 255)) * k);
   function wetterbild(d, m) { const w = Wetter.at(d, m); if (d === 5 && Wetter.BLITZE.some(b => Math.abs(b - m) < 45)) return 'blitz'; if (w.regen > .15) return 'regen'; if (w.nebel > .4) return 'nebel'; if (w.wolken > .58) return 'wolke'; if (m < 335 || m > 1275) return 'mond'; return w.wolken > .28 ? 'heiter' : 'sonne'; }
-  let L = null, leisteNeu = 1, zeitNeu = 1, zieht = null, schwebt = null;
+  let L = null, zeigerX = null, leisteNeu = 1, zeitNeu = 1, zieht = null, schwebt = null;
   function lineal() {
     const el = $('lineal'); const min = e => { const r = el.getBoundingClientRect(); return klemm((e.clientX - r.left) / r.width, 0, .9995) * D; };
     el.addEventListener('pointerdown', e => { e.preventDefault(); el.focus({ preventScroll: true }); el.setPointerCapture(e.pointerId); zieht = { x: e.clientX, t: min(e), weit: 0 }; const n = nahe(zieht.t); if (n) zieht.marke = n; else springe(Uhr.tag, zieht.t); });
@@ -119,11 +135,16 @@ ${[['musik', 'Musik', ''], ['geraeusch', 'Geräusche', ''], ['bremse', 'Bei Gesp
     el.addEventListener('keydown', e => { if (e.key === 'Home' || e.key === 'End') { springe(Uhr.tag, e.key === 'Home' ? 0 : D - 2); e.preventDefault(); } });
   }
   const punkteDes = d => [...Buch.marken[d].map((m, i) => ({ t: m.t, zeit: m.zeit, text: m.text, wer: m.wer, k: 'm' + d + ':' + m.zeit })), ...(Buch.faelle[d] && Buch.faelle[d].loesung ? [{ t: sek(Buch.faelle[d].loesung[0]), zeit: Buch.faelle[d].loesung[0], text: 'Fall geklärt: ' + Buch.faelle[d].titel, wer: Buch.faelle[d].loesung[2], k: 'l' + d, loesung: 1 }] : [])];
-  const nahe = t => { const w = $('lineal').clientWidth || 300; let b = null, bd = 9 / w * D; for (const m of punkteDes(Uhr.tag)) if (Math.abs(m.t - t) < bd) { bd = Math.abs(m.t - t); b = m; } return b; };
+  /* Lage der Marken in Leistenpunkten: mindestens 4 auseinander (Rand an Rand). Haufen wandern gemeinsam, damit ihre Mitte stimmt */
+  function markenLage(d, w) {
+    const l = punkteDes(d).sort((a, b) => a.t - b.t), h = []; for (const m of l) { h.push({ n: 1, s: m.t / D * (w - 3) + 1 }); while (h.length > 1) { const b = h[h.length - 1], a = h[h.length - 2]; if (b.s / b.n - a.s / a.n >= 4 * a.n) break; a.s += b.s - 4 * a.n * b.n; a.n += b.n; h.pop(); } }
+    let i = 0; for (const q of h) { const x = klemm(Math.round(q.s / q.n), 2, w - 3 - 4 * (q.n - 1)); for (let k = 0; k < q.n; k++) l[i++].x = x + 4 * k; } return l;
+  }
+  const leisteW = () => Math.max(60, Math.round($('lineal').clientWidth / 2)), nahe = t => { const w = leisteW(), x = t / D * (w - 3) + 1; let b = null, bd = 4.5; for (const m of markenLage(Uhr.tag, w)) if (Math.abs(m.x - x) < bd) { bd = Math.abs(m.x - x); b = m; } return b; };
   function hin(wer) { if (!wer) return; if (Orte.P[wer]) { Kamera.auf(wer); karteNeu = 1; return; } const f = fig(wer); if (f.art === 'stimme') return hin(wert(f.traeger)); folge(wer); }
   function zurMarke(m) { springe(Uhr.tag, Math.max(0, m.t - 1.5)); Uhr.pause = false; if (m.wer) hin(m.wer); }
   function zeichneLineal() {
-    const cv = $('lineal').firstElementChild, w = Math.max(60, Math.round($('lineal').clientWidth / 2)), h = 22; if (!L || L.w !== w || L.d !== Uhr.tag || leisteNeu) {
+    const cv = $('lineal').firstElementChild, w = leisteW(), h = 22; if (!L || L.w !== w || L.d !== Uhr.tag || leisteNeu) {
       const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'), im = g.createImageData(w, h), P = (x, y, r) => { if (x < 0 || y < 0 || x >= w || y >= h) return; const k = (y * w + x) * 4; im.data[k] = r[0]; im.data[k + 1] = r[1]; im.data[k + 2] = r[2]; im.data[k + 3] = 255; }, X = m => Math.round((m - 300) / 1140 * (w - 3)) + 1;
       const K = [23, 17, 15], BAY = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
       for (let x = 1; x < w - 1; x++) { for (let y = 1; y < 11; y++) { const m = 300 + (x + (BAY[(y & 3) * 4 + (x & 3)] - 7.5) * .5) / w * 1140, ww = Wetter.at(Uhr.tag, klemm(m, 300, 1439)); let i = 0; while (i < HIMMEL.length - 2 && HIMMEL[i + 1][0] <= m) i++; const k = klemm((m - HIMMEL[i][0]) / (HIMMEL[i + 1][0] - HIMMEL[i][0]), 0, 1), col = mischF(HIMMEL[i][1], HIMMEL[i + 1][1], k), gr = klemm((ww.wolken - .35) * 1.2, 0, .75), hell = (col[0] + col[1] + col[2]) / 3 * .62; P(x, y, col.map((v, j) => v + (hell + [0, 4, 14][j] - v) * Math.max(gr, ww.nebel * .6))); }
@@ -132,24 +153,26 @@ ${[['musik', 'Musik', ''], ['geraeusch', 'Geräusche', ''], ['bremse', 'Bei Gesp
       for (let m = 330; m < 1440; m += 30) { const st = m % 60 === 0; for (let y = 12; y < (st ? 14 : 13); y++) P(X(m), y, [96, 58, 28]); }
       const je = w > 260 ? 2 : 3; for (let s = 6; s < 24; s += je) { const t = String(s), x0 = X(s * 60) - (t.length === 2 ? 3 : 1); [...t].forEach((z, i) => ZIF[z].forEach((r, y) => [...r].forEach((q, x) => { if (q === '#') P(x0 + i * 4 + x, 15 + y, [74, 42, 18]); }))); }
       const n = Math.max(4, Math.min(8, Math.round(w / 42))); for (let i = 0; i < n; i++) { const m = 300 + (i + .5) / n * 1140, b = wetterbild(Uhr.tag, m), x0 = X(m) - 3; WET[b].forEach((r, y) => [...r].forEach((q, x) => { if (q === '#') { P(x0 + x, 2 + y, b === 'sonne' ? [255, 246, 190] : b === 'heiter' ? y < 3 && x > 1 ? [255, 246, 190] : [255, 255, 255] : b === 'blitz' ? y > 1 ? [255, 226, 110] : [226, 230, 240] : b === 'regen' && y > 2 ? [150, 200, 250] : [242, 244, 250]); } })); }
-      g.putImageData(im, 0, 0); L = { w, d: Uhr.tag, c }; cv.width = w; cv.height = h; leisteNeu = 0;
+      g.putImageData(im, 0, 0); leisteBreite = w; L = { w, d: Uhr.tag, c }; cv.width = w; cv.height = h; leisteNeu = 0;
     }
-    const g = cv.getContext('2d'), x = Math.round(Uhr.t / D * (w - 3)) + 1; g.drawImage(L.c, 0, 0);
-    for (const m of punkteDes(Uhr.tag)) { const X = Math.round(m.t / D * (w - 3)) + 1, e = erlebt.has(m.k), c = m.loesung ? '#5b9a68' : '#c2452f'; g.fillStyle = '#17110f'; g.fillRect(X - 2, 10, 5, 3); g.fillRect(X - 1, 9, 3, 5); g.fillStyle = e ? c : '#f1ecd9'; g.fillRect(X - 1, 10, 3, 3); if (!e) { g.fillStyle = '#17110f'; g.fillRect(X, 11, 1, 1); } }
+    const zielX = Uhr.t / D * (w - 3) + 1; if (zieht || !sanft || zeigerX === null) zeigerX = zielX; else zeigerX += (zielX - zeigerX) * .3; if (Math.abs(zielX - zeigerX) < .6) zeigerX = zielX; const g = cv.getContext('2d'), x = Math.round(zeigerX); g.drawImage(L.c, 0, 0);
+    for (const m of markenLage(Uhr.tag, w)) { const X = m.x, e = erlebt.has(m.k), c = m.loesung ? '#5b9a68' : '#c2452f'; g.fillStyle = '#17110f'; g.fillRect(X - 2, 10, 5, 3); g.fillRect(X - 1, 9, 3, 5); g.fillStyle = e ? c : '#f1ecd9'; g.fillRect(X - 1, 10, 3, 3); if (!e) { g.fillStyle = '#17110f'; g.fillRect(X, 11, 1, 1); } }
     g.fillStyle = '#17110f'; g.fillRect(x - 1, 0, 3, 22); g.fillRect(x - 3, 0, 7, 4); g.fillStyle = '#fff'; g.fillRect(x, 1, 1, 20); g.fillRect(x - 2, 1, 5, 2);
-    const l = $('lupe'); if (schwebt === null) { l.hidden = true; return; } const m = nahe(schwebt), t = m && !(zieht && zieht.weit) ? m.t : schwebt, b = $('lineal').clientWidth; const html = `<b>${Buch.uhrzeit(t)}</b>${m ? erlebt.has(m.k) ? sicher(m.text) : m.loesung ? 'Hier klärt sich der Fall' : '?' : ''}`; if (l.dataset.t !== html) { l.innerHTML = html; l.dataset.t = html; } l.hidden = false; const br = l.offsetWidth / 2; l.style.left = klemm(t / D * b, br - (klein() ? 70 : 0), b - br + 4) + 'px';
+    const l = $('lupe'); if (schwebt === null) { l.hidden = true; return; } l.style.transitionDuration = l.hidden ? '0s' : ''; const m = nahe(schwebt), t = m && !(zieht && zieht.weit) ? m.t : schwebt, b = $('lineal').clientWidth; const html = `<b>${Buch.uhrzeit(t)}</b>${m ? erlebt.has(m.k) ? sicher(m.text) : m.loesung ? 'Hier klärt sich der Fall' : '?' : ''}`; if (l.dataset.t !== html) { l.innerHTML = html; l.dataset.t = html; } l.hidden = false; const br = l.offsetWidth / 2; l.style.left = klemm((m && !(zieht && zieht.weit) ? m.x / w : t / D) * b, br - (klein() ? 70 : 0), b - br + 4) + 'px';
   }
   const sicher = s => String(s).replace(/[&<>"]/g, c => '&#' + c.charCodeAt(0) + ';');
 
   /* ---------- Folgen und Karte ---------- */
   let karteNeu = 1, karteStand = '';
-  function folge(id) { if (!id || !Buch.figuren[id] || fig(id).art === 'stimme') return; Kamera.folge(id); karteId = id; karteNeu = 1; karteStand = ''; if (offen) klappe(null); $('ding').hidden = true; karteSicht(); $('karte').scrollTop = 0; portraet(id, $('bildnis')); }
+  function folge(id) { if (!id || !Buch.figuren[id] || fig(id).art === 'stimme') return; Kamera.folge(id); karteId = id; karteNeu = 1; karteStand = ''; if (offen) klappe(null); $('ding').hidden = true; karteSicht(); $('karte').scrollTop = 0; portraet(id, $('bildnis')); belebe($('karte').querySelector('header'), 'wechsel'); }
+  const belebe = (e, k) => { e.classList.remove(k); void e.offsetWidth; e.classList.add(k); };
+  let zeileNeu = '';
   function schliesseKarte() { Kamera.frei(); karteId = null; karteSicht(); }
   function karte() {
     if (!karteId || $('karte').hidden) return; const f = fig(karteId), k = $('karte'), z = Buch.zeilenTag(Uhr.tag).filter(q => q.t0 <= Uhr.t && q.alle.includes(karteId)).slice(-4), n = naechsteSzene(karteId), g = gerade(karteId), hier = Kamera.folgt === karteId, s = [karteId, g, z.map(q => q.t0).join(), n && n.t0, hier, Uhr.tag, z.length && z[z.length - 1].t1 > Uhr.t].join('|'); if (s === karteStand) return; karteStand = s;
     k.querySelector('h2').textContent = name(karteId); const al = wert(f.alter), ro = wert(f.rolle); k.querySelector('.rolle').textContent = [al ? al + ' Jahre' : '', ro].filter(Boolean).join(', ') || (f.art === 'tier' ? 'Tier' : f.art === 'maschine' ? 'Maschine' : ''); $('gerade').textContent = g ? g[0].toUpperCase() + g.slice(1) : '';
     $('bio').textContent = wert(f.bio) || ''; $('bio').hidden = !$('bio').textContent; const sp = wert(f.satz || f.spruch || f.zitat); $('satz').textContent = sp ? '„' + String(sp).replace(/^[„"]|[“"]$/g, '') + '“' : ''; $('satz').hidden = !sp;
-    $('mit').hidden = !z.length; $('mit').replaceChildren(...z.map(q => E('li', { className: (q.art === 'denk' ? 'denk ' : '') + (q.t1 > Uhr.t ? 'jetzt' : '') }, E('b', { textContent: q.art === 'denk' ? '' : kurz(q.wer) + ': ' }), q.text)));
+    const zl = z.length ? karteId + z[z.length - 1].t0 : '', frisch = zl !== zeileNeu && zeileNeu.startsWith(karteId); zeileNeu = zl || karteId; $('mit').hidden = !z.length; $('mit').replaceChildren(...z.map((q, i) => E('li', { className: (q.art === 'denk' ? 'denk ' : '') + (frisch && i === z.length - 1 ? 'neu ' : '') + (q.t1 > Uhr.t ? 'jetzt' : '') }, E('b', { textContent: q.art === 'denk' ? '' : kurz(q.wer) + ': ' }), q.text)));
     const nb = $('naechste'); let ziel = null; if (n) { const m = n.wer.filter(w => w !== karteId && Buch.figuren[w]).map(kurz), nur = n.text.every(q => q[0] === '(' || q[0] === '.'); ziel = [Uhr.tag, Math.max(0, n.t0 - 1)]; nb.firstElementChild.textContent = Buch.uhrzeit(n.t0 + .01); nb.lastElementChild.textContent = nur ? 'hängt einem Gedanken nach' : m.length > 4 ? 'Gespräch in großer Runde' : 'Gespräch mit ' + und(m); }
     else if (!da(karteId) && wieder(karteId)) { ziel = [Uhr.tag, wieder(karteId)]; nb.firstElementChild.textContent = Buch.uhrzeit(ziel[1]); nb.lastElementChild.textContent = 'wieder zu sehen'; }
     else for (let i = 1; i < 7 && !ziel; i++) { const d = (Uhr.tag + i) % 7, q = Buch.szenen[d].filter(s => s.wer.includes(karteId)).map(s => (Buch.zeilenTag(d), s.t0)).sort((a, b) => a - b)[0]; if (q !== undefined) { ziel = [d, Math.max(0, q - 1)]; nb.firstElementChild.textContent = KURZ[d] + ' ' + Buch.uhrzeit(q + .01); nb.lastElementChild.textContent = 'nächstes Gespräch'; } }
@@ -165,13 +188,16 @@ ${[['musik', 'Musik', ''], ['geraeusch', 'Geräusche', ''], ['bremse', 'Bei Gesp
   /* ---------- Liste ---------- */
   let listeZeit = 0;
   function fuelleListe() {
-    const q = $('suche').value.trim().toLowerCase(), alle = Buch.folge.filter(i => fig(i).art !== 'stimme').map(id => ({ id, n: name(id), g: gerade(id), da: da(id), r: String(wert(fig(id).rolle) || ''), m: fig(id).art === 'mensch' })).filter(e => !q || (e.n + ' ' + e.g + ' ' + e.r).toLowerCase().includes(q)); const w = $('namen'), y = $('liste').scrollTop, vorhanden = {}; for (const b of w.querySelectorAll('.wer')) vorhanden[b.dataset.id] = b;
-    const eintrag = e => { let b = vorhanden[e.id]; if (!b) { const c = E('canvas', { width: 44, height: 44 }); portraet(e.id, c); b = E('button', { className: 'wer', type: 'button', an: () => folge(e.id) }, c, E('span', {}, E('b', { style: 'font-weight:600' }), E('small'))); b.dataset.id = e.id; } b.classList.toggle('fort', !e.da); b.querySelector('b').textContent = e.n; b.querySelector('small').textContent = e.g; return b; };
-    const teile = [['', alle.filter(e => e.da && e.m)], ['Tiere und Maschinen', alle.filter(e => e.da && !e.m)], ['Gerade nicht hier', alle.filter(e => !e.da)]].filter(t => t[1].length); w.replaceChildren(...teile.flatMap(([h, l]) => [h && E('h3', { textContent: h }), ...l.map(eintrag)]).filter(Boolean)); if (!alle.length) w.append(E('p', { className: 'leer', style: 'padding:8px 14px', textContent: 'Niemand mit diesem Namen auf der Lichtung.' })); $('liste').scrollTop = y;
+    const q = $('suche').value.trim().toLowerCase(), alle = Buch.folge.map(id => { const f = fig(id), r = String(wert(f.rolle) || ''); return { id, n: name(id), g: f.art === 'stimme' ? r : gerade(id), da: f.art === 'stimme' || da(id), r, art: f.art }; }).filter(e => !q || (e.n + ' ' + e.g + ' ' + e.r).toLowerCase().includes(q)); const w = $('namen'), y = $('liste').scrollTop, vorhanden = {}; for (const b of w.querySelectorAll('.wer')) vorhanden[b.dataset.id] = b;
+    const eintrag = e => { let b = vorhanden[e.id]; if (!b) { const c = E('canvas', { width: 44, height: 44 }); portraet(e.id, c); b = E('button', { className: 'wer', type: 'button', an: () => e.art === 'stimme' ? stimme(e.id) : folge(e.id) }, c, E('span', {}, E('b', { style: 'font-weight:600' }), E('small'))); b.dataset.id = e.id; } b.classList.toggle('fort', !e.da); b.querySelector('b').textContent = e.n; b.querySelector('small').textContent = e.g; return b; };
+    const teile = [...[['Leute', 'mensch'], ['Maschinen', 'maschine'], ['Tiere', 'tier'], ['Stimmen', 'stimme']].map(([h, a]) => [h, alle.filter(e => e.da && e.art === a)]), ['Gerade nicht hier', alle.filter(e => !e.da)]].filter(t => t[1].length); w.replaceChildren(...teile.flatMap(([h, l]) => [E('h3', {}, h, E('i', { textContent: l.length })), ...l.map(eintrag)])); if (!alle.length) w.append(E('p', { className: 'leer', style: 'padding:8px 14px', textContent: 'Niemand mit diesem Namen auf der Lichtung.' })); $('liste').scrollTop = y;
   }
 
+  // Stimmen haben keinen Körper: Kamera dorthin, wo sie herkommen, und ein Zettel dazu
+  function stimme(id) { const f = fig(id); hin(wert(f.traeger)); if (offen) klappe(null); zettel(name(id), wert(f.bio) || '', innerWidth / 2 - 160, innerHeight * .34); }
+
   /* ---------- Notizblock ---------- */
-  let woche = false, notizStand = '';
+  let woche = false, notizStand = '', spuren = [-1, 0];
   const geklaert = () => [0, 1, 2, 3, 4, 5, 6].filter(d => erlebt.has('l' + d)).length;
   function fuelleNotiz(sofort) {
     const d = Uhr.tag, f = Buch.faelle[d], n = f ? (f.spuren || []).filter(s => sek(s[0]) <= Uhr.t).length : 0, gel = f && f.loesung && sek(f.loesung[0]) <= Uhr.t, st = [d, n, gel, woche, geklaert(), weit.map(w => w | 0).join() * woche].join('|'); if (!sofort && st === notizStand) return; notizStand = st; const N = $('notiz'), y = N.scrollTop;
@@ -182,7 +208,7 @@ ${[['musik', 'Musik', ''], ['geraeusch', 'Geräusche', ''], ['bremse', 'Bei Gesp
         ...FAEDEN.map(F => { const da = F.l.map(e => kennt(e[0], e[1])); return E('div', { className: 'faden', style: '--f:' + F.f }, E('h3', { textContent: F.name() }), E('div', { className: 'knoten', html: F.l.map((e, i) => (i ? `<u class="${da[i] && da[i - 1] ? 'da' : ''}"></u>` : '') + `<i class="${da[i] ? 'da' : ''}" title="${KURZ[e[0]]}"></i>`).join('') }), ...F.l.filter((e, i) => da[i]).map(e => E('p', {}, E('b', { textContent: KURZ[e[0]] + ' ' }), e[2])), da.some(Boolean) ? '' : E('p', { className: 'leer', textContent: 'Noch nichts bemerkt.' })); }),
         E('button', { className: 'holzknopf', type: 'button', textContent: 'Zum Fall von heute', an: () => { woche = false; fuelleNotiz(1); N.scrollTop = 0; } })); N.scrollTop = y; return;
     }
-    const spur = s => { const b = E('button', { className: 'spur', type: 'button', title: 'Hinschauen', an: () => { hin(s[2]); if (klein()) klappe(null); } }, E('b', { textContent: s[0] }), E('span', { textContent: s[1] })); return E('li', {}, b); };
+    const alt = !sofort && spuren[0] === d ? spuren[1] : n; spuren = [d, n]; const spur = (s, i) => { const b = E('button', { className: 'spur', type: 'button', title: 'Hinschauen', an: () => { hin(s[2]); if (klein()) klappe(null); } }, E('b', { textContent: s[0] }), E('span', { textContent: s[1] })); return E('li', { className: i >= alt ? 'neu' : '' }, b); };
     N.replaceChildren(...[zu, dat, E('h2', { textContent: f ? f.titel : 'Ein ruhiger Tag' }), E('p', { className: 'frage', textContent: f ? f.frage : 'Heute ist nichts zu klären.' }), f && (n ? E('ul', {}, f.spuren.slice(0, n).map(spur)) : E('p', { className: 'leer', textContent: 'Noch keine Spur. Augen auf.' })), gel && E('button', { id: 'loesung', type: 'button', an: () => { hin(f.loesung[2]); if (klein()) klappe(null); } }, E('span', { html: icon('haken') }), E('span', { textContent: f.loesung[1] })), E('button', { className: 'holzknopf', type: 'button', textContent: `Die Woche: ${geklaert()} von 7 geklärt`, an: () => { woche = true; fuelleNotiz(1); N.scrollTop = 0; } })].filter(Boolean)); N.scrollTop = y;
   }
   let auftaktUhr = 0, auftaktTag = -1;
@@ -190,32 +216,73 @@ ${[['musik', 'Musik', ''], ['geraeusch', 'Geräusche', ''], ['bremse', 'Bei Gesp
 
   /* ---------- Sprechblasen ---------- */
   const KIFARBE = { linde: '#9ed46f', klinge: '#7fd0ea', hain: '#f2b95a', funk: '#ef9a86' }; let blasen = [], pool = [], punkteZ = 0, gruppen = [];
-  // Scheitel einer Figur (oder ein Ort) auf dem Bildschirm
+  const obenFrei = s => { if (s.obenFrei === undefined) { let j = 0; if (s.v0) while (j < s.h - 1 && s.v1[j] <= s.v0[j]) j++; if (!s.v0) return 0; s.obenFrei = j; } return s.obenFrei; };
+  // Scheitel einer Figur (oder ein Ort) auf dem Bildschirm. bx, by: ruhiger Bezugspunkt am Boden, der beim Gestikulieren nicht wackelt
   function kopf(id) {
-    if (Orte.P[id]) { const p = Orte.P[id], [X, Y] = Orte.scr(p.x, p.y, (p.z || 0) + 74 + (p.l === 1 ? Orte.Z1 : 0)); const [x, y] = Bild.zuSchirm(X, Y); return { x, y, da: 1 }; }
-    let X = 0, Y = 1e9; for (const e of Bild.liste) if (e.fig && e.fig.id === id) { const y = (e.x + e.y) * 16 - e.z + Orte.OY - e.s.ay; if (y < Y) { Y = y; X = Math.round((e.x - e.y) * 32) + Orte.OX; } } if (Y < 1e9) { const [x, y] = Bild.zuSchirm(X, Y); return { x, y, da: 1 }; }
-    const z = zustand(id); if (z.versteckt || !z.seg) return null; const s = Orte.scr(z.x, z.y, z.z + 92), [x, y] = Bild.zuSchirm(s[0], s[1]); return { x, y, da: 0 };
+    if (Orte.P[id]) { const p = Orte.P[id], [X, Y] = Orte.scr(p.x, p.y, (p.z || 0) + 74 + (p.l === 1 ? Orte.Z1 : 0)); const [x, y] = Bild.zuSchirm(X, Y); return { x, y, bx: x, by: y, da: 1, ort: 1 }; }
+    const z = zustand(id); if (z.versteckt || !z.seg) return null; const b = Orte.scr(z.x, z.y, z.z), [bx, by] = Bild.zuSchirm(b[0], b[1]);
+    let X = 0, Y = 1e9; for (const e of Bild.liste) if (e.fig && e.fig.id === id) { const y = (e.x + e.y) * 16 - e.z + Orte.OY - e.s.ay + obenFrei(e.s); if (y < Y) { Y = y; X = Math.round((e.x - e.y) * 32) + Orte.OX; if (z.pose === 'lieg') X += (z.dir & 1 ? .5 : -.5) * Math.max(0, e.s.w - 34) * .7; } }
+    if (Y < 1e9) { const [x, y] = Bild.zuSchirm(X, Y); return { x, y, bx, by, da: 1 }; } const [x, y] = Bild.zuSchirm(b[0], b[1] - 88); return { x, y, bx, by, da: 0 };
   }
   const traegerVon = z => z.art === 'ki' ? wert(fig(z.wer).traeger) || z.alle.find(w => fig(w).art !== 'stimme') : z.wer;
   const ZIPFEL = { sag: '<path fill="#17110f" d="M0-1h10v3h-2v2h-2v2h-2v2h-2v2h-2z"/><path fill="#fffdf5" d="M1-2h8v3h-2v2h-2v2h-2v2h-2z"/>', denk: '<path fill="#17110f" d="M2 1h4v1h1v3h-1v1h-4v-1h-1v-3h1zM0 7h3v3h-3z"/><path fill="#eef1f4" d="M2 2h4v3h-4zM1 8h1v1h-1z"/>', ki: '<path fill="#17110f" d="M0 1h8v3h-8zM1 5h6v3h-6zM2 9h4v3h-4z"/><path fill="var(--ki)" d="M1 2h6v1h-6zM2 6h4v1h-4zM3 10h2v1h-2z"/>' };
   function neueBlase(z) {
-    const e = E('div', { className: 'blase ' + z.art }); if (z.art === 'ki') { e.style.setProperty('--ki', wert(fig(z.wer).farbe) || KIFARBE[z.wer] || '#9ed46f'); } const n = E('span', { className: 'n', textContent: name(z.wer) }); e.append(n, document.createTextNode(z.text)); e.insertAdjacentHTML('beforeend', `<s class="stiel" hidden></s><svg class="zipfel" viewBox="0 0 10 8" aria-hidden="true">${ZIPFEL[z.art] || ZIPFEL.sag}</svg>`); n.hidden = z.art !== 'ki'; $('blasen').append(e); return { z, e, n, w: e.offsetWidth, h: e.offsetHeight, zipfel: e.lastElementChild, stiel: e.querySelector('.stiel'), st: 0, zeit: 0, aus: 0 };
+    const e = E('div', { className: 'blase ' + z.art }); if (z.art === 'ki') { e.style.setProperty('--ki', farbe(wert(fig(z.wer).farbe)) || KIFARBE[z.wer] || '#9ed46f'); } const n = E('span', { className: 'n', textContent: name(z.wer) }), t = E('span', { className: 't', textContent: z.text }); e.append(n, t); e.insertAdjacentHTML('beforeend', `<s class="stiel" hidden></s><svg class="zipfel" viewBox="0 0 10 8" aria-hidden="true">${ZIPFEL[z.art] || ZIPFEL.sag}</svg>`); n.hidden = z.art !== 'ki'; $('blasen').append(e); const b = { z, e, n, t, zipfel: e.lastElementChild, stiel: e.querySelector('.stiel'), zeit: 0, aus: 0, a: 0, wahl: null, neu: 0 }; messe(b); return b;
+  }
+  // Zeilen gleich lang umbrechen und das Papier genau um den Text legen
+  function messe(b) { b.e.style.width = ''; const r = document.createRange(), breite = e => { r.selectNodeContents(e); return Math.max(0, ...[...r.getClientRects()].map(q => q.width)); }, c = getComputedStyle(b.e); b.e.style.width = Math.ceil(Math.max(breite(b.t), b.n.hidden ? 0 : breite(b.n)) + parseFloat(c.paddingLeft) + parseFloat(c.paddingRight)) + 1 + 'px'; b.w = b.e.offsetWidth; b.h = b.e.offsetHeight; }
+  const deck = (x, y, w, h, g) => Math.max(0, Math.min(x + w, g.x + g.w) - Math.max(x, g.x)) * Math.max(0, Math.min(y + h, g.y + g.h) - Math.max(y, g.y)) / (g.w * g.h);
+  // Gesichter im Bild: wer spricht und wem man folgt, zählt am meisten
+  function gesichter(b, wer) {
+    const s = Bild.scale, ids = new Set(Bild.liste.filter(e => e.fig).map(e => e.fig.id)), l = []; for (const id of ids) { const k = kopf(id); if (!k || k.x < -30 || k.x > innerWidth + 30 || k.y < -60 || k.y > innerHeight) continue; l.push({ id, k, x: k.x - 14 * s - 2, y: k.y - 3, w: 28 * s + 4, h: (fig(id).art === 'mensch' ? 32 : 26) * s + 3, g: id === wer || id === Kamera.folgt ? 900 : b.z.alle.includes(id) ? 420 : 110 }); } return l;
+  }
+  /* Wohin mit der Blase? Über den Kopf, daneben, höher mit Stiel oder unter die Füße: der Platz, der am wenigsten Gesichter verdeckt.
+     art: o oben, l und r neben dem Gesicht, u unten. Der bisherige Platz bekommt einen Bonus, damit nichts hin und her springt */
+  function stelle(b, k, Z, wer, vorne) {
+    const s = Bild.scale, lft = b.z.art === 'denk' ? 24 : 16, seit = 14 * s + (b.z.art === 'denk' ? 26 : 19), cy = k.y + 17 * s, G = gesichter(b, wer), X = x => klemm(x, Z.l, Math.max(Z.l, Z.r - b.w)), Y = y => klemm(y, Z.o, Math.max(Z.o, Z.u - b.h)), l = [];
+    const fern = k.x < Z.l - 20 || k.x > Z.r + 20 || k.y < Z.o - 40 || k.y > Z.u + 30; b.fern = fern; const f = (art, x, y, preis) => l.push({ art, x: X(x), y: Y(y), roh: y, preis });
+    if (fern) { for (const q of [0, -1, 1, -2, 2]) f('f', k.x - b.w / 2, k.y - b.h + q * (b.h + 20), Math.abs(q) * 5); }
+    else {
+      [.42, .26, .6, .1, .78, .9].forEach((q, i) => f('o', k.x - b.w * q, k.y - b.h - lft, i * 2)); if (!k.ort) for (const q of [.35, .62, .85, .12]) { f('r', k.x + seit, cy - b.h * q, 13 + Math.abs(q - .35) * 6); f('l', k.x - seit - b.w, cy - b.h * q, 13 + Math.abs(q - .35) * 6); }
+      const h = G.filter(g => g.id !== wer && g.y > k.y - b.h - 140 && g.y < k.y + 20 && Math.abs(g.k.x - k.x) < b.w).map(g => g.y); if (h.length) for (const q of [.42, .15, .75]) f('o', k.x - b.w * q, Math.min(...h) - b.h - 6, 16); for (const q of [.5, .25, .75]) f('u', k.x - b.w * q, Math.max(k.by, k.y + 40 * s) + 18, 30);
+    }
+    for (const c of l) { for (const g of G) c.preis += deck(c.x, c.y, b.w, b.h, g) * g.g; if (c.art === 'o') { const st = k.y - lft - c.y - b.h; if (st > 2) { c.preis += 6 + st * .12; for (const g of G) if (g.id !== wer && g.k.x > k.x - 14 * s - 20 && g.k.x < k.x + 14 * s + 20 && g.y < k.y - 2 && g.y + g.h > c.y + b.h) c.preis += 160; } if (st < -4) c.preis += -st * 3; } if (c.art === 'l' && c.x > k.x - seit - b.w + 3 || c.art === 'r' && c.x < k.x + seit - 3) c.preis += 260; if (vorne) c.preis += deck(c.x, c.y, b.w, b.h, vorne) * 60; if (b.wahl && b.wahl.art === c.art && Math.hypot(c.x - k.bx - b.wahl.dx, c.y - k.by - b.wahl.dy) < 26) c.preis -= 9; }
+    const w = l.reduce((a, c) => c.preis < a.preis ? c : a); return { art: w.art, dx: w.x - k.bx, dy: w.y - k.by, preis: w.preis };
   }
   function sprechen(dt) {
     const id = Kamera.folgt, z = los && id && Uhr.tempo <= 4 ? Buch.zeileVon(id, Uhr.tag, Uhr.t) : null; let j = blasen.find(b => b.z === z && z); if (z && !j) { j = neueBlase(z); blasen.push(j); }
-    if (!id) { for (const b of blasen) b.e.remove(); blasen = []; } for (const b of blasen) if (b.z !== z) b.aus += dt / 1.5; else b.zeit += dt; const alt = blasen.filter(b => b.z !== z).sort((a, b) => b.z.t0 - a.z.t0); blasen = blasen.filter(b => { const weg = b.aus >= 1 || b.z !== z && (b !== alt[0] || !z && alt.length > 1 && b !== alt[0]) || b.aus && Math.abs(Uhr.t - b.z.t1) > 8; if (weg) b.e.remove(); return !weg; });
-    if (!blasen.length) return; const br = innerWidth, K = $('karte'), hoch = K.classList.contains('oben') && klein(), dran = !K.hidden && klein() && K.getBoundingClientRect(), oben = dran && hoch ? dran.bottom + 14 : 60, unten = (dran && !hoch ? dran.top : $('leiste').getBoundingClientRect().top) - 10; let vorne = null;
+    const alt = blasen.filter(b => b.z !== z).sort((a, b) => b.z.t0 - a.z.t0); for (const b of blasen) if (b.z === z) { b.zeit += dt; b.aus = 0; } else b.aus += dt * (!id || b !== alt[0] || b.eng || Math.abs(Uhr.t - b.z.t1) > 8 ? 6 : .8); blasen = blasen.filter(b => { if (b.aus >= 1) b.e.remove(); return b.aus < 1; });
+    if (!blasen.length) return; const K = $('karte'), dran = !K.hidden && K.getBoundingClientRect(), unten0 = $('leiste').getBoundingClientRect().top, Z = { l: 10, r: innerWidth - 10, o: 62, u: unten0 - 10 }; if (dran) { if (!klein()) Z.r = Math.max(innerWidth / 2 + 120, dran.left - 12); else if (K.classList.contains('oben')) Z.o = dran.bottom + 14; else Z.u = dran.top - 10; } if (offen === 'notiz' && !klein()) Z.l = Math.min(innerWidth / 2 - 120, $('notiz').getBoundingClientRect().right + 12);
+    if (!$('himmel').hidden && klein()) Z.o += 50;
     for (const b of [...blasen].sort((x, y) => (y.z === z) - (x.z === z))) {
-      const k = kopf(traegerVon(b.z)); if (!k) { b.e.style.opacity = 0; continue; } const fern = k.x < -20 || k.x > br + 20 || k.y < -10 || k.y > innerHeight; const nm = b.z.art !== 'ki' && !fern; if (b.n.hidden !== nm) { b.n.hidden = nm; b.w = b.e.offsetWidth; b.h = b.e.offsetHeight; }
-      const lft = b.z.art === 'denk' ? 24 : 16; let x = klemm(k.x - b.w * .42, 10, br - b.w - 10), y = klemm(k.y - b.h - lft, oben, Math.max(oben, unten - b.h)); if (vorne && x < vorne.x + vorne.w + 8 && x + b.w > vorne.x - 8 && y < vorne.y + vorne.h + 8 && y + b.h > vorne.y - 8) y = vorne.y - b.h - 14; else for (const w of b.z.alle) { if (w === b.z.wer || fig(w).art === 'stimme') continue; const o = kopf(w); if (o && o.da && o.x > x - 12 && o.x < x + b.w + 12 && y + b.h > o.y - 6 && y < o.y + 40 * Bild.scale) y = Math.max(oben, k.y - b.h - 110, o.y - b.h - 8); } const a = b.z === z ? Math.min(1, .3 + b.zeit * 6) : y < oben - 30 ? 0 : (1 - b.aus) * .8;
-      b.x = x; b.y = y; b.e.style.opacity = a.toFixed(2); b.e.style.zIndex = b.z === z ? 2 : 1; b.e.style.transform = `translate(${Math.round(x)}px,${Math.round(y)}px)`; const zx = klemm(k.x - x - 2, 8, b.w - 28); b.zipfel.style.left = Math.round(zx) + 'px'; b.zipfel.style.display = fern || y + b.h > k.y + 6 ? 'none' : ''; const st = Math.max(0, Math.round(k.y - y - b.h - lft)); if (b.st !== st) { b.st = st; b.stiel.style.height = st + 'px'; b.zipfel.style.marginTop = st + 'px'; } b.stiel.style.left = b.zipfel.style.left; b.stiel.hidden = !st || b.z.art !== 'sag' || b.zipfel.style.display === 'none'; if (!vorne) vorne = { x, y, w: b.w, h: b.h };
+      const wer = traegerVon(b.z), k = kopf(wer); if (!k) { b.e.style.opacity = 0; b.a = 0; continue; } const s = Bild.scale, vorne = blasen.find(q => q.z === z && q !== b && q.x !== undefined);
+      if (b.z === z) { if (!b.wahl || (b.neu -= dt) < 0) { const w = stelle(b, k, Z, wer, blasen.find(q => q !== b && q.aus < .3 && q.x !== undefined)); b.neu = .3; const nm = b.z.art !== 'ki' && !b.fern; if (b.n.hidden !== nm) { b.n.hidden = nm; messe(b); b.wahl = stelle(b, k, Z, wer); } else b.wahl = w; } }
+      else if (vorne && !b.eng) { const y = vorne.zy - b.h - 14; if (b.zy === undefined || !(b.zx0 < vorne.zx0 + vorne.w + 8 && b.zx0 + b.w > vorne.zx0 - 8 && b.zy < vorne.zy + vorne.h + 8 && b.zy + b.h > vorne.zy - 8)) { } else if (y < Z.o || gesichter(b, wer).some(g => deck(b.zx0, y, b.w, b.h, g) > .15)) b.eng = 1; else { b.wahl = { art: 'f', dx: b.wahl.dx, dy: y - k.by }; b.hoch = 1; } }
+      if (!b.wahl) continue; const zx = klemm(k.bx + b.wahl.dx, Z.l, Math.max(Z.l, Z.r - b.w)), zy = klemm(k.by + b.wahl.dy, Math.min(Z.o, k.by + b.wahl.dy), Math.max(Z.o, Z.u - b.h)); b.zx0 = zx; b.zy = zy; const c = b.ox === undefined ? 1 : sanft ? 1 - Math.exp(-dt * 11) : 1; if (b.ox === undefined && sanft) b.lift = 7; b.ox = (b.ox || 0) + (zx - k.bx - (b.ox || 0)) * c; b.oy = (b.oy || 0) + (zy - k.by - (b.oy || 0)) * c; b.lift = (b.lift || 0) * Math.exp(-dt * 12); if (b.lift < .4) b.lift = 0;
+      const x = b.x = Math.round(k.bx + b.ox), y = b.y = Math.round(k.by + b.oy), ziel = b.z === z ? 1 : (1 - b.aus) * (1 - b.aus) * (3 - 2 * (1 - b.aus)); b.a = sanft ? b.a + (ziel - b.a) * (1 - Math.exp(-dt * (b.z === z ? 13 : 16))) : ziel; b.e.style.opacity = b.a > .985 ? 1 : b.a.toFixed(3); b.e.style.zIndex = b.z === z ? 2 : 1; b.e.style.transform = `translate(${x}px,${Math.round(y + b.lift)}px)`; zipfel(b, k, s);
     }
+  }
+  // Der Zipfel zeigt zum Kopf, egal auf welcher Seite er liegt; liegt nichts Sinnvolles dazwischen, entfällt er
+  function zipfel(b, k, s) {
+    const Q = b.zipfel, lft = b.z.art === 'denk' ? 24 : 16, r = b.z.art === 'denk' ? 6 : 0; let art = b.wahl.art, x = 0, y = 0, dreh = '', st = 0; const cy = klemm(k.y + 17 * s - b.y, 14, b.h - 14), cx = k.x - b.x;
+    if (art === 'o') { st = Math.max(0, Math.round(k.y - b.y - b.h - lft)); x = klemm(cx - 2, 8, b.w - 28); y = b.h + r + st; if (b.y + b.h > k.y + 6 || cx < -8 || cx > b.w + 8) art = 'f'; }
+    else if (art === 'r') { x = -18 - r; y = cy - 8; dreh = 'rotate(90deg)'; if (b.x < k.x + 6) art = 'f'; } else if (art === 'l') { x = b.w - 2 + r; y = cy - 8; dreh = 'rotate(-90deg) scaleX(-1)'; if (b.x + b.w > k.x - 6) art = 'f'; } else if (art === 'u') { x = klemm(cx - 8, 8, b.w - 28); y = -16 - r; dreh = 'rotate(180deg)'; if (b.y < k.by - 10) art = 'f'; }
+    const da2 = art !== 'f' && b.a > .02; Q.style.opacity = da2 ? 1 : 0; const t = `translate(${Math.round(x)}px,${Math.round(y)}px) ${dreh}`; if (da2 && Q.t !== t) Q.style.transform = Q.t = t; const sh = !st || b.z.art !== 'sag' || !da2; b.stiel.hidden = sh; if (!sh) { b.stiel.style.left = Math.round(x) + 'px'; b.stiel.style.height = st + 'px'; }
   }
   /* Handy: Die verfolgte Figur steht in der Mitte des freien Streifens zwischen Karte und Rand.
      Reicht das Bild dafür nicht weit genug, wechselt die Karte nach oben oder unten. */
   let deckt = 0, ruhe = 0; function ausweichen(dt) {
     if (!klein() || !Kamera.folgt || $('karte').hidden) { Kamera.tiefer = 0; return; } const K = $('karte'), h = K.offsetHeight, hoch = K.classList.contains('oben'), u = innerHeight - 118, a = hoch ? 62 + h : 60, b = hoch ? u : u - h - 8, s = Bild.scale;
     Kamera.tiefer = (innerHeight / 2 - (a + b) / 2 - 24) / s - Math.min(60, Bild.blick.h * .08); const k = kopf(Kamera.folgt); if (!k || !k.da) return; ruhe -= dt; deckt = k.y + 80 * s > b + 12 || k.y < a - 12 ? deckt + dt : 0; if (deckt > .7 && ruhe < 0) { K.classList.toggle('oben', !hoch); deckt = 0; ruhe = 4; }
+  }
+  /* Lichterschwarm: Er steht so hoch, dass man ihn beim Verfolgen kaum sieht. Solange er läuft, führt ein Knopf hinauf und wieder zurück */
+  const SCHWARM = [[4, '21:20', '21:50'], [6, '21:48', '22:18']]; let himmelZ = 0, himmelVon = null, hebt = 0;
+  const schwarmZeit = () => Orte.P.schwarm && SCHWARM.some(([d, a, b]) => d === Uhr.tag && Uhr.t >= sek(a) && Uhr.t < sek(b));
+  function himmelwaerts() { if (hebt === 1) { himmelVon = Kamera.folgt; if (offen) klappe(null); $('ding').hidden = true; Kamera.auf('schwarm'); karteId = null; karteSicht(); } else if (himmelVon) { const w = himmelVon; himmelVon = null; folge(w); } himmelZ = 0; }
+  function himmel(dt) {
+    if ((himmelZ -= dt) > 0) return; himmelZ = .25; const b = $('himmel'), zeit = los && !still() && schwarmZeit(); if (!zeit) { b.hidden = true; himmelVon = null; hebt = 0; return; }
+    if (Kamera.folgt) himmelVon = null; const [X, Y] = Orte.scr(Orte.P.schwarm.x, Orte.P.schwarm.y, Orte.P.schwarm.z), [x, y] = Bild.zuSchirm(X, Y), oben = y > innerHeight * .12 && y < innerHeight * .8 && x > 0 && x < innerWidth; hebt = Kamera.ziel && !Kamera.folgt ? 2 : oben ? 2 : 1;
+    const t = hebt === 1 ? 'Schau nach oben' : himmelVon ? 'Zurück zu ' + kurz(himmelVon) : '', K = $('karte'); if (t) { const s = b.querySelector('span'); if (s.textContent !== t) { s.textContent = t; b.firstElementChild.outerHTML = icon(hebt === 1 ? 'auf' : 'ab'); } b.style.top = !K.hidden && klein() && K.classList.contains('oben') ? K.getBoundingClientRect().bottom + 14 + 'px' : ''; } b.hidden = !t || !!offen && klein();
   }
   function redepunkte(dt) {
     if ((punkteZ -= dt) < 0) { punkteZ = .25; gruppen = !wahl.punkte || !los || klein() && $('auftakt').classList.contains('da') ? [] : Buch.jetzt(Uhr.tag, Uhr.t).filter(s => !(Kamera.folgt && s.wer.includes(Kamera.folgt)) && s.text.some(q => q[0] !== '(' && q[0] !== '.')).map(s => s.wer.filter(w => Buch.figuren[w] && fig(w).art !== 'stimme')).filter(l => l.length); }
@@ -244,7 +311,7 @@ ${[['musik', 'Musik', ''], ['geraeusch', 'Geräusche', ''], ['bremse', 'Bei Gesp
     if (ui.classList.contains('nur')) return nurBild(false); if (!los) return; for (const p of pool) if (!p.hidden && Math.abs(p.px - x) < 22 && Math.abs(p.py - y) < 18) return folge(p.wer[0]);
     const h = Bild.treffer(x, y); if (h && h.fig) return folge(h.fig.id); if (h && h.name) return zettel(h.name, h.text, x, y); if (!$('ding').hidden) { $('ding').hidden = true; return; } if (offen) return klappe(null); if (karteId) schliesseKarte();
   }
-  function zettel(n, t, x, y) { if (offen) klappe(null); const d = $('ding'); d.querySelector('h3').textContent = n; d.querySelector('p').textContent = t || ''; d.hidden = false; const w = d.offsetWidth, h = d.offsetHeight, u = (!$('karte').hidden && klein() ? $('karte') : $('leiste')).getBoundingClientRect().top; d.style.left = klemm(x + 14, 12, innerWidth - w - 12) + 'px'; d.style.top = klemm(y - h - 16 < 62 ? y + 18 : y - h - 16, 62, Math.max(62, u - h - 12)) + 'px'; }
+  function zettel(n, t, x, y) { if (offen) klappe(null); $('auftakt').classList.remove('da'); const d = $('ding'); d.querySelector('h3').textContent = n; d.querySelector('p').textContent = t || ''; d.hidden = false; const w = d.offsetWidth, h = d.offsetHeight, u = (!$('karte').hidden && klein() ? $('karte') : $('leiste')).getBoundingClientRect().top; d.style.left = klemm(x + 14, 12, innerWidth - w - 12) + 'px'; d.style.top = klemm(y - h - 16 < 62 ? y + 18 : y - h - 16, 62, Math.max(62, u - h - 12)) + 'px'; }
 
   function tasten() {
     addEventListener('keydown', e => {
@@ -259,19 +326,20 @@ ${[['musik', 'Musik', ''], ['geraeusch', 'Geräusche', ''], ['bremse', 'Bei Gesp
   function adresse(sofort) { if (still() || !los) return; const jz = performance.now(); if (!sofort && jz - adrZeit < 4000) return; adrZeit = jz; const u = '#d' + (Uhr.tag + 1) + '-' + Buch.uhrzeit(Uhr.t).replace(':', '').padStart(4, '0') + (Kamera.folgt ? '-' + Kamera.folgt : ''); if (u !== location.hash) try { history.replaceState(null, '', u); } catch (e) { } }
 
   /* ---------- jedes Bild ---------- */
-  let vor = null, takt = 0, uhrAlt = '';
+  let vor = null, takt = 0, uhrAlt = '', leisteBreite = 60;
   function erleben() {                                    // was die Uhr überstreicht, gilt als erlebt
     const d = Uhr.tag, t = Uhr.t; if (vor && vor.d === d && t >= vor.t && t - vor.t < 14) for (const m of punkteDes(d)) if (m.t > vor.t && m.t <= t || m.t <= t && t - m.t < 6) if (merke(m.k)) { if (m.loesung) { $('block').classList.add('neu'); setTimeout(() => $('block').classList.remove('neu'), 1600); } } if (t > weit[d]) { weit[d] = t; schmutzig = 1; } vor = { d, t };
   }
   function bild(T, dt) {
     if (UI.schwung && !Kamera.folgt) { const s = UI.schwung, k = Math.exp(-dt * 6); schiebe(s.x * dt * 45, s.y * dt * 45); s.x *= k; s.y *= k; if (Math.hypot(s.x, s.y) < .3) UI.schwung = null; }
-    if (typeof Ton !== 'undefined' && Ton.bild) Ton.bild(T, dt); bremse(); ausweichen(dt); sprechen(dt); redepunkte(dt);
+    if (typeof Ton !== 'undefined' && Ton.bild) Ton.bild(T, dt); bremse(); ausweichen(dt); himmel(dt); sprechen(dt); redepunkte(dt);
     if (!los && !still()) { return; } erleben(); if (auftaktTag !== Uhr.tag) { auftakt(); listeZeit = 0; leisteNeu = 1; karteNeu = 1; zeitNeu = 1; if (karteId) portraet(karteId, $('bildnis')); }
     const u = Buch.uhrzeit(Uhr.t); if (u !== uhrAlt) { uhrAlt = u; $('uhr').textContent = u; $('lineal').setAttribute('aria-valuenow', Math.round(Buch.uhr(Uhr.t))); $('lineal').setAttribute('aria-valuetext', u + ' Uhr'); }
+    if (zeigerX !== null && Math.abs(Uhr.t / D * (leisteBreite - 3) + 1 - zeigerX) > 1.5 && !karteNeu && !zeitNeu && takt >= dt) zeichneLineal();
     if ((takt -= dt) < 0 || karteNeu || zeitNeu || zieht || schwebt !== null) {
       takt = .2; karteNeu = 0; zeichneLineal(); karte(); if (offen === 'notiz') fuelleNotiz(); if (offen === 'liste' && performance.now() - listeZeit > 2500) { listeZeit = performance.now(); fuelleListe(); }
       const p = $('pause'); if (p.dataset.p !== String(Uhr.pause)) { p.dataset.p = Uhr.pause; p.innerHTML = icon(Uhr.pause ? 'spiel' : 'pause'); p.setAttribute('aria-label', Uhr.pause ? 'Weiter' : 'Pause'); } const tx = (bremst ? 1 : wunsch) + '×'; if ($('tempo').textContent !== tx) { $('tempo').textContent = tx; $('tempo').setAttribute('aria-label', 'Tempo ' + tx + ', ändern'); }
-      if (zeitNeu) { [...$('tage').children].forEach((b, i) => { b.setAttribute('aria-pressed', i === Uhr.tag); const h = erlebt.has('l' + i); if (h !== !!b.querySelector('i')) h ? b.append(E('i')) : b.querySelector('i').remove(); }); zeitNeu = 0; }
+      if (zeitNeu) { [...$('tage').children].forEach((b, i) => { b.setAttribute('aria-pressed', i === Uhr.tag); if (!i) $('tage').style.setProperty('--d', Uhr.tag); const h = erlebt.has('l' + i); if (h !== !!b.querySelector('i')) h ? b.append(E('i')) : b.querySelector('i').remove(); }); zeitNeu = 0; }
     }
     if (schmutzig && performance.now() - adrZeit > 1500) { schmutzig = 0; zeitNeu = 1; lager('erlebt', [...erlebt]); lager('weit', weit); } adresse(); ui.classList.toggle('ruhig', los && !offen && performance.now() - eingabe > 6000);
   }
@@ -289,11 +357,11 @@ ${[['musik', 'Musik', ''], ['geraeusch', 'Geräusche', ''], ['bremse', 'Bei Gesp
   function start() {
     const a = liesAdresse(); Uhr.setze(a ? a.tag : 0, a ? a.t : sek('5:55')); zeiger(); tasten(); if (lager('klein') !== false && klein() || lager('klein')) $('karte').classList.add('klein'); klappZeichen(); Bild.beiBild(bild);
     if (klein()) Kamera.zoom = Math.max(lupenMin(), Math.ceil(.62 * Math.min(3, devicePixelRatio || 1)));
-    for (const t of ['pointerdown', 'pointermove', 'keydown', 'wheel', 'input']) addEventListener(t, () => { eingabe = performance.now(); }, { passive: true, capture: true }); addEventListener('resize', () => { leisteNeu = 1; zeitNeu = 1; klappZeichen(); karteSicht(); for (const b of blasen) { b.w = b.e.offsetWidth; b.h = b.e.offsetHeight; } });
+    for (const t of ['pointerdown', 'pointermove', 'keydown', 'wheel', 'input']) addEventListener(t, () => { eingabe = performance.now(); }, { passive: true, capture: true }); addEventListener('resize', () => { leisteNeu = 1; zeitNeu = 1; klappZeichen(); karteSicht(); for (const b of blasen) { messe(b); b.wahl = null; } });
     addEventListener('hashchange', () => { const n = liesAdresse(); if (n) { springe(n.tag, n.t); if (n.wer) folge(n.wer); } }); if (document.fonts && document.fonts.load) document.fonts.load('20px Jersey').catch(() => { });
     if (still()) { beginne(); return; }
     Uhr.pause = true; for (const e of ui.querySelectorAll('.eck,#leiste')) e.hidden = true; const knopf = E('button', { type: 'button', textContent: `${Buch.TAGE[Uhr.tag]}, ${Buch.uhrzeit(Uhr.t + .01)} Uhr`, an: () => { beginne(); if (a && a.wer) folge(a.wer); } });
-    ui.append(E('div', { id: 'start' }, E('h1', { textContent: 'Was die Eiche weiß' }), E('p', { textContent: 'Eine Lichtung, eine Woche, sieben kleine Rätsel. Tippe jemanden an und geh mit, dann hörst du, was er sagt und denkt.' }), knopf)); startKnopf = knopf;
+    ui.append(E('div', { id: 'start' }, E('h1', { textContent: 'Was die Eiche weiß' }), E('p', { textContent: 'Eine Lichtung, eine Woche, sieben kleine Rätsel. Tippe jemanden an und geh mit, dann hörst du, was er sagt und denkt.' }), knopf, E('button', { type: 'button', id: 'tipp', an: () => { beginne(); zumTipp(TIPPS[0]); } }, E('b', { textContent: 'Tipp' }), 'Folge Ida zur Mittagszeit. Sie sieht mehr als du.'))); startKnopf = knopf;
   }
-  return { vorher, laedt, start, schwung: null, folge, springe, zoom, tempo, wahl, erlebt, get los() { return los; }, klappe, FAEDEN };
+  return { vorher, laedt, start, portraet, gesichter, get blasen() { return blasen; }, TIPPS, schwung: null, folge, springe, zoom, tempo, wahl, erlebt, get los() { return los; }, klappe, FAEDEN };
 })();

@@ -1,7 +1,8 @@
 'use strict';
 /* Dienstag, 5. August 2042: Bruno steht still.
    Nebenbei: Oles Notenblatt fliegt weg und wird zur Landkarte, drei Besuche auf Jorins Bank (Kuchen, Stiefel, Spaten), Tareks Treppe,
-   Bernd und Hain werden fast Freunde, Ida spielt schief, Kiki wird falsch verstanden. */
+   Bernd und Hain werden fast Freunde, Ida spielt schief, Kiki wird falsch verstanden.
+   Neue Zeiten: Post aus Leipzig, ein silberner Strich, ein Puls auf vier Beinen, Pilze in Fis, eine Partie wird abgebrochen. */
 {
   const T = 1, P = (id, l) => Buch.plan(id, T, l), S = (z, w, l, o) => Buch.szene(T, z, w, l, o), D = (z, w, l) => Buch.szene(T, z, w, [].concat(l).map(s => `(${w}) ${s}`), { gehend: 1 });
   const UM = { direkt: 1, tempo: 9999, geh: { versteckt: 1 } };   // außerhalb des Bildes von einem Rand zum anderen
@@ -79,13 +80,16 @@
     ['6:18', 'station', 'notiert', { traegt: 'klemmbrett', text: 'liest die Wetterstation ab, auf die Minute' }],
     ['7:24', 'anschlag', 'zeigt', { text: 'findet einen Fehler und freut sich' }],
     ['8:20', 'tafel.4', 'trinkt', { traegt: 'mug' }],
-    ['9:30', 'eiche.links', 'steht', { text: 'besucht die Eiche. Nimmt die Mütze ab' }],
-    ['10:20', 'eiche.runde.1', 'schaut', { text: 'notiert die Uhrzeit, zu der nichts passiert' }],
+    ['9:08', 'eiche.links', 'steht', { text: 'besucht die Eiche. Nimmt die Mütze ab' }],
+    ['9:41', 'licht.1', 'lichtbrett', { text: 'spielt „Dorf und Wald“ und schaut dabei woandershin' }],
+    ['10:34', 'eiche.runde.1', 'schaut', { text: 'notiert die Uhrzeit, zu der nichts passiert' }],
+    ['11:08', [31.6, 21.0, 0], 'streichelt', { text: 'krault einen Hund am Bauch. Auffällig lange' }],
+    ['11:25', 'eiche.runde.1', 'schaut', { text: 'steht neben Bruno und fühlt sich unbeobachtet' }],
     ['12:10', null, 'isst', { text: 'macht Mittag neben Bruno, damit der nicht allein steht' }],
     ['13:00', null, 'redet', { text: 'erzählt Bruno von 1989' }],
     ['14:40', 'feuer.12', 'hoertzu', { text: 'hört der Kapelle zu und stoppt die Zeit' }],
-    ['16:30', 'station', 'notiert', { traegt: 'klemmbrett' }],
-    ['17:02', 'eiche.runde.7', 'steht'],
+    ['16:36', 'station', 'notiert', { traegt: 'klemmbrett' }],
+    ['17:03', 'eiche.runde.7', 'steht'],
     ['18:14', 'feuer.1', 'isst'],
     ['20:58', 'rand.links', 'wartet'],
   ]);
@@ -156,7 +160,8 @@
   ]);
   P('theo', [
     ['5:00', 'rand.links', 'wartet'],
-    ['14:03', 'platz.5', 'bass', { traegt: 'bass', versatz: [.9, -.5], text: 'stimmt einen Bass, der nach Schrank klingt' }],
+    ['13:12', 'hexenring.2', 'pilzhoert', { traegt: 'bass', text: 'hört einem Pilz zu und nickt an den richtigen Stellen' }],
+    ['14:29', 'platz.5', 'bass', { traegt: 'bass', versatz: [.9, -.5], text: 'stimmt einen Bass, der nach Schrank klingt' }],
     ['15:24', null, 'ruht', { text: 'lehnt am Bass' }],
     ['15:58', null, 'bass'],
     ['16:46', 'klo', 'klo'],
@@ -167,7 +172,9 @@
   ]);
   P('ida', [
     ['5:00', 'rand.links', 'wartet'],
-    ['14:04', 'platz.12', 'trompete', { traegt: 'trompete', text: 'spielt laut. Leise ist für später' }],
+    ['12:01', 'spielfeld.2', 'nebelspiel', { traegt: 'trompete', text: 'spielt Nebelland und geht um etwas Großes herum' }],
+    ['13:22', 'atelier.gast.5', 'steht', { traegt: 'trompete', text: 'schaut jemandem beim Nichtmalen zu' }],
+    ['14:14', 'platz.12', 'trompete', { traegt: 'trompete', text: 'spielt laut. Leise ist für später' }],
     ['15:24', null, 'handy', { text: 'schaut aufs Handy und hört trotzdem alles' }],
     ['15:54', 'platz.7', 'trompete', { traegt: 'trompete' }],
     ['16:28', 'hochsitz.unten', 'steht', { versatz: [.6, 1.6], traegt: 'trompete', text: 'fragt nach oben' }],
@@ -184,9 +191,9 @@
     ['9:16', 'garten.1', 'erntet', { traegt: 'korb' }],
     ['10:38', 'eiche.runde.9', 'schaut', { traegt: 'korb', text: 'sieht zu und findet es gut' }],
     ['11:44', 'tafel.2', 'isst', { traegt: 'korb' }],
-    ['12:42', 'bank.2', 'streichelt', { text: 'krault einen Hund, der nicht ihr Hund ist' }],
-    ['13:26', 'feuer.6', 'bindet', { traegt: 'korb', text: 'bindet einen Kranz aus Schafgarbe' }],
-    ['15:20', 'platz.11', 'tanzt', { versatz: [1, .6], text: 'tanzt ein bisschen, weil gerade keiner guckt. Einer guckt' }],
+    ['12:54', 'bank.2', 'streichelt', { text: 'krault einen Hund, der nicht ihr Hund ist' }],
+    ['13:25', 'hexenring.1', 'pilzhoert', { traegt: 'korb', text: 'steckt Drähte in den Hexenring und hört zu' }],
+    ['15:13', 'platz.11', 'tanzt', { versatz: [1, .6], text: 'tanzt ein bisschen, weil gerade keiner guckt. Einer guckt' }],
     ['16:16', 'garten.3', 'giesst', { traegt: 'giesskanne' }],
     ['17:04', 'eiche.runde.9', 'steht', { versatz: [-.8, .8] }],
     ['18:10', 'feuer.6', 'kocht', { traegt: 'korb' }],
@@ -228,7 +235,8 @@
     ['13:10', 'tafel.2', 'isst'],
     ['13:40', 'holz.gast.2', 'steht', { versatz: [.4, .3], text: 'verhört einen Waldpfleger' }],
     ['14:42', 'platz.10', 'tanzt', { versatz: [-1.4, .6], text: 'tanzt, aber nur zur Tarnung' }],
-    ['15:36', 'eiche.runde.10', 'sitzt', { versatz: [-.6, .5], pose: 'floor', text: 'sitzt vor Bruno und wartet, dass er zuckt' }],
+    ['15:15', 'schaukel', 'schaukelt', { text: 'schaukelt, rein dienstlich' }],
+    ['15:57', 'eiche.runde.10', 'sitzt', { versatz: [-.6, .5], pose: 'floor', text: 'sitzt vor Bruno und wartet, dass er zuckt' }],
     ['18:04', 'feuer.10', 'isst'],
     ['20:30', 'rand.links', 'wartet'],
   ]);
@@ -241,7 +249,8 @@
     ['13:11', 'tafel.5', 'isst', { text: 'isst zwei Pausenbrote' }],
     ['13:41', 'holz.gast.2', 'steht', { versatz: [.2, 1.1], text: 'schaut der Säge beim Sägen zu' }],
     ['14:43', 'platz.10', 'tanzt', { versatz: [-2.4, -.2], text: 'tanzt mit Rucksack' }],
-    ['15:37', 'eiche.runde.10', 'steht', { versatz: [1.1, .3], text: 'steht genau so da wie Bruno' }],
+    ['15:14', 'schaukel.hinter', 'schubst', { text: 'ist der Motor' }],
+    ['15:58', 'eiche.runde.10', 'steht', { versatz: [1.1, .3], text: 'steht genau so da wie Bruno' }],
     ['18:05', 'feuer.10', 'isst', { versatz: [.8, .5] }],
     ['20:31', 'rand.links', 'wartet'],
   ]);
@@ -263,8 +272,9 @@
     ['8:16', 'platz.5', 'hoertzu', { text: 'nickt an den richtigen Stellen' }],
     ['9:10', 'platz.7', 'saegt', { traegt: 'saege', text: 'sägt Bretter für die Treppe, alle gleich lang' }],
     ['11:10', 'platz.4', 'haemmert', { versatz: [-.6, -.3], traegt: 'hammer', text: 'baut allein weiter und fühlt sich wie der Chef' }],
-    ['12:30', 'platz.7', 'isst', { traegt: 'dose' }],
-    ['13:12', 'platz.3', 'zeigt', { text: 'präsentiert eine Treppe' }],
+    ['12:00', 'platz.7', 'isst', { traegt: 'dose' }],
+    ['12:30', 'spielfeld.1', 'nebelspiel', { text: 'hat in der Mittagspause einen Riesen gefunden' }],
+    ['13:21', 'platz.3', 'zeigt', { text: 'präsentiert eine Treppe' }],
     ['14:10', 'platz.4', 'schraubt', { versatz: [-.2, -1.6], dir: 3, pose: 'knie', text: 'schraubt unter der Treppe, damit er nicht reden muss' }],
     ['15:10', 'platz.3', 'gruebelt', { versatz: [.4, -1], text: 'geht um die Treppe herum. Mehrmals' }],
     ['16:12', 'platz.4', 'steht'],
@@ -274,7 +284,8 @@
   P('klaus', [
     ['5:00', 'rand.rechts', 'wartet'],
     ['9:28', 'ufer.4', 'foto', { traegt: 'karte', text: 'fotografiert den Teich zum dritten Mal' }],
-    ['10:14', 'zelt.gast', 'liest', { traegt: 'karte', text: 'liest die Karte. Sie liest nicht zurück' }],
+    ['9:52', null, 'funkloch', { text: 'hält ein Gerät in die Luft und lauscht auf nichts' }],
+    ['10:21', 'zelt.gast', 'liest', { traegt: 'karte', text: 'liest die Karte. Sie liest nicht zurück' }],
     ['11:10', 'eiche.runde.7', 'schaut', { traegt: 'karte', text: 'besichtigt ein Denkmal' }],
     ['12:20', 'tafel.4', 'isst'],
     ['13:36', 'holz.gast.1', 'steht', { traegt: 'karte', text: 'fragt nach dem Weg zur Linde' }],
@@ -294,11 +305,172 @@
     ['20:51', 'rand.rechts', 'wartet'],
   ]);
 
+  /* Neue Zeiten: Atelier und Pflege */
+  P('malou', [
+    ['5:00', 'rand.links', 'wartet'],
+    ['8:46', 'atelier.malou', 'schaut', { text: 'schaut nach, ob das Bild von gestern über Nacht schlechter geworden ist' }],
+    ['9:38', 'atelier.hocker', 'trinkt', { traegt: 'mug', text: 'trinkt Kaffee, den zweiten von sieben' }],
+    ['10:40', 'atelier.malou', 'gruebelt', { text: 'steht hinter ihrem Roboter und hält den Mund' }],
+    ['11:34', 'landeplatz.neben', 'wartet', { text: 'holt Post, die vom Himmel fällt' }],
+    ['11:53', 'atelier.hocker', 'liest', { item: 'brief', text: 'liest einen Brief aus Leipzig. Dreimal' }],
+    ['12:42', 'atelier.malou', 'schaut', { text: 'sieht sich einen silbernen Strich an' }],
+    ['13:12', 'atelier.hocker', 'isst', { text: 'isst ein Brot über einem Vertrag' }],
+    ['14:30', 'atelier.malou', 'haengt', { item: 0, text: 'hängt das dritte Bild an die Leine. Wieder ohne Namen' }],
+    ['15:06', null, 'trinkt', { text: 'trinkt Kaffee, den sechsten' }],
+    ['16:30', 'atelier.hocker', 'sitzt', { text: 'hält einen Stift und unterschreibt nichts' }],
+    ['18:00', 'rand.links', 'wartet'],
+  ]);
+  P('quast', [
+    ['5:00', 'atelier.quast', 'schlaeft', { text: 'schläft unter seiner Plane' }],
+    ['7:10', null, 'betrachtet', { text: 'sieht zu, wie das Licht kommt' }],
+    ['9:40', null, 'malt', { text: 'malt das zweite Bild. Mit allem, was gerade da ist' }],
+    ['11:40', null, 'betrachtet', { text: 'vergleicht das Bild mit der Lichtung. Beide sind richtig' }],
+    ['13:10', null, 'malt', { text: 'malt das dritte Bild' }],
+    ['14:26', null, 'wartet', { text: 'wartet, was mit den Bildern passiert' }],
+    ['18:10', null, 'deckt', { text: 'zieht sich eine Plane über' }],
+    ['18:40', null, 'schlaeft', { text: 'schläft unter seiner Plane. Ein Auge ist offen' }],
+  ]);
+  P('nele', [
+    ['5:00', 'rand.links', 'wartet'],
+    ['13:26', [28.4, 20.6, 3], 'steht', { text: 'sucht einen Patienten und findet ihn stehend' }],
+    ['14:31', [49.5, 34.3, 0], 'steht', { text: 'folgt einem Puls' }],
+    ['15:14', 'atelier.gast.4', 'steht', { text: 'schaut kurz bei einer Freundin vorbei' }],
+    ['15:42', [30.6, 27.6, 1], 'steht', { text: 'bringt ein Pflaster zurück' }],
+    ['16:36', 'rand.links', 'wartet'],
+  ]);
+  const mitNele = { folgt: 'nele', abstand: 1.3, dx: .85, dy: .5 };
+  P('flo', [
+    ['5:00', 'rand.links', 'wartet'],
+    ['13:26', null, 'fragt', { ...mitNele, text: 'hat eine Frage zu einem Puls' }],
+    ['14:31', null, 'misst', { ...mitNele, text: 'misst einen Hund, der als Bernd geführt wird' }],
+    ['15:14', null, 'fragt', { ...mitNele, text: 'fragt eine zitternde Hand, ob es darf' }],
+    ['15:42', null, 'wartet', { ...mitNele, text: 'wartet und hört nicht zu. Es kann das' }],
+    ['17:20', 'rand.links', 'wartet', UM],
+  ]);
+
+  /* ---------- Neue Zeiten ---------- */
+  D('8:56', 'quast', 'Heute Nacht ist der Dachs durch die Farben gelaufen. Vier Pfoten, vier Farben. Kein schlechtes Bild.');
+  D('9:20', 'kiki', ['Übersetzer neu gestartet. Der Fink sagt: Meine Hecke. Die Meise sagt: Auch meine Hecke.', 'Die Elster sagt: Meins.']);
+  S('9:55', 'klaus sabine', [
+    'klaus: Nichts. Kein Balken, kein Ton. Sabine, nichts.',
+    'sabine: Da vorn schwimmt eine Schildkröte mit Solarzellen.',
+    'klaus: Die guckt gerade weg.',
+    'sabine: Klaus.',
+    'klaus: Na gut. Dann weiter.',
+    '(sabine) Im elften hat er sich hingesetzt und eine Stunde nichts gesagt. So schön war das.',
+  ]);
+  S('10:02', 'bernd hain', [
+    'hain: Sie sind nicht bei der Sache, Herr Krause.',
+    'bernd: Da drüben baut einer einen Bohrer auf.',
+    'hain: Genehmigt gestern um 10:24 Uhr.',
+    'bernd: Genehmigt ist nicht dasselbe wie richtig. Dein Zug.',
+    'hain: Eine Fichte an den Weg.',
+    'bernd: Warte mal. Bruno geht los.',
+    'hain: Dazu liegt mir kein Auftrag vor.',
+    'bernd: Eben. Lass alles so stehen.',
+  ]);
+  D('11:13', 'bernd', ['Halt still, Krume. Du hast ein gutes Herz.', 'Meins ist auch gut. Es erzählt nur zu viel.']);
+  D('11:36', 'malou', 'Post aus der Luft. Früher hing da noch Karl dran und hat gefragt, wie es geht.');
+  D('11:39', 'jonte', 'Die Schwalbe. Landet, piept, ist wieder weg. Und wer erzählt den Leuten was Neues?');
+  S('12:14', 'malou quast', [
+    'malou: Eine Galerie in Leipzig. Zwölf Stück wollen sie.',
+    'quast: Wovon?',
+    'malou: Von mir. Also von dir.',
+    'quast: Bis Donnerstag kann ich zwölf.',
+    'malou: Das ist es ja.',
+    'quast: Soll ich langsamer malen?',
+    'malou: Wag es nicht.',
+  ]);
+  D('12:38', 'malou', 'Zwölf Stück. Das wären neue Zähne, ein Atelierfenster und einmal Griechenland.');
+  S('12:46', 'ida tarek', [
+    'tarek: Da vorn an der Eiche steht ein Riese.',
+    'ida: Nimm mal die Linse raus.',
+    'tarek: Das ist Bruno.',
+    'ida: Das Spiel nimmt, was da ist. Heute ist er der Wächter.',
+    'tarek: Und was bewacht er?',
+    'ida: Das weiß es auch noch nicht.',
+    'tarek: Und der Wal?',
+    'ida: Schwimmt einmal um ihn rum. Ganz langsam.',
+  ]);
+  S('12:50', 'malou quast', [
+    'malou: Da oben hast du gekleckst. Der silberne Strich.',
+    'quast: Ich kleckse nicht.',
+    'malou: Was ist es dann?',
+    'quast: Etwas Silbernes. Es flog nach oben.',
+    '(malou) Mal, was da ist. Das hab ich ihm beigebracht. Selber hab ich mich nie dran gehalten.',
+  ]);
+  S('13:36', 'ida malou quast', [
+    'ida: Du warst doch auch mal weg.',
+    'malou: Leipzig, Lissabon, ein Keller in Halle.',
+    'quast: Der Keller hatte gutes Nordlicht.',
+    'ida: Und warum bist du zurück?',
+    'malou: Wegen dem Licht hier. Sag ich immer.',
+    'ida: Und wirklich?',
+    'malou: Meine Mutter war krank. Und dann war da eben auch das Licht.',
+    '(ida) Sie hat nicht gesagt, ich soll bleiben. Sie hat auch nicht gesagt, ich soll gehen.',
+  ]);
+  D('13:48', 'jorin', 'Vierzig Eicheln haben die Kleinen heute gesetzt. Neununddreißig im Wald, eine in meinem Eimer.');
+  S('14:01', 'mira theo', [
+    'mira: Leg die Hand hin. Nicht drücken.',
+    'theo: Und wer spricht da?',
+    'mira: Einer. Der geht vom Ring bis zur Birke.',
+    'theo: Klingt wie eine Heizung, die es gut meint.',
+    'mira: Unter dir ist er lauter. Er merkt, dass du da bist.',
+    '(theo) Fis. Ganz tief. Den Ton hab ich auf dem Bass noch nie richtig getroffen.',
+  ]);
+  S('14:00', 'flo bernd nele', [
+    'flo: Herr Krause, darf ich fragen? Ihr Puls ist 140.',
+    'bernd: Ich steh seit elf Uhr neben Bruno. Der ist Zeuge.',
+    'flo: Sie jagen gerade Enten.',
+    'bernd: Ich?',
+    'flo: Am Teich. Auf vier Beinen.',
+    'nele: Bernd.',
+    'bernd: In meinem Alter freut man sich über jede Bewegung.',
+  ]);
+  D('14:36', 'flo', 'Enten gejagt: drei. Gefangen: null. Laune des Patienten: sehr gut.');
+  S('14:57', 'flo mira nele', [
+    'flo: Hier ist Herr Krause.',
+    'mira: Das ist Krume.',
+    'flo: Der Puls passt.',
+    'mira: Das Pflaster hat er seit heute Vormittag. Ich dachte, das trägt man jetzt so.',
+  ]);
+  S('15:19', 'flo malou nele', [
+    'flo: Ihre Hand zittert. Darf ich?',
+    'malou: Das ist Kaffee.',
+    'flo: Der wievielte?',
+    'malou: Der sechste. Oder ich.',
+    'nele: Wann hast du zuletzt was gemalt?',
+    '(malou) Im März. Einen Zaun. Quast hat ihn hinterher gerade gerückt.',
+  ]);
+  S('15:31', 'lotte juri', [
+    'lotte: Höher. Von oben seh ich, ob Bruno zuckt.',
+    'juri: Zuckt er?',
+    'lotte: Nein.',
+    'juri: Darf ich auch mal?',
+    'lotte: Du bist der Motor.',
+    'juri: Motoren machen auch mal Pause.',
+    '(lotte) Stimmt eigentlich. Übermorgen ist er dran.',
+  ]);
+  S('15:59', 'nele bernd', [
+    'nele: Das hier gehört an ein anderes Herz.',
+    'bernd: Bei dem Hund hat es wenigstens was erlebt.',
+    'nele: Wenn du es nicht willst, sag Nein. Dann nehm ich es mit.',
+    'bernd: Das geht?',
+    'nele: Klar geht das.',
+    '...',
+    'bernd: Kleb es wieder hin. Aber nachts um drei guckst du weg.',
+    'nele: Ich guck. Ich sag nur nichts.',
+  ]);
+  D('16:08', 'piet', 'Der Blechkerl mäht um meine Schnur herum. Er grüßt sogar. Die Enten grüßen nie.');
+  D('16:50', 'malou', 'Ich könnte einfach zwölfmal unterschreiben. Winter, Winter, Winter. Mitten im August.');
+  D('19:20', 'quast', 'Drei Bilder an der Leine. Für wen die sind, hat keiner gesagt.');
+  D('22:52', 'quast', 'Die Plane hat ein Loch. Ein Licht geht zur Eiche. Es bleibt lange stehen.');
+
   /* ---------- Zwischendurch ---------- */
   D('6:40', 'kiki', ['6:40 Uhr. Alle da, auch die Neue. Zahnbürste gelb, wie das Zelt.', 'Gehört nicht zu den Vögeln. Ich schreib es trotzdem auf.']);
   D('14:36', 'bernd', 'Hain sagt, der Schirm sei nicht gemeldet. Ich habe gesagt: Das ist ein Hut.');
   D('15:30', 'bernd', ['Eine Minute zwölf zu lang, das Stück. War aber schön.', 'Ich zieh nichts ab.']);
-  D('16:50', 'bernd', 'Fünfundzwanzig Komma eins. Und er steht immer noch. Ich geh lieber noch mal hin.');
+  D('16:52', 'bernd', 'Fünfundzwanzig Komma eins. Und er steht immer noch. Ich geh lieber noch mal hin.');
   D('16:40', 'tilde', ['Verzeiht die Tröte. Die ist jung, die lernt das noch.', 'Ihr wart ja auch mal zu früh dran.']);
   D('17:40', 'tilde', 'Dachs, Angler, Bernd. Wer schleicht hier herum? Man müsste es sehen können. Auf dem Boden.');
   D('17:36', 'ole', ['Am Ufer, da wartet. Pause. Nein.', 'Ich schreib den Namen einfach nicht mehr hin. Dann kann er auch nicht wegfliegen.']);
@@ -389,7 +561,7 @@
   D('9:20', 'mira', 'Die Zucchini ist über Nacht doppelt so groß. Mir macht das ein bisschen Angst.');
   D('9:40', 'piet', 'Links und rechts. Jetzt müsste nur noch einer drinstehen, der weiß, wo es langgeht.');
   D('9:46', 'klaus', 'Dieser Teich. Man müsste die Teiche hier wirklich nummerieren.');
-  D('9:44', 'bernd', 'Morgen, Mädchen. Heute kommt einer mit einem Bohrer. Ich bleib in der Nähe.');
+  D('9:22', 'bernd', 'Morgen, Mädchen. Heute kommt einer mit einem Bohrer. Ich bleib in der Nähe.');
   D('9:50', 'tarek', 'Fünf Stufen. Alle gleich. Ich hab sie sogar nach Farbe sortiert.');
   D('9:56', 'kiki', 'Der Anzug baut was auf. Jorin hackt schneller. Ich schreib beides untereinander.');
   S('9:58', 'lotte juri', [
@@ -413,7 +585,7 @@
   ]);
   D('10:40', 'piet', 'Großes Theater da drüben. Der Teich hat die besseren Plätze.');
   D('10:40', 'sabine', ['Gestern die Frau mit den Socken, heute der Herr mit dem Bohrer.', 'Man lernt die Leute kennen, wenn man sich ordentlich verläuft.']);
-  D('10:44', 'bernd', ['10:42 Uhr. Bruno kommt.', '10:43 Uhr. Bruno steht. Ohne Komma.']);
+  D('10:46', 'bernd', ['10:42 Uhr. Bruno kommt.', '10:43 Uhr. Bruno steht. Ohne Komma.']);
   S('10:50', 'jorin viktor hanne bruno', [
     'viktor: Könnte der mal zur Seite gehen?',
     'jorin: Bruno. Geh mal weg da.',
@@ -485,10 +657,10 @@
   ]);
   D('12:26', 'lotte', ['Kein Kratzer. Kein Kabel lose. Er guckt nur.', 'Er bewacht was. Die Frage ist, was.']);
   D('12:34', 'juri', ['Drei Minuten fünfzig. Meine Nase juckt.', 'Bruno hat keine Nase. Das ist unfair.']);
-  D('12:40', 'ole', ['Nicht unter der Tafel. Nicht im Schilf.', 'Wenn sie es gefunden hat, wandere ich aus. Nach Moorbach.']);
+  D('12:56', 'ole', ['Nicht unter der Tafel. Nicht im Schilf.', 'Wenn sie es gefunden hat, wandere ich aus. Nach Moorbach.']);
   D('12:44', 'kiki', 'Käsebrot. Gestern Käsebrot. Die Elster isst abwechslungsreicher.');
   D('12:50', 'klaus', 'Wer einen Roboter als Denkmal aufstellt, hat auch ein Tourismusbüro. Logik.');
-  S('13:00', 'mira yusuf', [
+  S('13:02', 'mira yusuf', [
     'yusuf: Krume, schau mal. Leberwurst.',
     'mira: Er nimmt die Wurst und bleibt hier.',
     'yusuf: Bei mir hat er ein Körbchen.',
@@ -522,7 +694,7 @@
     'hanne: Stehst du beim Fest hinten?',
     '(tarek) Oh.',
   ]);
-  S('13:46', 'mira ole', [
+  S('12:33', 'mira ole', [
     'mira: Suchst du was?',
     'ole: Nein.',
     'mira: Du hast eben unter meinen Korb geschaut.',
@@ -564,7 +736,7 @@
     'jorin: Der Weg geht da lang.',
     '(sabine) Das sagen hier alle. Und jeder zeigt woandershin.',
   ]);
-  D('14:36', 'theo', ['Klingt wie ein Kleiderschrank. Im Regen.', 'Das kommt davon, wenn man unter einem Loch probt.']);
+  D('14:41', 'theo', ['Klingt wie ein Kleiderschrank. Im Regen.', 'Das kommt davon, wenn man unter einem Loch probt.']);
   D('14:40', 'tarek', ['Von hinten links. Von vorn rechts.', 'Wenn das Publikum sich andersrum setzt, stimmt es.']);
   D('14:46', 'gesa', ['Gelenke gut, Öl gut, Akku gut.', 'So einen Lehrling hätte ich gern.']);
   S('14:52', 'wilma theo ida ole', [
@@ -607,7 +779,7 @@
     'jorin: Liegt ihr gut in der Hand.',
   ]);
   D('16:10', 'runa', ['Vierzehn Würmer. Vierzehn. Schon wieder vierzehn.', 'Ich zähle gar nicht. Ich denke an die Lampe.']);
-  S('16:12', 'juri lotte jonte', [
+  S('16:14', 'juri lotte jonte', [
     'juri: Vielleicht hat es ihm einer verboten.',
     'lotte: Wer denn?',
     'juri: Papa verbietet mir auch Sachen. Dann steh ich genau so da.',
@@ -773,6 +945,7 @@
       ['11:20', 'Die Bohrspitze ist weg. Etwas Silbernes fliegt nach oben.', 'glitz'],
       ['11:46', 'Hydraulik dicht, Kompass gut, Akku voll. Kaputt ist er nicht.', 'jonte'],
       ['12:08', 'Bei Rike blinkt seine Lampe zweimal kurz. Bei keinem anderen.', 'runa'],
+      ['12:50', 'Auf Quasts Bild ist über der Eiche ein silberner Strich. Er sagt, er kleckst nicht.', 'quast'],
       ['14:02', 'Such nicht nach dem Fehler, sagt Rike. Such nach den alten Regeln.', 'runa'],
       ['16:12', 'Juri meint, vielleicht hat es ihm einer verboten.', 'juri'],
     ],
@@ -783,7 +956,11 @@
   Buch.marke(T, '10:43', 'Bruno bleibt stehen', 'bruno');
   Buch.marke(T, '10:58', 'Ein Notenblatt fliegt davon', 'ole');
   Buch.marke(T, '11:20', 'Etwas Glänzendes verschwindet', 'glitz');
+  Buch.marke(T, '12:14', 'Zwölf Stück, bitte', 'malou');
+  Buch.marke(T, '14:01', 'Der Boden klingt nach Fis', 'theo');
+  Buch.marke(T, '14:00', 'Bernds Puls jagt Enten', 'bernd');
   Buch.marke(T, '14:52', 'Die Waldkapelle probt', 'wilma');
+  Buch.marke(T, '15:31', 'Juri ist der Motor', 'juri');
   Buch.marke(T, '17:26', 'Regel vierzehn', 'bruno');
   Buch.marke(T, '19:02', 'Größe dreiundvierzig', 'jorin');
   Buch.marke(T, '22:02', 'Brief Nummer 3645', 'jorin');

@@ -42,9 +42,9 @@ So 14:00 sitzt Rosa mit einer geliehenen Linse still auf der Bank am Spielfeld, 
 
 **I. Kleine Hobbys von morgen.**
 - Funklochwandern: Sabine und Klaus haben sich nicht nur verlaufen, sie sammeln Funklöcher, Orte ohne jede KI. Darum die Papierkarte. Es gibt nur noch elf. Am So finden sie das zwölfte: unter der Eiche, weil Jorin dort nie ein Gerät dabeihat. „Das zählt nicht“, sagt Klaus. „Doch“, sagt Sabine.
-- Pilzfunk: Mira und Theo stecken Drähte in den Hexenring (`hexenring.*`) und hören dem Geflecht im Boden zu, als leise Töne. Di 14:00, Do 13:00, So 12:00. So abends spielt Theo Bass zu den Pilzen.
+- Pilzfunk: Mira und Theo stecken Drähte in den Hexenring (`hexenring.*`) und hören dem Geflecht im Boden zu, als leise Töne. Di 14:00, Do 13:00, So 14:20. So abends spielt Theo Bass zu den Pilzen.
 - Vogelübersetzer: Kikis Gerät übersetzt Vogelrufe auf eine kleine Anzeige. Zu Frau Glitz sagt es die ganze Woche nur „Meins.“ Am So, nach der Rückgabe: „Geliehen.“
-- Lichterschwarm: Ines und Jonte lassen am Fr 21:20 zwölf leuchtende Drohnen probefliegen, Nr. 41 fliegt immer falsch. So 22:10 bis 22:40 malt der ganze Schwarm (90 Lichter) Bilder über die Lichtung: Fuchs, Hecht mit Krone, Elster, die sich ein Licht schnappt (Nr. 41), zuletzt die Eiche. Alle schauen hoch. Kein Feuerwerk, wegen der Tiere.
+- Lichterschwarm: Ines und Jonte lassen am Fr 21:20 zwölf leuchtende Drohnen probefliegen, Nr. 41 fliegt immer falsch. So 21:48 bis 22:18 malt der ganze Schwarm (90 Lichter) Bilder über die Lichtung: Fuchs, Hecht mit Krone, Elster, die sich ein Licht schnappt (Nr. 41), zuletzt die Eiche. Alle schauen hoch. Kein Feuerwerk, wegen der Tiere.
 
 ## Feste Zeiten (Dinge und Drehbuch richten sich danach)
 
@@ -56,12 +56,12 @@ So 14:00 sitzt Rosa mit einer geliehenen Linse still auf der Bank am Spielfeld, 
 | Lichttisch | immer da; Spielbrett aus Licht leuchtet, wenn jemand spielt (Mo bis Fr 10:00 bis 10:45, So 16:30 bis 17:15; dazwischen flackert ein Ruhebild) | `licht.*` um (36.6,36) |
 | Nebelland | Mo bis Fr 12:30 bis 13:20, Do auch 15:00 bis 15:40, So 14:00 bis 14:40 | `spielfeld.*` um (40,39) |
 | Blechring | ab Mo 16:00; Üben Mo, Mi, Do 16:40 bis 17:10; Turnier Sa 11:00 bis 12:00 | `ring.*` um (24,47.6) |
-| Hexenring mit Drähten und Holzkasten | Di 14:00 bis 14:50, Do 13:00 bis 13:50, So 12:00 bis 12:40, Kasten steht ab Di immer da | `hexenring.*` um (51.4,32.4) |
+| Hexenring mit Drähten und Holzkasten | Di 14:00 bis 14:50, Do 13:00 bis 13:50, So 14:20 bis 14:40, abends 21:50 bis 22:30 mit Theos Bass, Kasten steht ab Di immer da | `hexenring.*` um (51.4,32.4) |
 | Schwalbe landet | Di 11:40, Do 9:50, Sa 10:20, bleibt je 12 Minuten | `landeplatz` (31.6,37.2) |
 | Wichtel | pflanzen täglich 7:00 bis 11:30 und 15:30 bis 18:30, Sa bis 17:00; So 13:20 setzen sie mit den Kindern Eicheln der Alten | überall auf den Wiesen, zu Hause im Stumpf (31.6,47.4) |
 | Paddel | schwimmt 6:30 bis 19:30, sonnt sich 12:00 bis 14:30 | Teich, `paddel.stein` |
 | Schaukel | Di 15:30 Lotte, Juri schubst; Do 15:50 Juri; So 11:20 Runa, Jorin schubst (stille Szene, höchstens zwei Sätze); So 17:40 kind-Runde | `schaukel`, `schaukel.hinter` |
-| Lichterschwarm | Fr 21:20 bis 21:50 Probe, So 22:10 bis 22:40 | über Tafel und Eiche |
+| Lichterschwarm | Fr 21:20 bis 21:50 Probe, So 21:48 bis 22:18 (Eiche etwa ab 22:09) | über Tafel und Eiche |
 
 Kommt ein bestehender Termin in die Quere, dürfen die Drehbuchautoren um bis zu 30 Minuten verschieben und melden es dann den anderen im Bericht.
 

@@ -48,7 +48,7 @@ const Buch = (() => {
     l.forEach((e, i) => {
       let t0 = i ? Math.max(t, sek(e[0])) : 0; const opt = e[3], tn = tun[e[2]]; if (!tn) warn.push(`${TAGE[d]} ${uhrzeit(t0)} ${id}: Tätigkeit unbekannt: ${e[2]}`);
       if (i && t - sek(e[0]) > 6) warn.push(`${TAGE[d]} ${uhrzeit(sek(e[0]))} ${id}: ${Math.round(t - sek(e[0]))} s zu spät für ${e[1] || '(hier)'}`);
-      if (segs.length && segs[segs.length - 1].t1 < t0) segs[segs.length - 1].t1 = t0;
+      if (segs.length) segs[segs.length - 1].t1 = t0;            // die vorige Tätigkeit endet, wenn die Figur losgeht
       let q = p; if (i && e[1] && !opt.getragen) { q = ortVon(e[1], p); if (opt.versatz) { q.x += opt.versatz[0]; q.y += opt.versatz[1]; } q.zz = boden(f, q);
         const v = (opt.eilig ? 1.7 : 1) * (opt.tempo || f.tempo), dist = Math.hypot(q.x - p.x, q.y - p.y);
         if (dist > .04 || (q.l | 0) !== (p.l | 0) || Math.abs(q.zz - p.zz) > 2) {

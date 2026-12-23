@@ -40,7 +40,7 @@ const Teich = (() => {
     return c;
   }
   function graben() {
-    const T = PX.T, wo = obj(NOLINE | FLOOR | WASSER), uo = obj(NOLINE | FLOOR), fl = PX.flags, G = [0x6d9a3f, 0x7dac48, 0x5c8a3a];
+    const T = PX.T, wo = obj(NOLINE | FLOOR | WASSER), uo = obj(NOLINE | FLOOR), fl = PX.flags, G = [0x6d9a3f, 0x7dac48, 0x5c8a3a]; if (PX.leer) return;      // im Trockenlauf nur die Nummern belegen, sonst fehlt dem gebackenen Teich die Tiefe
     for (let sy = (KX + KY) * 16 - 4; sy < (KX + KB + KY + KH) * 16; sy++) { const Y = sy + T.oy; if (Y < 0 || Y >= T.h) continue;
       for (let sx = (KX - KY - KH) * 32; sx < (KX + KB - KY) * 32; sx++) { const X = sx + T.ox; if (X < 0 || X >= T.w) continue; const D = (sx + .5) / 32; let S0 = (sy + .5) / 16, q = zelle((S0 + D) / 2, (S0 - D) / 2); if (q < 0 || sd[q] > 1.5) continue;
         let S = S0 + 2 / 16, h = 0; for (let n = 0; n < 48; n++, S -= .25 / 16) { q = zelle((S + D) / 2, (S - D) / 2); if (q < 0) break; h = hoe[q]; if (16 * S - h <= sy + .5) break; } if (q < 0) continue;
@@ -60,7 +60,7 @@ const Teich = (() => {
       } }
   }
   // Unter Wasser: Farbe in die Wasserpixel mischen
-  function uw(sx, sy, c, a = .4) { const T = PX.T, X = Math.round(sx) + T.ox, Y = Math.round(sy) + T.oy; if (X < 0 || Y < 0 || X >= T.w || Y >= T.h) return; const i = Y * T.w + X; if (PX.flags[T.id[i]] & WASSER) T.col[i] = mix(T.col[i], c, a); }
+  function uw(sx, sy, c, a = .4) { if (PX.leer) return; const T = PX.T, X = Math.round(sx) + T.ox, Y = Math.round(sy) + T.oy; if (X < 0 || Y < 0 || X >= T.w || Y >= T.h) return; const i = Y * T.w + X; if (PX.flags[T.id[i]] & WASSER) T.col[i] = mix(T.col[i], c, a); }
   const S2 = (x, y, z = WZ) => [Math.round((x - y) * 32), Math.round((x + y) * 16 - z)];
   function versunken() {
     // Fahrrad von 2019, Stämme, Findlinge und Wasserpflanzen auf dem Grund
@@ -94,24 +94,24 @@ const Teich = (() => {
     for (const b of bl) { const c = ROSE[b.n % 4], ph = hash(b.n, 12) * 40; Ding.neu({ id: 'rose' + b.n, x: b.x, y: b.y, z: WZ + 2, name: 'Seerosenblüte', text: 'Kurz nach sieben offen, um acht am Abend wieder zu. Bei Regen bleibt sie beleidigt.', bild: T => { const m = T.min, auf = klemm((m - 400 - ph) / 60) * klemm((1180 + ph - m) / 60) * (T.w.regen > .3 ? .2 : 1); return blume(c, Math.round((1 - auf) * 4)); } }); }
   }
 
-  /* ---------- Schilf und Rohrkolben: 13 Neigungen, dazwischen wandert der Halm weich ---------- */
-  const STUFEN = 13, halme = [];
+  /* ---------- Schilf und Rohrkolben: 22 Neigungen, dazwischen wandert der Halm weich ---------- */
+  const STUFEN = 22, MITTE = 7, halme = [];
   function buschbild(art, v) {
-    const l = []; for (let p = 0; p < STUFEN; p++) l.push(model(130, 130, 60, 116, () => {
-      obj(NOLINE); const neig = (p - 4) * 1.7; let o = 0; const punkt = (X, Y, z, k, c) => put(Math.round(X), Math.round(Y), Math.round(z * .5) + k, c, 9);
+    const l = []; for (let p = 0; p < STUFEN; p++) l.push(null); const stufe = p => l[p] || (l[p] = model(130, 130, 60, 116, () => {
+      obj(NOLINE); const neig = (p - MITTE) * .97; let o = 0; const punkt = (X, Y, z, k, c) => put(Math.round(X), Math.round(Y), Math.round(z * .5) + k, c, 9);
       const blatt = (bx, by, H, kipp, c, w) => { o += 2; for (let i = 0; i <= H; i++) { const t = i / H, X = bx + kipp * t * t + neig * Math.pow(t, 1.8) * H / 78, Y = by - i + Math.abs(kipp) * t * t * .35, b = t > .8 ? 1 : w; punkt(X - 1, Y, i, o, mul(c, .34)); punkt(X + b, Y, i, o, mul(c, .3)); for (let k = 0; k < b; k++) punkt(X + k, Y, i, o + 1, mul(c, (k ? .84 : 1.18) * (.62 + .45 * t))); if (i === H) punkt(X, Y - 1, i, o, mul(c, .4)); } };
       const N = art === 'jung' ? 9 : 17, H0 = art === 'jung' ? 26 : art === 'kolben' ? 58 : 66, GR = art === 'schilf' ? [0x86a84a, 0x9ab552, 0x6f9742, 0xb3b45c] : [0x4f9146, 0x68a54a, 0x3f7d40, 0x86b24e];
       for (let n = 0; n < N; n++) { const r = k => hash(n, k, v * 7 + art.length), a = n / N, bx = (r(1) - .5) * 30, by = -7 + a * 14, H = H0 * (.62 + r(2) * .5), kipp = (bx * .5 + (r(3) - .5) * 26); blatt(bx, by, H, kipp, GR[r(4) * 4 | 0], 2);
         if (art === 'kolben' && n % 3 === 1) { const h = H0 + 12 + r(5) * 16, bk = bx * .2, X = t => bx + bk * t + neig * Math.pow(t, 1.8) * h / 78; o += 2; for (let i = 0; i <= h; i++) { const t = i / h, y = by - i; const kol = i > h - 24 && i < h - 7; if (kol) { const e = i < h - 22 || i > h - 9; for (let k = -2; k <= 3; k++) punkt(X(t) + k, y, i, o + 3, k === -2 || k === 3 ? 0x2a1610 : e ? 0x5a3420 : k === -1 ? 0xa86a3e : k === 2 ? 0x5a3420 : 0x7d4a2b); } else { punkt(X(t), y, i, o + 1, i > h - 8 ? 0xc9a65c : 0x7f9f4a); punkt(X(t) + 1, y, i, o, 0x31491f); } } }
         if (art === 'schilf' && n % 3 === 0) { const h = H0 + 16 + r(5) * 18, X = t => bx + bx * .25 * t + neig * Math.pow(t, 1.8) * h / 78; o += 2; for (let i = 0; i <= h; i++) { const t = i / h, y = by - i; punkt(X(t), y, i, o + 1, 0xb3a45c); punkt(X(t) + 1, y, i, o, 0x55502a); if (i > h - 20) { const f = (h - i) / 20, b = 1 + Math.sin(f * 3) * 4; for (let k = -b; k <= b; k++) { const q = hash(k | 0, i, n); if (q < .8) punkt(X(t) + k + 2 * (1 - f) + neig * .12, y + Math.abs(k) * .8, i, o + 3, Math.abs(k) > b - 1 ? 0x5f4636 : q < .3 ? 0xd9c08c : q < .55 ? 0xa67f62 : 0xc2a072); } } } } }
-    })); return l;
+    })); stufe(MITTE); PX.resume(PX.id + 24); return stufe;       // nur das gerade Bild gleich, die Neigungen bei Bedarf; die Nummern der früheren zwölf bleiben frei
   }
   function schilf() {
     const B = {}; for (const a of ['schilf', 'kolben', 'jung']) B[a] = [0, 1, 2].map(v => buschbild(a, v));
     const wo = [['schilf', 47.4, 16.9], ['schilf', 48.4, 16.7], ['schilf', 49.3, 17.0], ['kolben', 46.5, 16.9], ['kolben', 50.2, 17.5], ['schilf', 45.5, 17.0], ['jung', 44.8, 17.4], ['kolben', 42.4, 18.5], ['schilf', 41.8, 19.1], ['schilf', 41.3, 19.8], ['jung', 41.0, 20.6], ['jung', 43.1, 18.0],
       ['kolben', 52.6, 20.7], ['schilf', 52.8, 21.5], ['schilf', 52.7, 22.4], ['kolben', 52.4, 23.3], ['jung', 51.9, 24.1], ['schilf', 53.0, 20.0], ['jung', 42.6, 26.2], ['jung', 43.4, 26.5], ['jung', 49.4, 26.0], ['jung', 50.3, 25.5], ['jung', 46.0, 26.3], ['jung', 55.0, 14.9], ['kolben', 56.6, 14.2], ['jung', 55.4, 16.7], ['jung', 53.8, 18.2]];
-    wo.forEach(([a, x, y], n) => { let d = tief(x, y); for (let k = 0; k < 14 && Math.abs(d + .12) > .12; k++) { const s = (d + .12) * .5, l = Math.hypot(O.x - x, O.y - y); if (strecke(x, y) >= 0 || x > 53.6) break; x += (O.x - x) / l * s; y += (O.y - y) / l * s; d = tief(x, y); } const g = B[a][n % 3], z = Math.round(hoeheBei(x, y)); halme.push({ x, y, z, s: g[4] });
-      Ding.neu({ id: 'schilf' + n, x, y, z, name: a === 'kolben' ? 'Rohrkolben' : 'Schilf', text: a === 'kolben' ? 'Lotte hält sie für Würstchen am Stiel. Juri hat es ausprobiert.' : 'Es raschelt auch, wenn kein Wind geht. Meistens ist es eine Ente.', bild: T => { const t = Bild.P.zeit, w = T.w.wind, boe = Math.sin(t * .37 + (x + y) * .16) * .5 + .5; return g[klemm(Math.round(4 + w * 4.6 * (.55 + boe * .6) + Math.sin(t * (1 + w * 2.2) + x * .9 - y * .5) * (1 + w * 2.6) + Math.sin(t * 2.7 + y) * .5), 0, STUFEN - 1)]; } }); });
+    wo.forEach(([a, x, y], n) => { let d = tief(x, y); for (let k = 0; k < 14 && Math.abs(d + .12) > .12; k++) { const s = (d + .12) * .5, l = Math.hypot(O.x - x, O.y - y); if (strecke(x, y) >= 0 || x > 53.6) break; x += (O.x - x) / l * s; y += (O.y - y) / l * s; d = tief(x, y); } const g = B[a][n % 3], z = Math.round(hoeheBei(x, y)); halme.push({ x, y, z, s: g(MITTE) });
+      Ding.neu({ id: 'schilf' + n, x, y, z, name: a === 'kolben' ? 'Rohrkolben' : 'Schilf', text: a === 'kolben' ? 'Lotte hält sie für Würstchen am Stiel. Juri hat es ausprobiert.' : 'Es raschelt auch, wenn kein Wind geht. Meistens ist es eine Ente.', bild: T => { const t = Bild.P.zeit, w = T.w.wind, l = Wetter.lauf, boe = Math.pow(Math.sin(t * .37 + l * .7 - (x + y) * .22) * .5 + .5, 1.6); return g(klemm(Math.round(MITTE - 1 + w * 7 * (.35 + boe) + Math.sin(t + l * 2.2 - x * .9 + y * .5) * (1.5 + w * 3.4) + Math.sin(t * 2.7 + y * 3 + x) * .8), 0, STUFEN - 1)); } }); });
   }
 
   /* ---------- Steg ---------- */
@@ -161,8 +161,14 @@ const Teich = (() => {
       obj(); lathe(.4, -.2, 2, 8, .09, 0xd9d4c4, 0xf4f0e2); obj(NOLINE); line(1.35, 0, 13, 1.45, .1, 6, 0xd8c49a);
     });
   }
+  // Bild verschieben: Spalte i um fy(i) nach unten oder Zeile h über dem Fußpunkt um fx(h) nach rechts
+  function scheren(s, fy, fx) {
+    const R = 5, w = s.w + 2 * R, h = s.h + 2 * R, col = new Int32Array(w * h).fill(-1), dep = new Int16Array(w * h), self = s.self ? new Uint8Array(w * h) : null;
+    for (let j = 0; j < s.h; j++) { const dx = fx ? klemm(Math.round(fx(s.ay - j)), -R, R) : 0; for (let i = 0; i < s.w; i++) { const k = j * s.w + i; if (s.col[k] < 0) continue; const q = (j + R + (fy ? klemm(Math.round(fy(i)), -R, R) : 0)) * w + i + R + dx; col[q] = s.col[k]; dep[q] = s.dep[k]; if (self) self[q] = s.self[k]; } }
+    return { w, h, ax: s.ax + R, ay: s.ay + R, col, dep, self };
+  }
   function boot() {
-    const b = bootbild(); Ding.neu({ id: 'boot', x: BOOT.x, y: BOOT.y, z: () => WZ + Math.sin(Bild.P.zeit * .8) * (.7 + Bild.T.w.wind * 1.6) + Math.sin(Bild.P.zeit * 1.9) * Bild.T.w.wind, bild: b, name: 'Ruderboot „Kaiserjäger“', text: 'Piets Boot. Leckt nur, wenn man darüber spricht. Den Kaiser hat es zweimal gesehen und einmal gerammt.' });
+    const b = bootbild(), lage = [], nick = p => lage[p + 3] || (lage[p + 3] = scheren(b, i => p * (i - b.ax) / 46, null)); Ding.neu({ id: 'boot', x: BOOT.x, y: BOOT.y, z: () => WZ + Math.sin(Bild.P.zeit * .8) * (.7 + Bild.T.w.wind * 1.6) + Math.sin(Bild.P.zeit * 1.9) * Bild.T.w.wind, bild: T => nick(klemm(Math.round(Math.sin(Bild.P.zeit * .8 + 1.4) * (.9 + T.w.wind * 1.6) + Math.sin(Bild.P.zeit * 1.3) * (.35 + T.w.wind)), -3, 3)), name: 'Ruderboot „Kaiserjäger“', text: 'Piets Boot. Leckt nur, wenn man darüber spricht. Den Kaiser hat es zweimal gesehen und einmal gerammt.' });
     ringe.push([BOOT.x + 1.5, BOOT.y, 7], [BOOT.x - 1.35, BOOT.y - .2, 6]); info('Tau', 'Ein Palstek. Piet kann nur den einen Knoten, den aber blind.'); obj(NOLINE); line(BOOT.x - 1.25, BOOT.y + .3, 6, 45.55, SY0 - .1, 12, t => (t * 20 | 0) & 1 ? 0xd8c49a : 0xa98f62, 3, 1, 9, 30); info(null);
   }
 
@@ -176,13 +182,21 @@ const Teich = (() => {
     obj(LAUB); for (const [a, b, r] of aeste) { const k = a / 64; vine(x + k, y - k, b - 4, 34, 5, BIRKE, 40 + r); foliage(x + k, y - k, b, r, r * .72, r * 8, BIRKE); }
     Kit.block(x - .2, y - .2, x + .2, y + .2);
   }
+  // Auslenkung der Hängematte in Bildpunkten: [nach rechts, nach unten, Stufe]. Fragt eine Figur danach (sie liegt also drin), schaukelt sie etwas mehr
+  const MATTE = 8; let last = 0, lastZeit = -9, schwer = 0;
+  function wiege(T, liegt) {
+    const t = Bild.P.zeit, w = T.w.wind; if (liegt) schwer = t; const ziel = t - schwer < .3 && schwer ? 1 : 0, dt = t - lastZeit; if (dt > 0) { last += (ziel - last) * Math.min(1, dt * .8); lastZeit = t; }
+    const a = (1 + last * 2.2 + w * 6) * (.68 + .32 * Math.sin(t * .31)), p = klemm(Math.round(a * Math.sin(t * 2.1 + .5 * Math.sin(t * .4)) + w * 1.5), -MATTE, MATTE); return [p, Math.round(p / 2 - p * p / 76), p];
+  }
   function haengematte() {
     const [x, y0] = B1, y1 = B2[1], STR = [0xd8593f, 0xf3e2b8, 0x2f8f8a, 0xf3e2b8, 0xe8a83c, 0xf3e2b8], bilder = [];
-    for (let p = 0; p < 8; p++) { const sw = Math.sin(p / 8 * 6.283) * .05; bilder.push(model(260, 220, 130, 130, () => { obj(); const zt = t => 60 - 38 * 4 * t * (1 - t) * (.92 + .08 * Math.sin(t * 3.14)), yy = t => (t - .5) * (y1 - y0 - .3), setz = (X, t, z, c) => put(Math.floor((X - yy(t)) * 32), Math.round((X + yy(t)) * 16 - z), Math.round(48 * (X + yy(t)) + z), c, 9);
-      for (let i = 0; i <= 330; i++) { const t = i / 330, am = 4 * t * (1 - t); if (t < .15 || t > .85) { const e = t < .5 ? .15 : .85, k = Math.abs(t - e) / .15; if (i % 2) continue; for (let q = -3; q <= 3; q++) setz(q / 3 * .38 * (1 - k) + sw * am, t, zt(t), q % 2 ? 0xe9dcc0 : 0x8f7a55); continue; }
-        for (let q = -26; q <= 26; q++) { const b = q / 26, w = .43 - .06 * Math.cos((t - .5) * 6), fr = Math.abs(q) > 24, c = fr ? (i & 3 ? 0xf3e2b8 : 0xb79f72) : STR[Math.floor((t - .15) / .7 * 24) % 6]; setz(b * w + sw * am, t, zt(t) + b * b * 11 - 2, mul(c, b < -.3 ? .8 : b > .55 ? 1.12 : (i % 14) < 1 ? .86 : 1)); } }
-      obj(); const t = .26; box(-.24 + sw, yy(t) - .17, zt(t) + 1, .24 + sw, yy(t) + .17, zt(t) + 7, (u, v, W, H) => u < 1 || v < 1 || u > W - 1 || v > H - 1 ? 0xb9d2dc : 0xeaf3f4, 0xb9d2dc); })); }
-    Ding.neu({ id: 'haengematte', x, y: (y0 + y1) / 2, z: 0, bias: -14, bild: T => { const w = T.w.wind; return bilder[w < .12 ? Math.round(Math.sin(Bild.P.zeit * .9) + 9) % 8 : Math.floor(Bild.P.zeit * (.7 + w) * 2.2) % 8]; }, name: 'Hängematte', text: 'Gehört allen. Steht so im Protokoll der Genossenschaft, Punkt 7, nach vierzig Minuten Aussprache.' });
+    // Pendel um die Aufhängung: eine Stufe je Bildpunkt Auslenkung, erst bei Bedarf gezeichnet. Beim Ausschwingen hebt sich die Matte und kippt nach innen
+    const bild = p => bilder[p + MATTE] || (bilder[p + MATTE] = model(260, 220, 130, 130, () => { obj(); const sw = p / 32, kipp = p / 38, heb = p * p / 76, zt = t => 60 - 38 * 4 * t * (1 - t) * (.92 + .08 * Math.sin(t * 3.14)) + heb * 4 * t * (1 - t), yy = t => (t - .5) * (y1 - y0 - .3), setz = (X, t, z, c) => put(Math.floor((X - yy(t)) * 32), Math.round((X + yy(t)) * 16 - z), Math.round(48 * (X + yy(t)) + z), c, 9);
+      for (let i = 0; i <= 330; i++) { const t = i / 330, am = 4 * t * (1 - t); if (t < .15 || t > .85) { const e = t < .5 ? .15 : .85, k = Math.abs(t - e) / .15; if (i % 2) continue; for (let q = -3; q <= 3; q++) setz(q / 3 * .38 * (1 - k) + sw * am, t, zt(t) + q * 5 * (1 - k) * kipp, q % 2 ? 0xe9dcc0 : 0x8f7a55); continue; }
+        for (let q = -26; q <= 26; q++) { const b = q / 26, w = .43 - .06 * Math.cos((t - .5) * 6), fr = Math.abs(q) > 24, c = fr ? (i & 3 ? 0xf3e2b8 : 0xb79f72) : STR[Math.floor((t - .15) / .7 * 24) % 6]; setz(b * w + sw * am, t, zt(t) + b * b * 11 - 2 + b * w * 39 * kipp * am, mul(c, b < -.3 ? .8 : b > .55 ? 1.12 : (i % 14) < 1 ? .86 : 1)); } }
+      obj(); const t = .26, am = 4 * t * (1 - t), so = sw * am; box(-.24 + so, yy(t) - .17, zt(t) + 1, .24 + so, yy(t) + .17, zt(t) + 7, (u, v, W, H) => u < 1 || v < 1 || u > W - 1 || v > H - 1 ? 0xb9d2dc : 0xeaf3f4, 0xb9d2dc); }));
+    PX.resume(PX.id + 24);                                 // so viele Nummern belegten früher die acht fertigen Bilder; das gebackene Bild rechnet damit
+    Ding.neu({ id: 'haengematte', x, y: (y0 + y1) / 2, z: 0, bias: -14, bild: T => bild(wiege(T)[2]), name: 'Hängematte', text: 'Gehört allen. Steht so im Protokoll der Genossenschaft, Punkt 7, nach vierzig Minuten Aussprache.' });
     info('Vergessenes Buch', '„Der Graf im Moor“, Seite 112, Eselsohr. Liegt seit drei Sommern hier und wird immer woanders weitergelesen.'); Kit.bookstack(x + .75, 22.0, 0, 2); obj(); lathe(x + .8, 22.5, 0, 9, t => .07 + .02 * t, 0xf0b84a, (dx, dy) => Math.hypot(dx, dy) > .75 ? 0xffdf98 : 0xe88f2a);
   }
 
@@ -218,7 +232,8 @@ const Teich = (() => {
   }
   function boje() {
     const s = [0, 1].map(an => model(40, 60, 20, 44, () => { obj(); lathe(0, 0, 0, 8, t => .2 + .06 * Math.sin(t * 3.14), (dx, t) => Math.abs(t - .5) < .16 ? 0xf6f0e0 : 0xf0b52e, 0xf7cf5e); obj(); lathe(0, 0, 8, 12, .035, 0x4a5560); obj(); box(-.13, -.13, 15, .13, .13, 17, 0x24406a, 0x3a5f94); obj(an ? GLOW : 0); lathe(0, 0, 20, 4, .055, an ? 0xff7a50 : 0x8a3a2c, an ? 0xffd0a0 : 0xa04a38); }));
-    Ding.neu({ id: 'boje', x: 49.6, y: 21.0, z: () => WZ + 1 + Math.sin(Bild.P.zeit * 1.1 + 2) * (.8 + Bild.T.w.wind * 2), bild: () => s[Bild.P.zeit % 2.4 < .25 ? 1 : 0], name: 'Messboje', text: T => `Wassertemperatur ${(19.4 + 2.2 * Math.sin((T.min - 640) / 1440 * 6.283) + (T.tag === 5 && T.min > 1200 ? -1.3 : 0)).toFixed(1).replace('.', ',')} Grad. Hain veröffentlicht sie stündlich, Mira steckt lieber den Zeh hinein.` }); ringe.push([49.6, 21.0, 6]);
+    const kipp = {}, neige = (a, p) => kipp[a * 20 + p] || (kipp[a * 20 + p] = scheren(s[a], null, h => p * Math.max(0, h) / 22));
+    Ding.neu({ id: 'boje', x: 49.6, y: 21.0, z: () => WZ + 1 + Math.sin(Bild.P.zeit * 1.1 + 2) * (.8 + Bild.T.w.wind * 2), bild: T => { const t = Bild.P.zeit; return neige(t % 2.4 < .25 ? 1 : 0, klemm(Math.round(Math.sin(t * 1.45) * (1.3 + T.w.wind * 2.6) + Math.sin(t * .9 + 1) * .8), -4, 4)); }, name: 'Messboje', text: T => `Wassertemperatur ${(19.4 + 2.2 * Math.sin((T.min - 640) / 1440 * 6.283) + (T.tag === 5 && T.min > 1200 ? -1.3 : 0)).toFixed(1).replace('.', ',')} Grad. Hain veröffentlicht sie stündlich, Mira steckt lieber den Zeh hinein.` }); ringe.push([49.6, 21.0, 6]);
   }
 
   /* ---------- Frösche ---------- */
@@ -243,7 +258,7 @@ const Teich = (() => {
     karte(); info('Der Lindmoorer Teich', 'Vier Meter tief, sagt die Genossenschaft. Sieben, sagt Piet. Der Kaiser sagt nichts.'); graben(); versunken(); yield; info(null); seerosen(); kleinkram(); yield; steg(); angelplatz(); entenhaus(); yield;
     birke(...B1, 118, 0); birke(...B2, 104, 1); info(null); yield; schilf(); yield; boot(); boje(); haengematte(); froesche(); wege(); info(null);
   }
-  return { bauen, tief, nah, strecke, WZ, BZ, KASKADE, ringe, lichter, halme, huepfer, S2 };
+  return { bauen, tief, nah, strecke, WZ, BZ, KASKADE, ringe, lichter, halme, huepfer, S2, wiege };
 })();
 
 /* ---------- Bewegte Wasseroberfläche ----------
@@ -252,7 +267,7 @@ const Teich = (() => {
 const Wasser = (() => {
   const { W, H, OX, OY } = Orte, klemm = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v, hash = PX.hash, WZ = Teich.WZ;
   const SN = new Float32Array(1024); for (let i = 0; i < 1024; i++) SN[i] = Math.sin(i / 1024 * 6.28318);
-  let zeilen = [], px, py, pd, pr, pq, pu, ps, tiefe = [], y0 = 0;
+  let zeilen = [], px, py, pd, pr, pq, pu, ps, tiefe = [], gischt = [], y0 = 0;
   function init(G) {
     const { id, dep, col } = G.t, fl = PX.flags, l = [], an = Teich.S2, spiegel = new Int32Array(W * H);
     // Spiegelbild: jeder Pixel über dem Boden wirft sein Bild um die Höhe über dem Wasser nach unten
@@ -261,7 +276,7 @@ const Wasser = (() => {
     for (const h of Teich.halme) { const [bx, by] = an(h.x, h.y, h.z), s = h.s; for (let j = 0; j < s.h; j++) for (let i = 0; i < s.w; i++) { const c = s.col[j * s.w + i]; if (c < 0) continue; const X = bx + OX - s.ax + i, Y = by + OY + (s.ay - j) + 2; if (X < 0 || X >= W || Y < 0 || Y >= H) continue; const q = Y * W + X; if (id[q] && fl[id[q]] & PX.WASSER) spiegel[q] = -c - 1; } }
     zeilen = new Int32Array(H + 1); for (let y = 0; y < H; y++) { zeilen[y] = l.length; if (y >= Y0) for (let x = X0; x < W; x++) { const i = y * W + x; if (id[i] && fl[id[i]] & PX.WASSER) l.push(i); } } zeilen[H] = l.length;
     const n = l.length; px = new Int16Array(n); py = new Int16Array(n); pd = new Int16Array(n); pr = new Int32Array(n); pq = new Float32Array(n); pu = new Float32Array(n); ps = new Float32Array(n);
-    l.forEach((i, k) => { const x = i % W, y = i / W | 0, sy = y - OY + .5, S = (dep[i] + sy) / 64, D = (x - OX + .5) / 32, u = (S + D) / 2, v = (S - D) / 2; px[k] = x; py[k] = y; pd[k] = dep[i] + 1; pr[k] = spiegel[i]; pq[k] = Teich.tief(u, v); ps[k] = Teich.strecke(u, v); pu[k] = klemm((y - 1290) / 260); if (pq[k] < -1.6 && ps[k] < 0) tiefe.push(k); });
+    l.forEach((i, k) => { const x = i % W, y = i / W | 0, sy = y - OY + .5, S = (dep[i] + sy) / 64, D = (x - OX + .5) / 32, u = (S + D) / 2, v = (S - D) / 2; px[k] = x; py[k] = y; pd[k] = dep[i] + 1; pr[k] = spiegel[i]; pq[k] = Teich.tief(u, v); ps[k] = Teich.strecke(u, v); pu[k] = klemm((y - 1290) / 260); if (pq[k] < -1.6 && ps[k] < 0) tiefe.push(k); if (ps[k] >= 0 && Math.abs(ps[k] - Teich.KASKADE - .3) < .16) gischt.push(k); });
   }
   // flache Ellipse als Ring auf dem Wasser
   function ring(P, X, Y, r, c, a) { const n = Math.max(8, r * 4 | 0); for (let i = 0; i < n; i++) { const w = i / n * 6.283; P.dot(Math.round(X + Math.cos(w) * r), Math.round(Y + Math.sin(w) * r * .5), 3 * (Y + Math.sin(w) * r * .5 - OY) + 4 * WZ + 6, c, a); } }
@@ -269,24 +284,29 @@ const Wasser = (() => {
   function zeichnen(T, P) {
     const b = P.blick; if (!px || b.x + b.w < 1700 || b.y + b.h < 1180) return; const t = P.zeit, w = T.w, L = Licht.T, lit = Licht.lit, ya = Math.max(0, b.y), ye = Math.min(H, b.y + b.h), xa = b.x, xe = b.x + b.w, wind = w.wind, N = 1024 / 6.28318;
     const [ho, hm, hu] = L.him.map(c => c.map(v => v * 255)), sonne = L.son[0], nacht = L.nacht, tag = klemm(L.amb[1] + L.son[1] * .5), sp = [L.amb[0] + L.son[0] * .6, L.amb[1] + L.son[1] * .6, L.amb[2] + L.son[2] * .6], himA = (.20 + .12 * nacht + w.nebel * .12) * (1 + w.wolken * .2), mond = nacht * (1 - w.wolken) * (1 - w.nebel * .7), tief = L.min > 1080 || L.min < 460 ? 1 : 0;
-    const t1 = t * (.9 + wind) * N, t2 = t * (.6 + wind * .8) * N, t3 = t * .35 * N, rau = 1.52 - wind * .55, kamm = Math.round(hu[0] * .7 + 70 * tag) , glitz = sonne * (tief ? 1.5 : .9) * (1 - w.wolken * .8);
+    const lauf = Wetter.lauf, t1 = (t * .9 + lauf) * N, t2 = (t * .6 + lauf * .8) * N, b1 = (t * .3 + lauf * 1.6) * N, boe = .1 + wind * .75, t3 = t * .35 * N, rau = 1.52 - wind * .55, kamm = Math.round(hu[0] * .7 + 70 * tag) , glitz = sonne * (tief ? 1.5 : .9) * (1 - w.wolken * .8);
     const kr = klemm(hu[0] * .75 + 50 * tag, 0, 255), kg = klemm(hu[1] * .75 + 55 * tag, 0, 255), kb = klemm(hu[2] * .75 + 60 * tag, 0, 255), KC = kr << 16 | kg << 8 | kb;
-    for (let y = ya; y < ye; y++) for (let k = zeilen[y], e = zeilen[y + 1]; k < e; k++) {
+    let kr2 = rau, feld = -1; for (let y = ya; y < ye; y++) for (let k = zeilen[y], e = zeilen[y + 1]; k < e; k++) {
       const x = px[k]; if (x < xa || x >= xe) continue; const s = ps[k];
       if (s >= 0) {                                       // Bach: Schlieren laufen mit der Strömung, Schaum an der Kaskade
-        const fall = s - Teich.KASKADE, q = SN[(s * 230 - t * 620 + pq[k] * 1700) & 1023] + SN[(s * 410 - t * 900 - pq[k] * 2900) & 1023] * .8; if (fall > -.1 && fall < .55) { if (q > -.5) P.dot(x, y, pd[k], KC, fall < .3 ? .62 + q * .15 : .3 + q * .15); } else if (q > 1.15) P.dot(x, y, pd[k], KC, .5); else if (q < -1.2) P.dot(x, y, pd[k], 0x1c4a52, .22); continue; }
+        const fall = s - Teich.KASKADE, q = SN[(s * 230 - t * 620 + pq[k] * 1700) & 1023] + SN[(s * 410 - t * 900 - pq[k] * 2900) & 1023] * .8; if (fall > -.1 && fall < .55) { if (q > -.5) P.dot(x, y, pd[k], KC, fall < .3 ? .62 + q * .15 : .3 + q * .15); } else if (q > .85) P.dot(x, y, pd[k], KC, q > 1.35 ? .72 : .4); else if (q < -1) P.dot(x, y, pd[k], 0x1c4a52, q < -1.4 ? .34 : .2); continue; }
       const v = SN[(x * 13 + y * 41 + t1 + 260 * SN[(x * 5 - y * 9 - t3) & 1023]) & 1023] + SN[(-x * 9 + y * 67 - t2 + 190 * SN[(x * 11 + t2 * .5) & 1023]) & 1023];
-      if (v > rau) { const g = glitz > .1 && hash(x >> 1, y, t * 5 | 0) < .16 * glitz; P.dot(x, y, pd[k], g ? 0xfffbe6 : KC, g ? .95 : .42); continue; }
+      if (x >> 3 !== feld) { feld = x >> 3; const g = SN[(x * 2 + y * 5 - b1) & 1023] + SN[(x * 3 - y * 4 - b1 * .7) & 1023] * .6 - .55; kr2 = g > 0 ? rau - boe * g : rau; }      // Katzenpfoten: Böen rauen das Wasser fleckweise auf und ziehen darüber
+      if (v > kr2) { const g = glitz > .1 && hash(x >> 1, y, t * 5 | 0) < .16 * glitz; P.dot(x, y, pd[k], g ? 0xfffbe6 : KC, g ? .95 : .42); continue; }
       let r, g, bl, a; const q = pr[k], kante = pq[k] > -.1;
       if (kante) { const f = SN[(x * 23 + y * 31 + t * 260) & 1023]; if (f > .2) { P.dot(x, y, pd[k], KC, .3 + f * .2); continue; } }
       if (q > 0) { let i = q + (v * 1.6 | 0); const c = lit[i] || lit[q]; if (c) { r = c & 255; g = c >> 8 & 255; bl = c >> 16 & 255; a = .5 - .12 * pu[k]; } else { r = hu[0]; g = hu[1]; bl = hu[2]; a = himA; } }
       else if (q < 0) { if (v > .95) continue; const c = -q - 1; r = (c >> 16 & 255) * sp[0]; g = (c >> 8 & 255) * sp[1]; bl = (c & 255) * sp[2]; a = .46; }
       else { const u = pu[k]; r = hu[0] + (hm[0] - hu[0]) * u; g = hu[1] + (hm[1] - hu[1]) * u; bl = hu[2] + (hm[2] - hu[2]) * u; a = himA * (1.25 - u * .4); }
-      if (v < -rau) { r *= .5; g *= .6; bl *= .7; }
+      if (v < -rau) { r *= .5; g *= .6; bl *= .7; } else if (v > kr2 - .42) { r = r * 1.1 + 12 * tag; g = g * 1.1 + 14 * tag; bl = bl * 1.1 + 14 * tag; a += .1; } else if (v < -rau + .4) { r *= .8; g *= .84; bl *= .9; }
       if (mond > .1 && q === 0) { const dx = Math.abs(x - 2110 + SN[(y * 60 + t2) & 1023] * 6), br = 9 + (y - 1300) * .11 + SN[(y * 170 + t1) & 1023] * 5; if (dx < br && SN[(y * 128 + x * 5 - t * 190) & 1023] > .1 + .7 * dx / br + .25 * SN[(x * 37 + y * 90) & 1023]) { r = 235; g = 240; bl = 255; a = .52 * mond; } }
       P.dot(x, y, pd[k], (r > 255 ? 255 : r) << 16 | (g > 255 ? 255 : g) << 8 | (bl > 255 ? 255 : bl), a);
     }
     if (!tiefe.length) return;
+    // Sonnenglitzer: kleine Sterne, die auf den Wellen aufblitzen und vergehen
+    if (glitz > .15) for (let i = 0, n = 46 * Math.min(1.3, glitz) * (.6 + wind); i < n; i++) { const z = t * (1.1 + hash(i, 91) * .8) + hash(i, 92) * 5, c = Math.floor(z), f = z - c, k = hash(i, c, 93) * px.length | 0, X = px[k], Y = py[k]; if (f > .55 || ps[k] >= 0 || pq[k] > -.2 || X < xa || X >= xe || Y < ya || Y >= ye) continue; const a = Math.sin(f / .55 * 3.1416), d = pd[k] + 3; P.dot(X, Y, d, 0xffffff, a); if (a > .45) for (const [u, v] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) P.dot(X + u, Y + v, d, 0xfff6d2, a * .7); if (a > .85) for (const u of [-2, 2]) P.dot(X + u, Y, d, 0xfff6d2, .5); }
+    // Gischt an der Kaskade: Tropfen springen hoch und fallen in den Bach zurück
+    if (gischt.length) for (let i = 0; i < 26; i++) { const z = t * (1.5 + hash(i, 94) * .7) + hash(i, 95) * 3, c = Math.floor(z), f = z - c, k = gischt[hash(i, c, 96) * gischt.length | 0], h = (5 + hash(i, c, 97) * 9) * 4 * f * (1 - f), X = px[k] + (hash(i, c, 98) - .5) * 14 * f, Y = py[k] - h; P.dot(X, Y, pd[k] + 4 * h + 6, KC, .95 - f * .4); if (i & 1) P.dot(X, Y - 1, pd[k] + 4 * h + 6, KC, .4); }
     // Laternenlicht tanzt als Streifen auf dem Wasser
     const la = Licht.helligkeit('laterne'); if (la > .1) for (const [X, Y] of Teich.lichter) for (let j = 0; j < 46; j += 2) { const br = (3 + SN[(j * 90 + t * 420) & 1023] * 3) * (1 - j / 60), sx = X + OX + SN[(j * 60 - t * 300) & 1023] * 2.5, sy = Y + OY + 8 + j; for (let i = -br | 0; i <= br; i++) P.dot(sx + i, sy, 3 * (sy - OY) + 4 * WZ + 2, 0xffc46a, la * (.75 - j / 70)); }
     // Ringe um Pfähle und Boot

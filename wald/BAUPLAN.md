@@ -1,5 +1,7 @@
 # Bauplan „Was die Eiche weiß“
 
+Figuren, Zeiten, Orte und Tätigkeiten der zweiten Ausbaustufe stehen in [NEUE-ZEITEN.md](NEUE-ZEITEN.md).
+
 > Plan vom Baubeginn. Wo Zeiten oder Orte abweichen, gelten die Drehbücher in `buch/` und `js/orte.js`.
 
 Interaktives Wimmelbild im Stil des Weihnachtscafés Fuchsbau: isometrische Pixel-Art, Kachel 64 x 32, Figuren rund 90 Pixel hoch,

@@ -21,11 +21,12 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--nadel);overscrol
 /* Knöpfe am Rand */
 .eck{position:absolute;top:calc(8px + env(safe-area-inset-top,0px));display:flex;gap:8px;transition:opacity .5s}
 #el{left:10px;max-width:calc(100vw - 122px)}#er{right:10px}
-.knopf{pointer-events:auto;height:44px;min-width:44px;display:flex;align-items:center;justify-content:center;gap:9px;color:var(--hell);background:rgba(31,58,42,.88)!important;box-shadow:var(--rand),inset 0 2px rgba(255,255,255,.12),inset 0 -2px rgba(0,0,0,.25)}
-.knopf:hover,.knopf[aria-expanded=true]{background:var(--moos)!important}.knopf:active{transform:translateY(1px)}
+.knopf{pointer-events:auto;background-color:rgba(31,58,42,.88);height:44px;min-width:44px;display:flex;align-items:center;justify-content:center;gap:9px;color:var(--hell);box-shadow:var(--rand),inset 0 2px rgba(255,255,255,.12),inset 0 -2px rgba(0,0,0,.25)}
+.knopf,.holzknopf,.zu,.spur,.wer,#leiste button{transition:background-color .16s,color .16s,transform .12s,opacity .2s}
+.knopf:hover,.knopf[aria-expanded=true]{background-color:var(--moos)}.knopf:active{transform:translateY(2px)}
 .knopf .i{width:22px;height:22px}
 #block{padding:0 12px 0 11px;min-width:0}#block span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#block .i{flex:none}
-#block.neu{animation:wink .5s 3 steps(2)}@keyframes wink{50%{background:var(--rot)}}
+#block.neu{animation:wink .55s 3 ease-in-out}@keyframes wink{50%{background-color:var(--rot)}}
 
 /* Zeitleiste */
 #leiste{position:absolute;left:50%;bottom:var(--unten);transform:translateX(-50%);width:min(980px,calc(100vw - 24px));pointer-events:auto;display:grid;grid-template-columns:auto auto auto minmax(0,1fr);align-items:center;gap:0 12px;padding:6px 14px 6px 8px;background:rgba(22,38,28,.86);color:var(--hell);box-shadow:var(--rand),inset 0 2px rgba(255,255,255,.08);transition:opacity .5s}
@@ -37,28 +38,39 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--nadel);overscrol
 #tage button{font:18px/1 var(--pix)!important;min-width:34px!important;position:relative;opacity:.62}
 #tage button:hover{opacity:1}
 #tage button[aria-pressed=true]{opacity:1;color:var(--nadel)!important}
-#tage button::before{content:"";position:absolute;inset:8px 1px;z-index:-1}
-#tage button[aria-pressed=true]::before{background:var(--papier);box-shadow:var(--rand)}
+#tage::before{content:"";position:absolute;left:1px;top:8px;bottom:8px;width:calc(100%/7 - 2px);z-index:-1;background:var(--papier);box-shadow:var(--rand);transform:translateX(calc(var(--d,0)*(100% + 2px)));transition:transform .28s cubic-bezier(.3,.9,.4,1)}
 #tage button i{position:absolute;bottom:3px;left:50%;width:4px;height:4px;margin-left:-2px;background:var(--moos2)}
-#tage{isolation:isolate}
+#tage{isolation:isolate;position:relative}
 #lauf{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:12px}
 #uhr{font:25px/1 var(--pix);min-width:62px;text-align:right;font-variant-numeric:tabular-nums}
 #lineal{position:relative;height:50px;touch-action:none;cursor:pointer}
 #lineal canvas{position:absolute;left:0;top:3px;width:100%;height:44px;image-rendering:pixelated}
-#lupe{position:absolute;bottom:52px;transform:translateX(-50%);max-width:250px;width:max-content;padding:5px 10px;background:var(--papier);color:var(--tinte);box-shadow:var(--rand);font-size:15px;line-height:1.3;pointer-events:none;text-align:center}
+#lupe{position:absolute;bottom:52px;transform:translateX(-50%);max-width:250px;width:max-content;padding:5px 10px;background:var(--papier);color:var(--tinte);box-shadow:var(--rand);font-size:15px;line-height:1.3;pointer-events:none;text-align:center;transition:opacity .14s,left .12s ease-out}
+#lupe[hidden]{opacity:0}
 #lupe b{font:19px/1.1 var(--pix);display:block}
+
+/* Nur während des Lichterschwarms */
+#himmel{position:absolute;left:50%;top:66px;transform:translateX(-50%);height:40px;padding:0 14px 0 12px;white-space:nowrap;transition:background-color .16s,opacity .35s,display .35s allow-discrete}#himmel .i{width:18px;height:12px;color:#ffd98a}#himmel[hidden]{opacity:0;pointer-events:none}@starting-style{#himmel{opacity:0}}
 
 /* Zettel: gemeinsame Fläche aller Karten */
 .zettel{position:absolute;pointer-events:auto;background:var(--papier);box-shadow:var(--rand),0 6px 0 2px rgba(10,16,10,.28);overflow:hidden auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#a9a284 transparent}
+/* Zettel gleiten kurz herein und wieder weg; ältere Browser zeigen sie einfach */
+.zettel,#lupe,.eck,#leiste{transition-behavior:allow-discrete}
+.zettel{transition:opacity .17s ease-out,translate .22s cubic-bezier(.2,.9,.3,1),display .2s allow-discrete}
+.zettel[hidden]{opacity:0;translate:0 9px;pointer-events:none}
+@starting-style{.zettel{opacity:0;translate:0 9px}.eck,#leiste{opacity:0}}
+@keyframes rein{from{opacity:0;transform:translateY(5px)}}@keyframes schub{from{opacity:0;transform:translateX(7px)}}
+.neu:is(li){animation:rein .35s ease-out}
 .zettel h2{font:24px/1.1 var(--pix)}.zettel h3{font:19px/1.2 var(--pix)}
 .zu{position:absolute;right:2px;top:2px;width:42px;height:42px;display:grid!important;place-items:center;color:var(--blass)!important;z-index:1}.zu:hover{color:var(--tinte)!important}.zu .i{width:16px;height:16px}
 .holzknopf{min-height:40px;padding:6px 12px!important;background:var(--papier2)!important;box-shadow:var(--rand),inset 0 2px rgba(255,255,255,.5),inset 0 -2px rgba(0,0,0,.14);text-align:left;line-height:1.25}
-.holzknopf:hover{background:#cfc7a6!important}.holzknopf:active{transform:translateY(1px)}
+.holzknopf:hover{background:#cfc7a6!important}.holzknopf:active{transform:translateY(2px)}
 .holzknopf.stark{background:var(--moos)!important;color:#fff!important;box-shadow:var(--rand),inset 0 2px rgba(255,255,255,.25),inset 0 -2px rgba(0,0,0,.2)}.holzknopf.stark:hover{background:var(--tanne)!important}
 
 /* Karte der Figur */
 #karte{right:14px;top:66px;width:304px;max-height:calc(100vh - 66px - 92px);padding:0}
 #karte header{display:grid;grid-template-columns:76px minmax(0,1fr);gap:12px;align-items:center;padding:12px 44px 10px 12px;background:var(--papier2)}
+#karte header.wechsel>*{animation:schub .22s ease-out}
 #bildnis{width:76px;height:76px;background:#8fb27a;box-shadow:var(--rand);image-rendering:pixelated}
 #karte .rolle{color:#55543f;font-size:15px;line-height:1.25;margin-top:3px}
 #gerade{margin-top:6px;line-height:1.28;font-weight:600}
@@ -93,18 +105,20 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--nadel);overscrol
 #liste{right:14px;top:66px;width:316px;max-height:calc(100vh - 66px - 92px);padding:12px 0 8px}
 #liste h2{padding:0 46px 9px 14px}
 #suche{width:calc(100% - 28px);margin:0 14px 6px!important;height:42px;padding:0 12px;background:#fbf8ec;box-shadow:var(--rand);font-size:16px}#suche::placeholder{color:var(--blass)}
-#liste h3{padding:10px 14px 3px;color:var(--blass)}
+#liste h3{position:sticky;top:-12px;z-index:1;padding:9px 14px 4px;background:var(--papier);color:var(--blass);display:flex;justify-content:space-between}#liste h3 i{font-style:normal}
+canvas.gross{image-rendering:auto!important}
 .wer{display:grid;grid-template-columns:44px minmax(0,1fr);gap:11px;align-items:center;width:100%;padding:5px 14px!important;text-align:left;line-height:1.25}.wer:hover{background:var(--papier2)}
 .wer canvas{width:44px;height:44px;image-rendering:pixelated;background:#a9c191}.wer small{display:block;font-size:14px;color:#55543f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.wer.fort{opacity:.62}
 
 /* Menü */
-#menue{right:14px;top:66px;width:272px;padding:12px 14px 14px}
+#menue{right:14px;top:66px;width:272px;max-height:calc(100vh - 66px - 92px);padding:12px 14px 14px}
 #menue h2{padding-bottom:6px}
 .schalter{display:grid;grid-template-columns:minmax(0,1fr) 46px;align-items:center;gap:12px;width:100%;min-height:44px;text-align:left;line-height:1.2}
 .schalter small{display:block;color:var(--blass);font-size:14px}
-.schalter i{position:relative;height:22px;background:#a9a284;box-shadow:var(--rand)}.schalter i::after{content:"";position:absolute;left:2px;top:2px;width:18px;height:18px;background:var(--hell);transition:left .12s steps(3)}
+.schalter i{position:relative;height:22px;background:#a9a284;transition:background-color .16s;box-shadow:var(--rand)}.schalter i::after{content:"";position:absolute;left:2px;top:2px;width:18px;height:18px;background:var(--hell);transition:left .16s ease-out}
 .schalter[aria-checked=true] i{background:var(--moos)}.schalter[aria-checked=true] i::after{left:26px}
 #menue .reihe{display:flex;gap:10px;margin-top:10px}#menue .reihe .holzknopf{flex:1;text-align:center}
+#menue h3{margin:14px 0 2px}#tipps button{display:block;width:100%;padding:5px 0!important;text-align:left;line-height:1.28}#tipps b{display:block;font:17px/1.15 var(--pix);color:var(--rot)}#tipps span{font-size:15px}#tipps button:hover span{text-decoration:underline;text-decoration-color:var(--holz);text-decoration-thickness:2px;text-underline-offset:3px}
 #menue kbd{font:16px/1 var(--pix);background:var(--papier2);padding:1px 5px}#tasten{font-size:14px;line-height:1.75;margin-top:12px!important;color:#55543f}
 
 /* Gegenstand */
@@ -113,18 +127,19 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--nadel);overscrol
 #ding h3{margin-bottom:2px}#ding .zu{width:36px;height:36px}
 
 /* Sprechblasen */
-.blase{position:absolute;left:0;top:0;width:max-content;max-width:min(290px,74vw);padding:8px 13px 9px;font-size:17px;line-height:1.32;background:#fffdf5;color:#1d1a15;box-shadow:0 -2px var(--k),0 2px var(--k),-2px 0 var(--k),2px 0 var(--k),inset 0 -2px #dcd6c0;will-change:transform,opacity;text-wrap:pretty;overflow-wrap:break-word}
+#blasen{position:absolute;inset:0;z-index:0;isolation:isolate}
+.blase{position:absolute;left:0;top:0;width:max-content;max-width:min(290px,74vw);padding:8px 13px 9px;font-size:17px;line-height:1.32;background:#fffdf5;color:#1d1a15;box-shadow:0 -2px var(--k),0 2px var(--k),-2px 0 var(--k),2px 0 var(--k),inset 0 -2px #dcd6c0;will-change:transform,opacity;overflow-wrap:break-word}
+.blase .t{display:block;text-wrap:balance}
 .blase .n{display:block;font:15px/1.15 var(--pix);color:#6d6a58}
-.blase svg.zipfel{position:absolute;top:100%;left:0;width:20px;height:16px;shape-rendering:crispEdges;overflow:visible}
+.blase svg.zipfel{position:absolute;top:0;left:0;width:20px;height:16px;shape-rendering:crispEdges;overflow:visible}
 .blase .stiel{position:absolute;top:100%;margin:-2px 0 0 2px;width:16px;background:#fffdf5;border:solid var(--k);border-width:0 2px;box-sizing:content-box;padding-bottom:4px}
 .blase.denk{font-style:italic;color:#3a3d47;background:#eef1f4;padding:10px 17px 11px;box-shadow:0 -4px #eef1f4,0 4px #eef1f4,-4px 0 #eef1f4,4px 0 #eef1f4,0 -6px var(--k),0 6px var(--k),-6px 0 var(--k),6px 0 var(--k),-4px -2px var(--k),4px -2px var(--k),-4px 2px var(--k),4px 2px var(--k),-2px -4px var(--k),2px -4px var(--k),-2px 4px var(--k),2px 4px var(--k)}
-.blase.denk svg.zipfel{top:calc(100% + 6px)}
 .blase.denk::before,.blase.denk::after{content:"";position:absolute;height:6px;background:#eef1f4;top:-10px;left:16%;width:36%;box-shadow:0 -2px var(--k),-2px 0 var(--k),2px 0 var(--k),-4px 2px 0 -2px var(--k)}.blase.denk::after{top:auto;bottom:-10px;left:auto;right:12%;width:28%;box-shadow:0 2px var(--k),-2px 0 var(--k),2px 0 var(--k)}
 .blase.ki{background:#1c2a2b;color:#eef6ee;box-shadow:0 -2px var(--k),0 2px var(--k),-2px 0 var(--k),2px 0 var(--k),inset 0 -4px var(--ki);padding:7px 14px 11px;clip-path:none}
 .blase.ki .n{color:var(--ki)}
-.punkte{position:absolute;left:0;top:0;width:30px;height:16px;background:#fffdf5;box-shadow:var(--rand);opacity:.82}
-.punkte i{position:absolute;top:6px;width:4px;height:4px;background:#5a574a;animation:pkt 1.2s infinite steps(2)}.punkte i:nth-child(1){left:5px}.punkte i:nth-child(2){left:13px;animation-delay:.2s}.punkte i:nth-child(3){left:21px;animation-delay:.4s}
-@keyframes pkt{0%,60%{transform:none}30%{transform:translateY(-4px)}}
+.punkte{animation:auf .3s ease-out;position:absolute;left:0;top:0;width:30px;height:16px;background:#fffdf5;box-shadow:var(--rand);opacity:.82}
+.punkte i{position:absolute;top:6px;width:4px;height:4px;background:#5a574a;animation:pkt 1.2s infinite ease-in-out}.punkte i:nth-child(1){left:5px}.punkte i:nth-child(2){left:13px;animation-delay:.2s}.punkte i:nth-child(3){left:21px;animation-delay:.4s}
+@keyframes auf{from{opacity:0}}@keyframes pkt{0%,60%{transform:none}30%{transform:translateY(-4px)}}
 
 /* Tagesbeginn, Hinweis */
 #auftakt{position:absolute;left:50%;top:17%;transform:translateX(-50%);width:min(620px,calc(100vw - 32px));text-align:center;color:#fff;opacity:0;transition:opacity .9s;text-shadow:0 2px var(--k),0 -2px var(--k),2px 0 var(--k),-2px 0 var(--k),2px 2px var(--k),-2px 2px var(--k),2px -2px var(--k),-2px -2px var(--k),0 4px var(--k)}
@@ -143,6 +158,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--nadel);overscrol
 #start h1{margin:0;font:clamp(52px,10.5vw,112px)/.92 var(--pix);color:#fff3d2;text-shadow:0 3px var(--k),3px 0 var(--k),-3px 0 var(--k),0 -3px var(--k),3px 3px var(--k),-3px 3px var(--k),3px -3px var(--k),-3px -3px var(--k),0 8px var(--k);text-wrap:balance}
 #start p{max-width:33em;font-size:18px;line-height:1.45;text-shadow:0 1px 3px #0b140f,0 0 12px #0b140f;text-wrap:balance}
 #start button{pointer-events:auto;margin-top:8px;min-height:58px;padding:6px 26px 8px!important;font:25px/1.1 var(--pix)!important;color:#2a180b!important;background:repeating-linear-gradient(177deg,rgba(90,50,20,.17) 0 2px,transparent 2px 9px),var(--holz2)!important;box-shadow:0 -3px var(--k),0 3px var(--k),-3px 0 var(--k),3px 0 var(--k),inset 0 3px rgba(255,255,255,.35),inset 0 -4px rgba(80,40,10,.4)}
+#start #tipp{margin:0;min-height:44px;padding:6px 10px!important;font:17px/1.35 var(--text)!important;color:#f1ecd9!important;background:none!important;box-shadow:none;text-wrap:balance;text-shadow:0 1px 3px #0b140f,0 0 12px #0b140f}#start #tipp b{font:20px/1 var(--pix);color:#ffd98a;margin-right:9px}#start #tipp:hover{text-decoration:underline;text-decoration-color:#ffd98a;text-underline-offset:4px}
 #start button:hover{filter:brightness(1.1)}#start button:active{transform:translateY(2px)}
 
 @media (max-width:899px){

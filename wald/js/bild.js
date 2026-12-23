@@ -59,9 +59,9 @@ const Bild = (() => {
   /* ---------- ein Bild ---------- */
   let T = { tag: 0, min: 300, t: 0, w: Wetter.at(0, 300) };
   function grund() {                                      // Standbild mit wiegendem Laub und bewegtem Wasser
-    const lit = Licht.lit, wind = T.w.wind, amp = wind > .6 ? 2 : 1;
+    const lit = Licht.lit, wind = T.w.wind, amp = wind > .6 ? 2 : 1, w1 = zeit * .9 + Wetter.lauf * 1.8, w2 = (zeit * .6 + Wetter.lauf) * 2.3;
     for (let y = 0; y < vh; y++) { const s = (y + camY) * W + camX, o = y * vw; buf.set(lit.subarray(s, s + vw), o); zb.set(dep.subarray(s, s + vw), o); }
-    for (let y = 0; y < vh; y++) { const Y = y + camY, l = laub[Y]; if (!l) continue; const s = Y * W, o = y * vw - camX; for (let q = 0; q < l.length; q += 2) { let a = l[q], b = l[q + 1]; if (b <= camX || a >= camX + vw) continue; const v = Math.sin(zeit * (.9 + wind * 1.8) + a * .013 + Y * .021) + Math.sin(zeit * 2.3 * (.6 + wind) + Y * .09 + a * .03) * .5, k = Math.round(v * (.35 + wind * .9) * amp * .8); if (!k) continue; a = Math.max(a, camX, camX - k); b = Math.min(b, camX + vw, camX + vw - k); const u = Math.max(a, l[q] + k), v2 = Math.min(b, l[q + 1] + k); for (let x = a; x < u; x++) buf[o + x] = lit[s + l[q]]; if (v2 > u) buf.set(lit.subarray(s + u - k, s + v2 - k), o + u); for (let x = Math.max(v2, a); x < b; x++) buf[o + x] = lit[s + l[q + 1] - 1]; } }
+    for (let y = 0; y < vh; y++) { const Y = y + camY, l = laub[Y]; if (!l) continue; const s = Y * W, o = y * vw - camX; for (let q = 0; q < l.length; q += 2) { let a = l[q], b = l[q + 1]; if (b <= camX || a >= camX + vw) continue; const v = Math.sin(w1 + a * .013 + Y * .021) + Math.sin(w2 + Y * .09 + a * .03) * .5, k = Math.round(v * (.35 + wind * .9) * amp * .8); if (!k) continue; a = Math.max(a, camX, camX - k); b = Math.min(b, camX + vw, camX + vw - k); const u = Math.max(a, l[q] + k), v2 = Math.min(b, l[q + 1] + k); for (let x = a; x < u; x++) buf[o + x] = lit[s + l[q]]; if (v2 > u) buf.set(lit.subarray(s + u - k, s + v2 - k), o + u); for (let x = Math.max(v2, a); x < b; x++) buf[o + x] = lit[s + l[q + 1] - 1]; } }
   }
   // Figuren: Menschen kommen aus Leute, alles andere aus Wesen[art]. Ergebnis: Liste von { s: Sprite, x, y, z, bias }
   function koerper(f, z) {
