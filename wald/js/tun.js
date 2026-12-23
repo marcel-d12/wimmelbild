@@ -44,7 +44,7 @@
     if (i) { r.arm = 'down'; r.item = i; } else r.arm = H[fl(hash(k, fl(e * 99)) * 8)];
     if (!i && hash(k, 5, fl(e * 50)) > .86 && v > 4 && v < 6.4) { r.arm = 'kratz'; r.f = ph(v, .8); } r.gaze = v > 7 && v < 9 ? (hash(k, 9) > .5 ? 1 : 2) : 0; return r;
   }
-  const tu = (name, text, fn) => Buch.tu(name, text, (t, opt = {}, f) => { const r = fn(t, opt, f) || {}; if (opt.item !== undefined) r.item = opt.item; if (opt.pose) r.pose = opt.pose; if (opt.arm) r.arm = opt.arm; if (opt.farbe) r.farbe = opt.farbe; for (const k of ['sad', 'zorn', 'wow', 'joy', 'eilig', 'shawl', 'throw', 'schleier', 'mouth']) if (opt[k] !== undefined) r[k] = opt[k]; if (!r.effekt && (r.item === 'laterne' || r.item === 'kerze')) r.effekt = Leute.schein(r); return r; });
+  const tu = (name, text, fn) => Buch.tu(name, text, (t, opt = {}, f, s) => { const r = fn(t, opt, f, s) || {}; if (opt.item !== undefined) r.item = opt.item; if (opt.pose) r.pose = opt.pose; if (opt.arm) r.arm = opt.arm; if (opt.farbe) r.farbe = opt.farbe; for (const k of ['sad', 'zorn', 'wow', 'joy', 'eilig', 'shawl', 'throw', 'schleier', 'mouth']) if (opt[k] !== undefined) r[k] = opt[k]; if (!r.effekt && (r.item === 'laterne' || r.item === 'kerze')) r.effekt = Leute.schein(r); return r; });
 
   tu('steht', 'steht da', ruhe);
   tu('wartet', 'wartet', (t, o, f) => folge(t + eigen(f) * 9, [[9, () => ruhe(t, o, f)], [2.4, u => hat(o) ? ruhe(t, o, f) : ({ arm: 'halt', look: 1, f: 0 })], [7, () => ruhe(t, o, f, { gaze: 2 })], [3, u => hat(o) ? ruhe(t, o, f) : { arm: 'verschr', look: 1, nod: ph(u, 1) > 4 ? 1 : 0 }]]));
@@ -122,7 +122,8 @@
   tu('klopft', 'klopft an den Stamm', (t, o, f) => folge(t, [[2.4, u => ({ arm: 'klopf', f: ph(u, .8), gaze: 1 })], [2, () => ({ arm: 'klopf', f: 0, sleep: 1, nod: 1 })], [1.6, u => ({ arm: 'kinn', f: ph(u, 2) })]]));
   tu('horcht', 'horcht in den Stamm', t => folge(t, [[5, u => ({ arm: 'horch', item: 'stethoskop', f: ph(u, 3), sleep: 1 })], [1.4, () => ({ arm: 'horch', item: 'stethoskop', f: 0, wow: 1, mouth: 3 })]]));
   tu('leuchtet', 'leuchtet mit der Laterne', (t, o, f) => { const r = Object.assign({ arm: 'leucht', item: 'laterne', f: ph(t, 3) }, atem(t, f)); r.effekt = Leute.schein(r); return r; });
-  tu('klettert', 'klettert', t => ({ pose: 'leiter', dir: 3, f: ph(t, 1.6), dz: 10 + sin(t * .8) * 10 }));
+  // opt.hoch: am Seil so viele Pixel hinauf, oben arbeiten, zum Schluss wieder herunter
+  tu('klettert', 'klettert', (t, o, f, s) => { if (!o.hoch) return { pose: 'leiter', dir: 3, f: ph(t, 1.6), dz: 10 + sin(t * .8) * 10 }; const auf = Math.min(1, t / 6), ab = s ? Math.max(0, Math.min(1, (s.t1 - s.t0 - t) / 4)) : 1, k = Math.min(auf, ab); return { pose: 'leiter', dir: 3, f: k < 1 ? ph(t, .9) : ph(t, 3.2), dz: o.hoch * k + (k === 1 ? sin(t * .8) * 3 : 0) }; });
   tu('fernglas', 'schaut durchs Fernglas', (t, o, f) => folge(t + eigen(f) * 5, [[6, u => Object.assign({ arm: 'glas', item: 'fernglas', f: 0 }, atem(t, f))], [2.4, u => ({ arm: 'halt', item: 'fernglas', f: 0, gaze: 1 })], [3, u => ({ arm: 'notier', item: 'klemmbrett', f: ph(u, .9), look: 1 })]]));
   tu('waesche', 'hängt Wäsche auf', (t, o) => folge(t, [[3.4, (u, k) => { const q = einmal(u, 3.4); return { arm: 'waesche', item: q < 7 ? 'waesche' : 0, f: q, farbe: [0xf4f6fb, 0xc23a2e, 0x8fb4d0, 0xf2dc9a][k & 3], gaze: q > 2 ? 1 : 0 }; }], [.8, () => ({ arm: 'down', f: 0 })]]));
   // Angeln: warten, ein Zucken, einholen, den Fang (opt.fang) zeigen. opt.bei: Sekunden bis zum Biss, danach nur noch Warten

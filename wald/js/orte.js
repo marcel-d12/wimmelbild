@@ -16,7 +16,7 @@ const Orte = (() => {
   ort('herd', 13.4, 25.5, 3); ort('spuele', 11.4, 25.6, 2); ort('ofen', 15.7, 26.0, 3); ort('sessel', 17.75, 25.5, 1, { pose: 'sit' });
   reihe('tisch', [[13.9, 29.55, 1, { pose: 'sit' }], [13.9, 31.45, 3, { pose: 'sit' }], [12.95, 30.5, 0, { pose: 'sit' }], [14.85, 30.5, 2, { pose: 'sit' }]]);
   ort('werkbank', 19.8, 25.4, 3); ort('klo', 10.6, 28.2, 0, { pose: 'sit' }); ort('waschbecken', 11.1, 29.3, 2); ort('fenster', 20.3, 28.0, 0);
-  ort('tuer.innen', 20.0, 30.6, 0); ort('tuer.aussen', 22.2, 30.6, 0); reihe('bank', [[22.0, 27.4, 0, { pose: 'sit' }], [22.0, 28.4, 0, { pose: 'sit' }], [22.0, 32.7, 0, { pose: 'sit' }]]);
+  ort('tuer.innen', 19.4, 30.8, 0); ort('tuer.aussen', 22.2, 30.6, 0); reihe('bank', [[22.0, 27.4, 0, { pose: 'sit' }], [22.0, 28.4, 0, { pose: 'sit' }], [22.0, 32.7, 0, { pose: 'sit' }]]);
   ort('treppe.sitz', 10.4, 32.0, 1, { z: 18, pose: 'sit' });                  // dritte Stufe, daneben kommt man noch vorbei
   // Unterschlupf im Sturm am Samstag: 22 Plätze im Erdgeschoss
   reihe('schutz', [[15.2, 27.6, 0, { pose: 'floor' }], [16.2, 27.4, 1, { pose: 'floor' }], [17.2, 27.6, 1, { pose: 'floor' }], [19.4, 26.6, 1], [15.4, 28.8, 0, { pose: 'floor' }], [16.6, 29.4, 2, { pose: 'floor' }], [17.6, 29.0, 2, { pose: 'floor' }], [18.8, 28.6, 2], [15.6, 31.6, 3], [16.6, 31.0, 3, { pose: 'floor' }], [17.6, 30.6, 3, { pose: 'floor' }], [18.8, 30.2, 2], [19.8, 28.8, 2], [19.8, 31.8, 2], [15.0, 32.8, 3], [16.2, 32.8, 3], [17.2, 32.4, 3], [12.2, 28.2, 0], [14.6, 26.2, 1], [15.4, 26.2, 1], [19.6, 25.4, 1], [12.6, 32.0, 3]]);
@@ -26,13 +26,13 @@ const Orte = (() => {
   /* Holzplatz links vorne */
   ort('saegebock', 22.0, 41.6, 1); ort('hackklotz', 19.0, 43.4, 0); ort('stapel', 16.6, 40.0, 3); ort('bruno.station', 13.4, 38.0, 1); ort('holz.mitte', 19.6, 40.2, 0); reihe('holz.gast', [[24.0, 40.0, 1], [24.4, 41.4, 2], [21.6, 39.2, 1]]);
   /* Garten links an der Hütte */
-  reihe('garten', [[8.6, 36.2, 3], [6.8, 36.4, 1], [9.4, 36.6, 1]]); ort('wassertonne', 22.9, 21.4, 2); ort('waesche', 23.4, 21.7, 3);
+  reihe('garten', [[8.6, 36.2, 3], [6.8, 36.4, 1], [9.4, 36.6, 1]]); ort('wassertonne', 22.9, 21.4, 2); ort('waesche', 24.1, 21.6, 3);
   /* Eiche */
   ort('eiche.vor', 32.2, 17.0, 3); ort('eiche.links', 28.6, 17.6, 3); ort('eiche.rechts', 33.4, 13.8, 2); ort('eiche.grab', 27.4, 15.4, 0); ort('messknoten', 25.8, 13.2, 3); ort('station', 22.6, 16.4, 3);
-  reihe('eiche.runde', [[29.6, 19.2, 3], [30.8, 19.0, 3], [32.0, 18.8, 3], [33.4, 17.8, 2], [34.4, 16.6, 2], [35.0, 15.2, 2], [28.4, 19.4, 3], [31.2, 20.4, 3], [32.6, 20.2, 3], [34.2, 19.0, 2]]);
+  reihe('eiche.runde', [[29.6, 19.2, 3], [30.8, 19.0, 3], [32.4, 18.6, 3], [33.4, 17.8, 2], [34.4, 16.6, 2], [35.0, 15.2, 2], [28.4, 19.4, 3], [31.2, 20.4, 3], [32.6, 20.2, 3], [34.2, 19.0, 2]]);
   /* Festplatz: Feuerstelle, Bühne, Tafeln */
   ort('feuer', 33.0, 31.0); reihe('feuer', [[31.4, 30.4, 0, { pose: 'sit' }], [31.4, 31.6, 0, { pose: 'sit' }], [32.4, 32.6, 3, { pose: 'sit' }], [33.6, 32.6, 3, { pose: 'sit' }], [34.6, 31.6, 2, { pose: 'sit' }], [34.6, 30.4, 2, { pose: 'sit' }], [33.6, 29.4, 1, { pose: 'sit' }], [32.4, 29.4, 1, { pose: 'sit' }], [30.4, 32.6, 0], [35.6, 32.4, 2], [35.4, 29.2, 1], [30.8, 28.8, 0]]);
-  reihe('buehne', [[35.6, 22.7, 1], [36.9, 22.9, 1], [38.2, 22.7, 1], [34.9, 23.9, 1], [36.8, 24.1, 1]]); ort('buehne.vor', 36.8, 26.4, 3);   // Bühne 34.2 bis 39.4 / 21.2 bis 24.9, Höhe kommt aus Weg.hoehen
+  reihe('buehne', [[35.6, 22.7, 1], [36.9, 22.9, 1], [38.2, 22.7, 1], [34.9, 23.9, 1], [36.8, 24.1, 1]]); ort('buehne.vor', 36.8, 26.4, 3); ort('buehne.treppe', 38.5, 25.3, 3, { z: 8 });   // Bühne 34.2 bis 39.4 / 21.2 bis 24.9, Höhe kommt aus Weg.hoehen
   // Was glänzt: hier liegt das Diebesgut, bis Frau Glitz es holt (Mo bis So)
   reihe('fund', [[21.55, 28.25, 0, { z: 18 }], [31.5, 17.7, 0, { z: 9 }], [27.4, 24.2, 0, { z: 32 }], [31.9, 16.8, 0, { z: 3 }], [26.2, 24.4, 0, { z: 32 }], [37.7, 24.1, 0, { z: 12 }], [27.0, 24.4, 0, { z: 32 }]]);
   reihe('tafel', [[25.6, 23.4, 1, { pose: 'sit' }], [26.8, 23.4, 1, { pose: 'sit' }], [28.0, 23.4, 1, { pose: 'sit' }], [25.6, 25.2, 3, { pose: 'sit' }], [26.8, 25.2, 3, { pose: 'sit' }], [28.0, 25.2, 3, { pose: 'sit' }], [25.6, 27.2, 1, { pose: 'sit' }], [26.8, 27.2, 1, { pose: 'sit' }], [28.0, 27.2, 1, { pose: 'sit' }], [25.6, 29.0, 3, { pose: 'sit' }], [26.8, 29.0, 3, { pose: 'sit' }], [28.0, 29.0, 3, { pose: 'sit' }]]);
@@ -40,11 +40,11 @@ const Orte = (() => {
   reihe('tanz', [[35.8, 27.2, 0], [36.8, 27.2, 2], [38.2, 28.6, 0], [39.2, 28.6, 2], [36.2, 29.6, 0], [37.2, 29.6, 2], [40.2, 30.0, 0], [41.2, 30.0, 2]]);
   ort('anschlag', 24.6, 33.4, 2); ort('wegweiser', 25.4, 37.2, 1); ort('brotrad', 23.6, 32.0, 1);
   /* Teich rechts */
-  ort('steg.ende', 45.0, 24.0, 0, { pose: 'sit' }); ort('steg.mitte', 42.8, 24.0, 0); ort('boot', 46.3, 22.4, 0, { z: -4, pose: 'floor' }); reihe('ufer', [[39.9, 21.2, 0], [44.4, 27.2, 3], [47.2, 27.4, 3], [51.0, 26.6, 3], [50.4, 15.2, 1], [39.9, 19.3, 0]]); ort('haengematte', 54.4, 22.4, 1, { z: 24, pose: 'lieg' });   // Stegboden kommt aus Weg.hoehen
+  ort('steg.ende', 45.0, 24.0, 0, { pose: 'sit' }); ort('steg.mitte', 42.8, 24.0, 0); ort('boot', 46.3, 22.4, 0, { z: -4, pose: 'floor' }); reihe('ufer', [[39.9, 21.2, 0], [44.4, 27.2, 3], [47.2, 27.4, 3], [51.0, 26.6, 3], [50.4, 15.2, 1], [39.3, 19.5, 0]]); ort('haengematte', 54.4, 22.4, 1, { z: 24, pose: 'lieg' });   // Stegboden kommt aus Weg.hoehen
   /* Runas Zelt zwischen Eiche und Teich */
   ort('zelt.innen', 42.6, 12.6, 1, { versteckt: 1 }); ort('zelt.vor', 42.2, 14.6, 1); ort('kocher', 40.6, 14.6, 0, { pose: 'floor' }); ort('zelt.hocker', 40.2, 13.3, 1, { pose: 'sit' }); ort('zelt.gast', 41.4, 16.4, 3, { pose: 'floor' });
   /* Bienen, Hochsitz, Fuchsbau */
-  ort('bienen.1', 13.75, 14.3, 3); ort('bienen.2', 15.45, 14.1, 3); ort('honigregal', 20.0, 14.8, 2);
+  ort('bienen.1', 15.9, 14.0, 3); ort('bienen.2', 16.4, 14.2, 3); ort('honigregal', 20.0, 14.8, 2);
   ort('hochsitz.unten', 28.6, 3.8, 3); ort('hochsitz.oben', 28.6, 2.4, 0, { l: 2, pose: 'sit' });
   ort('bau.vor', 37.0, 5.4, 1); ort('bau.busch', 38.4, 9.2, 3, { pose: 'floor' }); ort('bau.busch2', 37.2, 9.8, 3, { pose: 'floor' }); ort('bau', 36.4, 3.4, 1, { versteckt: 1 });
   /* Ränder: hier kommen und gehen alle. links = Lindmoor (Dorf), hinten = Forstweg und Bahnhalt, rechts = Moorbach, vorn = Wanderweg */

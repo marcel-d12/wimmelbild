@@ -13,6 +13,9 @@
 > JavaScript and Canvas, no build step, no dependencies. Built with Claude Code, so the commits are authored by
 > Claude; idea and direction by Marcel Horstmann.
 
+> **Neu: [Was die Eiche weiß](wald/README.md)** im Ordner `wald/`: eine eigenständige, dichtere Fassung mit einer
+> abgeschlossenen Geschichte über sieben Tage. Der Text hier beschreibt die erste Fassung.
+
 Ein animiertes, isometrisches Pixel-Wimmelbild. Figuren leben in einer kleinen Welt,
 machen jeden Loop dasselbe und begegnen sich. Alles ist Code: jede Figur, jedes Item,
 jeder Zeitpunkt. Die Welt soll über die Zeit wachsen.

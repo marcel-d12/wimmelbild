@@ -53,7 +53,7 @@
     ['11:26', 'eiche.runde.4', 'hoertzu', { text: 'hört einem Vortrag über Regenwürmer zu' }],
     ['12:48', 'honigregal', 'schaut', { versatz: [1, .2], text: 'möchte Honig kaufen und tritt in etwas Weißes' }],
     ['13:08', 'tafel.2', 'isst', { text: 'isst ein Käsebrot, das ihm ein Kind geschenkt hat' }],
-    ['13:38', [22.5, 14.2, 2], 'steht', { text: 'zeigt seine Schuhsohlen vor' }],
+    ['13:38', [19.2, 17.0, 3], 'steht', { text: 'zeigt seine Schuhsohlen vor' }],
     ['14:22', 'holz.gast.2', 'saegt', { versatz: [-.4, .1], text: 'zieht die lange Säge' }],
     ['15:56', 'tafel.2', 'ruht', { text: 'betrachtet zwei Blasen an den Händen' }],
     ['16:58', 'rand.rechts', 'wartet'],
@@ -80,9 +80,9 @@
     ['10:20', 'platz.4', 'zeigt', { traegt: 'klemmbrett', text: 'bewundert einen Fußboden' }],
     ['10:58', 'tafel.5', 'sucht', { text: 'sucht den Schlüssel zum Lindenhaus' }],
     ['12:00', 'eiche.runde.10', 'sucht', { text: 'sucht den Schlüssel an Orten, wo sie nie war' }],
-    ['12:44', 'hochsitz.unten', 'steht', { versatz: [-1.2, .8], text: 'fragt nach oben, aber nicht richtig' }],
+    ['12:44', 'hochsitz.unten', 'steht', { versatz: [.6, 1.6], text: 'fragt nach oben, aber nicht richtig' }],
     ['13:44', 'tafel.8', 'ruht', { text: 'hat alle Taschen dreimal umgedreht' }],
-    ['15:02', 'platz.4', 'steht', { text: 'bittet um einen Einbruch' }],
+    ['15:02', 'platz.4', 'steht', { versatz: [-.4, -1.3], dir: 2, text: 'bittet um einen Einbruch' }],
     ['16:10', 'anschlag', 'steht', { versatz: [1, .7], text: 'meldet einen Schlüssel als vermisst' }],
     ['17:20', 'tafel.8', 'schreibt', { traegt: 'klemmbrett' }],
     ['18:40', 'feuer.2', 'isst'],
@@ -90,16 +90,16 @@
   ]);
   P('bernd', [
     ['5:00', 'rand.links', 'wartet'],
-    ['5:50', [27.0, 6.6, 0], 'sucht', { text: 'sucht im Nebel die Wetterstation' }],
+    ['5:30', [30.2, 6.2, 3], 'sucht', { text: 'sucht im Nebel die Wetterstation' }],
     ['7:00', 'station', 'notiert', { eilig: 1, traegt: 'klemmbrett', text: 'liest die Wetterstation ab. Um 7:04 Uhr' }],
     ['7:26', 'anschlag', 'zeigt', { text: 'streitet über die Sichtweite' }],
     ['8:20', 'tafel.4', 'trinkt', { traegt: 'mug' }],
     ['9:30', 'eiche.grab', 'steht', { text: 'besucht die Eiche. Nimmt die Mütze ab' }],
-    ['10:58', 'honigregal', 'schaut', { versatz: [1.2, 1.2], text: 'untersucht Kratzspuren' }],
+    ['10:58', 'honigregal', 'schaut', { versatz: [-.4, 1.7], text: 'untersucht Kratzspuren' }],
     ['11:44', 'tafel.10', 'isst'],
     ['13:20', 'station', 'notiert', { traegt: 'klemmbrett', text: 'rechnet den Samstag aus' }],
-    ['14:02', 'honigregal', 'kniet', { versatz: [1.5, .5], text: 'misst Fußabdrücke mit dem Zollstock' }],
-    ['15:00', 'tafel.10', 'schreibt', { text: 'rechnet den Samstag noch einmal aus. Mit Bleistift' }],
+    ['14:02', 'honigregal', 'kniet', { versatz: [.1, 1.6], dir: 3, text: 'misst Fußabdrücke mit dem Zollstock' }],
+    ['14:46', 'tafel.10', 'schreibt', { text: 'rechnet den Samstag noch einmal aus. Mit Bleistift' }],
     ['16:36', 'anschlag', 'steht', { text: 'schließt eine Wette ab' }],
     ['17:36', [36.2, 12.0, 3], 'schaut'],
     ['18:46', 'feuer.1', 'isst'],
@@ -119,7 +119,7 @@
     ['16:22', 'bienen.2', 'steht', { text: 'führt ein kurzes Gespräch über Kreide' }],
     ['17:16', [36.6, 9.4, 3], 'schaut', { text: 'schimpft kurz' }],
     ['18:38', 'honigregal', 'sammelt', { text: 'holt noch ein Glas' }],
-    ['19:04', [37.6, 9.2, 3], 'redet', { traegt: 'honig', text: 'verschenkt ein Glas und tut streng' }],
+    ['19:04', [38.8, 8.2, 2], 'redet', { traegt: 'honig', text: 'verschenkt ein Glas und tut streng' }],
     ['20:00', 'feuer.9', 'steht', { text: 'wärmt sich die Hände und ist gut gelaunt. Man merkt es kaum' }],
     ['20:46', 'rand.links', 'wartet'],
   ]);
@@ -144,7 +144,7 @@
     ['8:20', null, 'angelt', { fang: 'kanne', text: 'zieht etwas mit Henkel aus dem Teich' }],
     ['9:30', null, 'angelt'],
     ['11:50', 'ufer.1', 'isst', { text: 'isst und wird schon wieder verhört' }],
-    ['13:10', 'ufer.3', 'schlaeft', { text: 'schläft unter dem Hut' }],
+    ['13:10', 'ufer.3', 'schlaeft', { pose: 'floor', text: 'schläft unter dem Hut' }],
     ['14:20', 'steg.ende', 'angelt', { traegt: 'angel' }],
     ['16:20', 'garten.2', 'giesst', { traegt: 'giesskanne', text: 'gießt eine Runde für Tilde, ohne es zu sagen' }],
     ['17:24', [34.0, 12.4, 3], 'schaut'],
@@ -195,27 +195,27 @@
   P('lotte', [
     ['5:00', 'rand.links', 'wartet'],
     ['8:42', 'tafel.3', 'schreibt', { text: 'hält eine sehr leise Sitzung ab' }],
-    ['10:22', [21.0, 15.2, 2], 'versteckt', { text: 'steht völlig unauffällig am Honigregal' }],
+    ['10:22', [21.0, 15.2, 2], 'versteckt', { text: 'hockt völlig unauffällig am Honigregal' }],
     ['10:50', 'bau.busch', 'kniet', { traegt: 'honig', eilig: 1, text: 'hat hier nichts zu suchen und flüstert' }],
     ['11:30', 'ufer.6', 'spuelt', { text: 'spült zwei leere Honiggläser. Sie ist ja keine Verbrecherin' }],
-    ['12:16', [21.0, 14.4, 2], 'versteckt', { traegt: 'honig', text: 'stellt heimlich etwas zurück' }],
+    ['12:16', [20.7, 15.5, 2], 'versteckt', { traegt: 'honig', text: 'stellt heimlich etwas zurück' }],
     ['12:46', 'tafel.9', 'isst', { text: 'isst mit schlechtem Gewissen ihr Pausenbrot' }],
-    ['14:22', [21.6, 14.0, 2], 'schaut', { text: 'ermittelt gegen sich selbst' }],
+    ['14:22', [19.2, 17.0, 3], 'schaut', { text: 'ermittelt gegen sich selbst' }],
     ['15:20', 'eiche.runde.9', 'gruebelt', { text: 'sucht einen Verdächtigen. Irgendeinen' }],
-    ['17:14', [36.3, 7.3, 0], 'zeigt', { text: 'führt die Täter vor' }],
+    ['17:14', [36.7, 7.2, 0], 'zeigt', { text: 'führt die Täter vor' }],
     ['19:56', 'feuer.12', 'isst', { text: 'hat den schwersten Fall ihres Lebens gelöst' }],
     ['20:46', 'rand.links', 'wartet'],
   ]);
   P('juri', [
     ['5:00', 'rand.links', 'wartet'],
     ['8:43', 'tafel.6', 'sitzt', { versatz: [0, .3], text: 'zählt Brotrinden' }],
-    ['10:23', [21.6, 16.0, 3], 'schaut', { text: 'steht Schmiere und pfeift falsch' }],
+    ['10:23', [20.2, 16.5, 1], 'schaut', { text: 'steht Schmiere und pfeift falsch' }],
     ['10:51', 'bau.busch2', 'kniet', { traegt: 'honig', eilig: 1, text: 'krümelt sehr leise' }],
-    ['11:31', 'ufer.6', 'sitzt', { versatz: [-.3, -1], text: 'trocknet ein Glas mit dem T-Shirt ab' }],
-    ['12:17', [21.8, 15.6, 2], 'schaut', { text: 'wundert sich über den weißen Boden' }],
+    ['11:31', 'ufer.6', 'sitzt', { versatz: [-.3, -1], pose: 'floor', text: 'trocknet ein Glas mit dem T-Shirt ab' }],
+    ['12:17', [19.7, 16.5, 3], 'schaut', { text: 'wundert sich über den weißen Boden' }],
     ['12:47', 'tafel.12', 'isst', { text: 'isst nur ein Pausenbrot. Es muss ernst sein' }],
-    ['14:23', [22.8, 16.2, 2], 'steht', { text: 'hält die Lupe und die Luft an' }],
-    ['15:21', 'bienen.2', 'steht', { versatz: [1.2, 1.4], text: 'geht im Kreis und landet immer hier' }],
+    ['14:23', [20.3, 17.3, 3], 'steht', { text: 'hält die Lupe und die Luft an' }],
+    ['15:21', 'bienen.2', 'steht', { versatz: [-.1, 1.4], dir: 3, text: 'geht im Kreis und landet immer hier' }],
     ['17:14', [35.4, 7.2, 0], 'kniet', { text: 'stellt die Täter mit Namen vor' }],
     ['19:57', 'feuer.12', 'isst', { versatz: [-1, -.2], text: 'isst wieder zwei Portionen' }],
     ['20:47', 'rand.links', 'wartet'],
@@ -228,7 +228,7 @@
     ['12:10', 'platz.6', 'isst', { traegt: 'dose' }],
     ['13:10', 'platz.3', 'haemmert', { traegt: 'hammer' }],
     ['15:00', 'platz.3', 'hoertzu', { text: 'wird um etwas Verbotenes gebeten' }],
-    ['15:50', 'platz.2', 'misst', { text: 'sucht einen Spalt und findet keinen' }],
+    ['15:50', 'platz.2', 'misst', { versatz: [.9, -.9], text: 'sucht einen Spalt und findet keinen' }],
     ['16:34', 'rand.links', 'wartet', { traegt: 'hammer', text: 'geht eine Tür öffnen' }],
   ]);
   P('tarek', [
@@ -261,7 +261,7 @@
   ]);
   P('sabine', [
     ['5:00', 'rand.rechts', 'wartet'],
-    ['6:54', null, 'schaut', { folgt: 'klaus', abstand: 1.2, dx: .9, dy: .5, text: 'folgt dem Brummen' }],
+    ['6:54', null, 'schaut', { folgt: 'klaus', abstand: 1.2, dx: -.9, dy: .5, text: 'folgt dem Brummen' }],
     ['11:59', 'tafel.5', 'isst'],
     ['12:58', null, 'schaut', { folgt: 'klaus', abstand: 1.2, dx: -.9, dy: .3, text: 'schaut dahin, wo der Weg wäre' }],
     ['16:04', 'bank.2', 'ruht', { text: 'sitzt auf der Bank und hat keine Eile mehr' }],
@@ -309,7 +309,7 @@
     'viktor: Das ist weggegangen.',
     'klaus: Von allein?',
     'viktor: Es hatte alles gesagt.',
-    '(sabine) Ein Denkmal, das geht. Und wir sitzen Sonntag wieder im Büro.',
+    '(sabine) Ein Denkmal, das geht. Und wir sitzen Montag wieder im Büro.',
   ]);
   S('11:14', 'tarek ole', [
     'tarek: Hast du kurz Zeit? Es ist wichtig.',
@@ -710,7 +710,7 @@
   D('16:36', 'jonte', 'An alle: Es war kein Bär. Es war ein Klaus. Bitte weitersagen, sonst macht das keiner.');
   D('16:34', 'klaus', 'Hinten links. Den einzigen Weg, den ich hier auswendig kann.');
   D('16:20', 'sabine', ['Er war der Bär. Und er ist stolz drauf.', 'Vierzig Jahre. Und dann so was.']);
-  D('16:44', 'mira', ['Sie darf es nicht sagen. Und es muss gefragt werden.', 'Grob von nebenan. Milch, kein Zucker. Hm.']);
+  D('16:44', 'mira', ['Sie darf es nicht sagen. Und es muss gefragt werden.', 'Grob von nebenan. Und findet im Nebel eine Bank. Hm.']);
   D('16:52', 'piet', 'Eine Kanne für die Salbei. Sie muss es ja nicht wissen. Sie weiß es sowieso.');
   S('17:06', 'bernd hain', [
     'bernd: Samstag kommt Regen.',
@@ -826,7 +826,7 @@
     spuren: [
       ['9:02', 'Jonte hat im Nebel einen Bären gesehen. Mit Rucksack.', 'jonte'],
       ['11:06', 'Zwölf Gläser waren es. Jetzt sind es zehn, wie gestern und vorgestern.', 'honigregal'],
-      ['11:11', 'Kratzspuren am Regal, sagt Bernd. Aber welcher Dachs schraubt Deckel auf?', 'bernd'],
+      ['11:17', 'Kratzspuren am Regal, sagt Bernd. Aber welcher Dachs schraubt Deckel auf?', 'bernd'],
       ['12:04', 'Zwei Kinder spülen am Teich leere Honiggläser.', 'ufer.6'],
       ['13:28', 'Fußspuren im Mehl. Kleine. Und zwei Gläser stehen wieder da, leer und sauber.', 'honigregal'],
       ['14:24', 'Größe einunddreißig und zweiunddreißig. Mit Schnürsenkeln.', 'bernd'],

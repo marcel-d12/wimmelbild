@@ -75,7 +75,7 @@ const Bild = (() => {
   }
   function render() {
     grund(); liste = [];
-    for (const d of Ding.alle) { if (d.wann && !sicher('Ding ' + d.id, () => d.wann(T))) continue; const s = typeof d.bild === 'function' ? sicher('Ding ' + d.id, () => d.bild(T, d)) : d.bild, x = typeof d.x === 'function' ? d.x(T) : d.x, y = typeof d.y === 'function' ? d.y(T) : d.y, z = typeof d.z === 'function' ? d.z(T) : d.z || 0; if (s && s.w && sichtbar(s, x, y, z)) liste.push({ s, x, y, z, bias: d.bias || 0, ding: d, L: d.schein ? [1, 1, 1] : null, flach: d.boden }); }
+    for (const d of Ding.alle) { if (d.wann && !sicher('Ding ' + d.id, () => d.wann(T))) continue; const s = typeof d.bild === 'function' ? sicher('Ding ' + d.id, () => d.bild(T, d)) : d.bild, x = typeof d.x === 'function' ? d.x(T) : d.x, y = typeof d.y === 'function' ? d.y(T) : d.y, z = typeof d.z === 'function' ? d.z(T) : d.z || 0; if (s && s.w && sichtbar(s, x, y, z)) liste.push({ s, x, y, z, bias: d.bias || 0, ding: d, L: d.schein ? [1, 1, 1] : d.licht ? d.licht(T) : null, flach: d.boden }); }
     liste.sort((a, b) => (b.flach ? 1 : 0) - (a.flach ? 1 : 0)); const figs = [];
     for (const id of Buch.folge) { const f = Buch.figuren[id]; if (f.art === 'stimme') continue; const z = sicher('Figur ' + id, () => Buch.zustand(id, Uhr.tag, Uhr.t)); if (!z || z.versteckt) continue; const q = scr(z.x, z.y, z.z); if (q[0] < camX - 90 || q[0] > camX + vw + 90 || q[1] < camY - 60 || q[1] > camY + vh + 130) continue; const k = sicher('Bild von ' + id, () => koerper(f, z)); if (k) figs.push({ f, z, k }); }
     figs.sort((a, b) => (a.z.pose === 'getragen' ? 1 : 0) - (b.z.pose === 'getragen' ? 1 : 0));      // getragene Kinder nach ihren Trägern
@@ -101,14 +101,15 @@ const Bild = (() => {
 
   /* ---------- Ablauf ---------- */
   const hoerer = []; const beiBild = fn => hoerer.push(fn);
-  let last = 0, rechnen = null, mess = [];
+  let last = 0, rechnen = null, mess = [], traege = 0;
   function frame(ts) {
-    requestAnimationFrame(frame); if (!bereit || ts - last < 30) return; dt = Math.min(.1, (ts - last) / 1000); last = ts; schritt(dt);
+    requestAnimationFrame(frame); if (!bereit || ts - last < Math.max(30, traege * 1.3)) return;      // langsame Geräte bekommen etwas weniger Bilder, damit Tippen und Wischen flüssig bleiben
+    dt = Math.min(.1, (ts - last) / 1000); last = ts; schritt(dt);
   }
   function schritt(d) {
     const a = performance.now(); dt = d; zeit += d; masse(); Uhr.weiter(d); const min = Buch.uhr(Uhr.t); Licht.setze(Uhr.tag, min, zeit); T = { tag: Uhr.tag, min, t: Uhr.t, w: Licht.T.w };
     kamera(d); const blitz = T.w.blitz > 0; Licht.auffrischen(camX, camY, vw, vh, Math.min(48, 5 + 2 * Math.abs(Uhr.tempo)), Uhr.sprung || blitz && Math.random() < .5); Uhr.sprung = 0; render(); for (const h of hoerer) sicher('Bedienung', () => h(T, d));
-    if (rechnen) { const e = performance.now(); while (performance.now() - e < 7) if (rechnen.next().done) { rechnen = null; break; } } mess.push(performance.now() - a); if (mess.length > 60) mess.shift();
+    if (rechnen) { const e = performance.now(); while (performance.now() - e < 7) if (rechnen.next().done) { rechnen = null; break; } } const da = performance.now() - a; traege += (Math.min(90, da) - traege) * .06; mess.push(da); if (mess.length > 60) mess.shift();
   }
   // Zeilenweise Abschnitte mit beweglichem Laub; nur wo ein ganzer Streifen Laub ist, damit nichts ausfranst
   function laubfinden() { laub = new Array(H); const fl = PX.flags, id = G.t.id; for (let y = 0; y < H; y++) { const l = []; let a = -1; for (let x = 0; x <= W; x++) { const j = x < W && fl[id[y * W + x]] & PX.LAUB; if (j && a < 0) a = x; if (!j && a >= 0) { for (let q = a; q < x; q += 46) if (Math.min(x, q + 46) - q > 5) l.push(q, Math.min(x, q + 46)); a = -1; } } laub[y] = l.length ? l : null; } }

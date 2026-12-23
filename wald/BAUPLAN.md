@@ -1,5 +1,7 @@
 # Bauplan „Was die Eiche weiß“
 
+> Plan vom Baubeginn. Wo Zeiten oder Orte abweichen, gelten die Drehbücher in `buch/` und `js/orte.js`.
+
 Interaktives Wimmelbild im Stil des Weihnachtscafés Fuchsbau: isometrische Pixel-Art, Kachel 64 x 32, Figuren rund 90 Pixel hoch,
 schwarze 1-Pixel-Kontur, dichte liebevolle Details, warmes Licht. Alles wird per Code gezeichnet. Keine Bilder, keine Bibliotheken, kein Build.
 Klassische Skripte (kein `import`), jede Datei ein globales Objekt oder reine Daten. Kommentare und Bezeichner deutsch, dichter Stil wie im Bestand.

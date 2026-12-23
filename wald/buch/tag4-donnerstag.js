@@ -41,7 +41,7 @@
     ['9:44', [35.2, 14.6, 2], 'hoertzu', { text: 'hält das Seil für Frau Doktor Demir' }],
     ['10:42', 'eiche.runde.6', 'notiert', { text: 'beschriftet Erdproben' }],
     ['11:40', [35.1, 13.9, 2], 'schaut', { text: 'schaut den Stamm an' }],
-    ['12:22', 'ufer.2', 'ruht', { text: 'liegt im Gras und tut nichts' }],
+    ['12:22', 'ufer.2', 'ruht', { pose: 'floor', text: 'sitzt im Gras und tut nichts' }],
     ['13:40', 'zelt.hocker', 'sitzt', { text: 'sitzt auf einem Hocker, der nicht mehr wackelt' }],
     ['14:16', 'eiche.runde.5', 'sucht', { text: 'hilft beim Suchen' }],
     ['15:20', 'eiche.runde.6', 'liest', { text: 'liest im Schatten' }],
@@ -64,8 +64,8 @@
     ['11:44', [36.6, 17.6, 3], 'isst', { text: 'isst ein belegtes Brot vom Gasthof' }],
     ['12:40', 'eiche.rechts', 'horcht', { text: 'horcht in die Eiche hinein' }],
     ['14:00', 'buehne.vor', 'schaut', { text: 'schaut sich eine Wand an' }],
-    ['15:08', [36.0, 16.4, 2], 'schaut', { text: 'schaut den Baum an und vergisst das Tablet' }],
-    ['16:40', 'eiche.vor', 'hoertzu'],
+    ['15:08', [36.9, 15.6, 2], 'schaut', { text: 'schaut den Baum an und vergisst das Tablet' }],
+    ['16:40', 'eiche.vor', 'hoertzu', { versatz: [-.6, .2] }],
     ['18:14', 'eiche.runde.6', 'gruebelt', { text: 'redet leise mit seiner Brille' }],
     ['18:54', 'feuer.5', 'sitzt', { text: 'sitzt am Feuer und schaut seine Stiefel an' }],
     ['19:52', 'rand.rechts', 'steht'],
@@ -80,12 +80,12 @@
     ['11:14', null, 'tablet', { text: 'liest den Schalltomografen' }],
     ['11:44', 'eiche.rechts', 'schaut', { text: 'findet alte Kerben in der Rinde' }],
     ['12:18', [32.6, 17.4, 0], 'isst', { text: 'isst Fladenbrot und betrachtet Krümel' }],
-    ['12:42', [34.3, 14.7, 2], 'redet', { text: 'verleiht ihr Stethoskop' }],
+    ['12:42', [34.9, 13.9, 2], 'redet', { text: 'verleiht ihr Stethoskop' }],
     ['13:24', 'eiche.vor', 'kniet', { item: 'lupe', text: 'schaut sich die Krümel mit der Lupe an' }],
     ['14:04', 'eiche.rechts', 'horcht', { text: 'horcht noch einmal' }],
     ['14:20', 'eiche.vor', 'sucht', { text: 'sucht ihre Lupe' }],
     ['15:30', null, 'schreibt', { text: 'schreibt das Gutachten' }],
-    ['16:30', [33.2, 16.6, 1], 'liest', { text: 'liest alles noch einmal durch' }],
+    ['16:30', [33.2, 16.6, 1], 'liest', { starr: 1, text: 'liest alles noch einmal durch' }],
     ['18:06', null, 'kniet', { item: 'dose', text: 'macht die kleine Dose noch einmal auf' }],
     ['19:06', 'rand.rechts', 'steht', { traegt: 'koffer' }],
   ]);
@@ -109,7 +109,7 @@
     ['6:16', 'station', 'notiert', { text: 'liest die Wetterstation ab' }],
     ['7:32', 'bank.2', 'isst', { text: 'isst einen Sesamring und verteilt den Sesam' }],
     ['8:40', 'tafel.11', 'liest', { text: 'liest die Zeitung von gestern' }],
-    ['9:54', 'station', 'schaut', { text: 'schaut einer Fachkraft auf die Finger' }],
+    ['9:54', 'station', 'schaut', { versatz: [-.8, .3], text: 'schaut einer Fachkraft auf die Finger' }],
     ['11:22', 'bank.1', 'schlaeft', { text: 'misst mit geschlossenen Augen' }],
     ['13:18', 'station', 'notiert', { text: 'wartet auf eine Zahl' }],
     ['14:34', 'bank.1', 'trinkt', { text: 'trinkt Wasser, unter Protest' }],
@@ -140,7 +140,7 @@
     ['10:40', null, 'gaehnt', { text: 'schmilzt' }],
     ['11:56', null, 'isst', { text: 'isst Wassermelone' }],
     ['13:20', null, 'fernglas', { text: 'folgt etwas Schwarzweißem mit dem Fernglas' }],
-    ['14:22', [34.1, 19.0, 3], 'steht', { eilig: 1, text: 'hat etwas zu melden' }],
+    ['14:22', [34.2, 17.9, 2], 'steht', { eilig: 1, text: 'hat etwas zu melden' }],
     ['15:32', 'hochsitz.oben', 'notiert', { text: 'unterstreicht etwas dreimal' }],
     ['16:30', null, 'fernglas'],
     ['18:00', 'rand.links', 'steht'],
@@ -167,8 +167,8 @@
     ['13:16', 'ufer.1', 'gitarre', { traegt: 'gitarre', text: 'spielt leise dieselben vier Takte' }],
     ['14:28', 'buehne.3', 'gitarre', { traegt: 'gitarre', text: 'stimmt' }],
     ['15:58', [35.2, 26.9, 3], 'trinkt', { text: 'trinkt eine ganze Flasche Wasser' }],
-    ['16:44', 'feuer.3', 'gitarre', { traegt: 'gitarre' }],
-    ['18:20', null, 'isst', { text: 'dreht eine Kartoffel in der Glut' }],
+    ['16:44', 'feuer.6', 'gitarre', { traegt: 'gitarre' }],
+    ['18:20', 'feuer.3', 'isst', { traegt: 'gitarre', text: 'dreht eine Kartoffel in der Glut' }],
     ['19:20', null, 'gitarre', { text: 'spielt am Feuer' }],
     ['21:06', 'rand.links', 'steht', { traegt: 'gitarre' }],
   ]);
@@ -190,11 +190,11 @@
 
   plan('yusuf', [
     ['5:00', 'rand.links', 'steht'],
-    ['7:02', [23.2, 28.2, 2], 'verteilt', { traegt: 'brot', text: 'bringt Sesamringe' }],
+    ['7:02', [23.6, 27.6, 2], 'verteilt', { traegt: 'brot', text: 'bringt Sesamringe' }],
     ['8:32', [22.8, 31.6, 0], 'wartet', { text: 'wartet auf die Post' }],
     ['9:24', 'rand.links', 'steht'],
     ['15:52', [29.6, 23.6, 0], 'verteilt', { eilig: 1, traegt: 'korb', text: 'rettet ein Eis' }],
-    ['16:42', 'eiche.runde.3', 'verteilt', { eilig: 1, item: 'brot', text: 'hat noch ein Hörnchen übrig' }],
+    ['16:42', 'eiche.runde.3', 'verteilt', { versatz: [-1.5, -.5], eilig: 1, item: 'brot', text: 'hat noch ein Hörnchen übrig' }],
     ['17:00', null, 'hoertzu', {}],
     ['18:08', 'rand.links', 'steht'],
   ]);
@@ -210,7 +210,7 @@
     ['12:06', 'tafel.9', 'isst', { text: 'isst zu Mittag' }],
     ['12:48', [53.2, 23.0, 0], 'steht', { traegt: 'decke', text: 'deckt jemanden zu' }],
     ['13:46', [48.6, 27.3, 3], 'sammelt', { traegt: 'korb' }],
-    ['14:46', 'platz.5', 'hoertzu', { text: 'hört der Probe zu' }],
+    ['14:46', 'platz.5', 'hoertzu', { versatz: [-1, 1], text: 'hört der Probe zu' }],
     ['16:36', 'eiche.runde.8', 'hoertzu', { traegt: 'korb' }],
     ['18:06', 'feuer.4', 'sitzt', { traegt: 'korb', text: 'schält Kartoffeln für das Feuer' }],
     ['20:36', 'ufer.6', 'schaut', { traegt: 'korb', text: 'macht die Abendrunde' }],
@@ -219,12 +219,12 @@
 
   plan('lotte', [
     ['5:00', 'rand.links', 'steht'],
-    ['8:28', [21.1, 15.8, 2], 'hoertzu', { text: 'bekommt einen Auftrag' }],
-    ['9:42', 'ufer.6', 'giesst', { text: 'schöpft Wasser für Bienen', versatz: [-.6, .5] }],
-    ['10:12', [16.6, 15.4, 3], 'giesst', { traegt: 'giesskanne', text: 'trägt Wasser und Verantwortung' }],
+    ['8:28', [20.6, 16.6, 3], 'hoertzu', { text: 'bekommt einen Auftrag' }],
+    ['9:42', 'ufer.6', 'giesst', { text: 'schöpft Wasser für Bienen' }],
+    ['10:12', [16.2, 16.0, 3], 'giesst', { traegt: 'giesskanne', text: 'trägt Wasser und Verantwortung' }],
     ['11:26', 'tafel.4', 'isst', { text: 'isst und denkt laut' }],
     ['12:42', 'bau.busch', 'versteckt', { text: 'besucht die Füchse, jetzt offiziell' }],
-    ['14:12', [32.4, 19.0, 3], 'sucht', { eilig: 1, text: 'sichert den Tatort' }],
+    ['14:12', [31.4, 18.2, 3], 'sucht', { eilig: 1, text: 'sichert den Tatort' }],
     ['15:06', [31.0, 18.2, 0], 'kniet', { item: 'lupe', text: 'untersucht Fußspuren, vor allem die eigenen' }],
     ['16:10', 'feuer.12', 'versteckt', { text: 'beobachtet zwei Verdächtige' }],
     ['16:50', [30.2, 30.5, 0], 'redet', { text: 'führt ein Verhör' }],
@@ -233,15 +233,15 @@
   ]);
   plan('juri', [
     ['5:00', 'rand.links', 'steht'],
-    ['8:28', [21.1, 14.5, 2], 'hoertzu', { text: 'hört zu und hat Hunger' }],
-    ['9:42', 'ufer.6', 'giesst', { versatz: [-.9, 1.6], text: 'füllt eine Gießkanne, die größer ist als er' }],
-    ['10:13', [17.8, 14.7, 2], 'giesst', { traegt: 'giesskanne', text: 'gießt sehr nah am Bienenstock' }],
+    ['8:28', [19.4, 16.6, 3], 'hoertzu', { text: 'hört zu und hat Hunger' }],
+    ['9:42', 'ufer.6', 'giesst', { versatz: [-.7, .7], text: 'füllt eine Gießkanne, die größer ist als er' }],
+    ['10:13', [16.9, 15.6, 3], 'giesst', { traegt: 'giesskanne', text: 'gießt sehr nah am Bienenstock' }],
     ['10:52', null, 'weint', { text: 'weint fast nicht' }],
     ['11:27', 'tafel.5', 'isst', { text: 'isst zwei Brote mit einer Hand' }],
     ['12:42', 'bau.busch2', 'versteckt', { text: 'zeigt den Welpen seinen Stich' }],
-    ['14:13', [31.3, 18.9, 3], 'sucht', { eilig: 1, text: 'sucht mit' }],
-    ['15:06', [33.2, 18.3, 2], 'schaut', { text: 'schaut nach oben, warum auch immer' }],
-    ['16:00', [21.1, 15.2, 2], 'hoertzu', { text: 'bekommt etwas überreicht' }],
+    ['14:13', [30.2, 18.3, 3], 'sucht', { eilig: 1, text: 'sucht mit' }],
+    ['15:06', [33.3, 17.4, 2], 'schaut', { text: 'schaut nach oben, warum auch immer' }],
+    ['16:00', [20.2, 16.4, 3], 'hoertzu', { text: 'bekommt etwas überreicht' }],
     ['16:40', [30.2, 31.7, 0], 'hoertzu', { eilig: 1, traegt: 'honig', text: 'verhört mit' }],
     ['18:26', 'feuer.9', 'isst', { text: 'isst Honig aus dem eigenen Glas' }],
     ['18:59', 'rand.links', 'steht', { traegt: 'honig' }],
@@ -249,7 +249,7 @@
 
   plan('gesa', [
     ['5:00', 'rand.links', 'steht'],
-    ['7:22', 'buehne.2', 'schaut', { traegt: 'hammer', text: 'prüft das Tagwerk von gestern' }],
+    ['7:22', 'buehne.2', 'schaut', { versatz: [-.6, 0], traegt: 'hammer', text: 'prüft das Tagwerk von gestern' }],
     ['8:32', null, 'schraubt', { text: 'schraubt Latten für die Rückwand' }],
     ['10:46', 'buehne.5', 'haemmert', { text: 'baut die Rückwand' }],
     ['11:58', 'tafel.8', 'isst', { text: 'isst aus einer Blechdose' }],
@@ -270,7 +270,7 @@
     ['13:58', [38.0, 26.5, 3], 'schaut', { text: 'schaut die Rückwand an, erst stolz, dann nicht' }],
     ['14:52', [41.2, 27.2, 1], 'gruebelt', { text: 'schämt sich hinter dem Bretterstapel' }],
     ['15:44', [37.3, 26.5, 3], 'misst', { traegt: 'zollstock', text: 'misst den Fehler nach' }],
-    ['16:14', [30.6, 25.2, 3], 'isst', { text: 'trinkt Zitroneneis' }],
+    ['16:14', [29.6, 25.4, 3], 'isst', { text: 'trinkt Zitroneneis' }],
     ['16:59', 'rand.links', 'steht'],
   ]);
 
@@ -286,18 +286,18 @@
     ['12:58', [46.0, 28.4, 3], 'hoertzu', { text: 'hört jemandem beim Üben zu' }],
     ['14:20', 'buehne.4', 'bass', { traegt: 'bass', text: 'stimmt den Bass, der Bass will nicht' }],
     ['15:55', [34.4, 26.6, 0], 'ruht', { traegt: 'bass', text: 'lehnt am Bass' }],
-    ['17:08', 'ufer.1', 'ruht', { traegt: 'bass', text: 'sitzt am Wasser, wo der Bass es kühl hat' }],
+    ['17:08', 'ufer.1', 'ruht', { traegt: 'bass', pose: 'floor', text: 'sitzt am Wasser, wo der Bass es kühl hat' }],
     ['18:30', 'feuer.6', 'isst', { traegt: 'bass', text: 'isst eine Kartoffel in vier gleichen Teilen' }],
     ['19:20', null, 'bass', { text: 'brummt mit' }],
     ['21:08', 'rand.links', 'steht', { traegt: 'bass' }],
   ]);
   plan('ida', [
     ['5:00', 'rand.links', 'steht'],
-    ['11:10', 'hochsitz.unten', 'winkt', { traegt: 'korb', text: 'liefert eine halbe Wassermelone' }],
+    ['11:10', 'hochsitz.unten', 'winkt', { versatz: [.6, 1.6], traegt: 'korb', text: 'liefert eine halbe Wassermelone' }],
     ['12:28', 'ufer.3', 'trompete', { traegt: 'trompete', text: 'übt den schweren Lauf, die Frösche antworten' }],
     ['14:20', 'buehne.5', 'trompete', { traegt: 'trompete', text: 'spielt mit, so leise eine Trompete kann' }],
     ['14:54', 'buehne.2', 'trompete', { text: 'spielt mit, so leise eine Trompete kann' }],
-    ['15:56', [37.4, 25.9, 1], 'handy', { versatz: [0, 1.6], text: 'schreibt mit jemandem und lächelt' }],
+    ['15:56', [36.9, 25.9, 1], 'handy', { versatz: [0, 2.3], text: 'schreibt mit jemandem und lächelt' }],
     ['17:08', 'steg.mitte', 'handy', { text: 'schaut aufs Handy und aufs Wasser, abwechselnd' }],
     ['18:34', 'feuer.11', 'isst', { text: 'isst Kartoffel mit sehr viel Salz' }],
     ['20:58', 'rand.links', 'steht', { traegt: 'trompete' }],
@@ -344,19 +344,19 @@
 
   plan('ines', [
     ['5:00', 'rand.links', 'steht'],
-    ['9:30', [23.9, 16.9, 2], 'schraubt', { traegt: 'koffer', text: 'wartet die Wetterstation' }],
+    ['9:30', [24.0, 16.6, 2], 'schraubt', { traegt: 'koffer', text: 'wartet die Wetterstation' }],
     ['11:20', 'holz.gast.3', 'sucht', { text: 'sucht ein Geräusch' }],
     ['12:24', 'tafel.6', 'isst', { text: 'isst Nudelsalat mit dem Schraubenzieher daneben' }],
-    ['13:20', [23.9, 16.9, 2], 'schraubt', { text: 'wechselt ein Lager am Windmesser' }],
+    ['13:20', [24.0, 16.6, 2], 'schraubt', { text: 'wechselt ein Lager am Windmesser' }],
     ['14:44', 'messknoten', 'tablet', { text: 'liest den Messknoten aus' }],
-    ['16:14', [33.9, 20.3, 3], 'hoertzu', { text: 'hört zu und rechnet mit' }],
-    ['18:16', [36.2, 31.0, 2], 'ruht', { text: 'sitzt auf ihrem Werkzeugkoffer am Feuer' }],
+    ['16:14', [27.4, 19.9, 3], 'hoertzu', { text: 'hört zu und rechnet mit' }],
+    ['18:16', [36.2, 31.0, 2], 'ruht', { traegt: 'koffer', pose: 'sit', text: 'sitzt auf ihrem Werkzeugkoffer am Feuer' }],
     ['20:56', 'rand.links', 'steht', { traegt: 'koffer' }],
   ]);
 
   plan('paul', [
     ['5:00', 'rand.links', 'steht'],
-    ['10:06', [43.6, 24.0, 0], 'sitzt', { traegt: 'baby', item: 'baby', text: 'sitzt und wagt nicht zu atmen' }],
+    ['10:06', [43.6, 24.0, 0], 'sitzt', { traegt: 'baby', item: 'baby', pose: 'floor', text: 'sitzt und wagt nicht zu atmen' }],
     ['13:20', 'platz.10', 'steht', { traegt: 'baby', item: 'baby', text: 'wiegt Emma im Schatten' }],
     ['14:42', 'tafel.9', 'trinkt', { traegt: 'baby', text: 'trinkt kalten Tee mit der freien Hand' }],
     ['15:50', 'rand.links', 'steht', { traegt: 'baby' }],
@@ -371,7 +371,7 @@
     'linde: Nichts. Ich erwähne Möbel.']);
   szene('7:00', 'bernd hain', [
     'bernd: 22,4 Grad. Sieben Uhr null.',
-    'hain: 22,4 Grad um 6:57 Uhr, Bernd.',
+    'hain: 22,4 Grad um 6:57 Uhr, Herr Krause.',
     'bernd: Dann geht der Wald eben vor.',
     'hain: Höchstwert heute 33,4.',
     'bernd: 34. Sagt meine Mütze.']);
@@ -393,7 +393,7 @@
     'tarek: Noch mal drei zwanzig.',
     'gesa: Zweimal dasselbe. Das macht mir Angst.']);
   szene('8:01', 'yusuf bernd', [
-    'yusuf: Im Februar tropft es mir ins Mehl. Im August denkt da keiner dran.',
+    'yusuf: Jetzt tropft es nur. Im Februar läuft es mir ins Mehl. Da denkt keiner dran.',
     'bernd: Ich schon. Ich bin Wetterwart.',
     'yusuf: Und was denkst du?',
     'bernd: Dass der Februar kommt.']);
@@ -404,17 +404,17 @@
   szene('8:32', 'mira viktor klinge', [
     'mira: 43. Die sind von meinem Ex. Der hat sie auch nie benutzt.',
     'viktor: Das kann ich unmöglich annehmen.',
-    'mira: Sie stehen auf einem Frosch.',
+    'mira: Du stehst auf einem Frosch.',
     'viktor: Danke. Ich nehme sie.',
     'klinge: Der Gegenwert beträgt 14 Euro.',
-    'mira: Ihre Brille kann gern barfuß gehen.']);
+    'mira: Deine Brille kann gern barfuß gehen.']);
   szene('8:42', 'gerold gesa', [
     'gerold: Douglasie, astrein. Freundschaftspreis.',
     'gesa: Das ist der Preis vom Frühjahr.',
     'gerold: Da waren wir ja auch Freunde.',
     'gesa: Leg sie rechts hin. Und dann hilf tragen, Freund.']);
   szene('8:38', 'hanne hain', [
-    'hain: Guten Morgen, Hanne. Der Schlüssel zum Lindenhaus gilt weiter als verlegt.',
+    'hain: Guten Morgen, Frau Lüders. Der Schlüssel zum Lindenhaus gilt weiter als verlegt.',
     'hanne: Die Tür geht ja auf. Sie geht nur nicht mehr zu.',
     'hain: Möchten Sie das im Protokoll?',
     'hanne: Untersteh dich.',
@@ -441,7 +441,7 @@
     'jorin: Da nicht.',
     'ayla: Gibt es einen Grund?',
     'jorin: Zu feucht.',
-    'ayla: Es hat seit drei Wochen nicht geregnet.',
+    'ayla: Da ist alles staubtrocken.',
     'jorin: Eben.']);
   szene('9:54', 'mira piet', [
     'mira: Und?',
@@ -467,12 +467,12 @@
     'viktor: Klinge.',
     'hanne: Lassen Sie nur. Er hat ja recht. Das ist das Unhöfliche daran.']);
   szene('10:24', 'ines bernd', [
-    'ines: Die Uhr in Ihrer Station geht drei Minuten vor. Seit 2039.',
+    'ines: Die Uhr in deiner Station geht drei Minuten vor. Seit 2039.',
     'bernd: Vor.',
     'ines: Ich kann sie stellen. Dauert eine Sekunde.',
     'bernd: Dann hätte Hain ja recht.',
-    'ines: Wollen Sie es nicht richtig haben?',
-    'bernd: Lassen Sie sie. Worüber sollen wir denn morgens reden, er und ich.']);
+    'ines: Willst du es nicht richtig haben?',
+    'bernd: Lass sie. Worüber sollen wir denn morgens reden, er und ich.']);
   szene('10:58', 'juri tilde lotte', [
     'juri: Da hat mich was gepiekt.',
     'tilde: Halt still. Nicht drücken. Zur Seite schieben.',
@@ -567,7 +567,7 @@
     'gerold: Ich hab elftausend Stück gepflanzt. Elftausend. Mich grüßt kein Baum.',
     'jorin: Grüßt du?']);
   szene('13:58', 'bernd hain', [
-    'hain: 34,0 Grad, Bernd. Um 13:52 Uhr.',
+    'hain: 34,0 Grad, Herr Krause. Um 13:52 Uhr.',
     'bernd: Wer hat das gesagt?',
     'hain: Ihre Mütze.',
     'bernd: Schreib das auf. Mit Mütze.']);
@@ -609,7 +609,7 @@
     'ole: Auf der Zwei.',
     'ida: Wir sind bei der Drei.']);
   szene('15:34', 'hanne jonte', [
-    'jonte: Du hast da was. Im Gesicht.',
+    'jonte: Du hast da wieder was. Im Gesicht.',
     'hanne: Was denn?',
     'jonte: Nichts. Steht dir.']);
   szene('15:36', 'sabine klaus', [
@@ -618,7 +618,7 @@
     'klaus: Sag nichts.',
     'sabine: Der Baum winkt schon.']);
   szene('15:34', 'lotte ayla juri', [
-    'lotte: Du kannst meine haben. Leihweise.',
+    'lotte: Sie können meine haben. Leihweise.',
     'ayla: Die ist aus Pappe.',
     'lotte: Deshalb klaut sie auch keiner.',
     'ayla: Und was sieht man damit?',
@@ -656,7 +656,7 @@
   szene('17:00', 'ayla gerold hanne bernd viktor jorin mira yusuf runa ines', [
     'ayla: Also. Innen ist sie hohl. Vom Boden bis auf vier Meter.',
     'gerold: Sag ich doch.',
-    'ayla: Das ist kein Schaden, das ist eine Bauweise. Ein Rohr steht besser als ein Stab.',
+    'ayla: Das macht einer alten Eiche nichts. Ein Rohr steht sogar besser als ein Stab.',
     'hanne: Wie lange hält sie?',
     'ayla: Die steht noch, wenn wir alle weg sind.',
     'bernd: Das ist bei mir keine Kunst.',
@@ -686,7 +686,7 @@
     'ayla: Über der letzten Kerbe ist noch Platz.']);
   szene('18:16', 'bernd hanne', [
     'bernd: Hanne. Du hast ein Fischernetz auf der Backe.',
-    'hanne: Seit wann?',
+    'hanne: Schon wieder? Seit wann?',
     'bernd: Seit halb vier. Alle haben es gesehen.',
     'hanne: Und keiner sagt was.',
     'bernd: Morgen sagen alle was. Genieß es.']);
@@ -712,7 +712,7 @@
     'viktor: Ihre Stiefel. Ich bringe sie morgen gewaschen zurück.',
     'mira: Morgen ist auch noch Boden da.',
     'viktor: Sie stimmen gegen mich, nehme ich an.',
-    'mira: Gegen den Tisch. An Ihnen ist noch was zu machen.']);
+    'mira: Gegen den Tisch. An dir ist noch was zu machen.']);
   szene('19:14', 'jorin runa', [
     'jorin: Gurken. Zu viele.',
     'runa: Fünf Stück sind zu viele?',
@@ -743,12 +743,12 @@
 
   /* ================= Gedanken ================= */
   denk('7:04', 'jorin', ['Heute kommt eine und hört sie ab. Wie beim Arzt.']);
-  denk('8:20', 'jorin', ['Vier Hemden, alle gleich. Svea hat gesagt, das ist kein Stil, das ist Vorrat.']);
+  denk('8:20', 'jorin', ['Vier Hemden, alle gleich. Svea hat das immer meinen Wintervorrat genannt.']);
   denk('10:50', 'jorin', ['Fünf Gurken, alle krumm. Kann ich nachfühlen.']);
   denk('16:04', 'jorin', ['Die Axt ist scharf. Gebraucht wird sie heute nicht. Hoffe ich.']);
   denk('20:28', 'jorin', ['Sie hat gelacht über die Gurken. Leise, aber gelacht.']);
   denk('21:54', 'jorin', ['Liebe Runa. Heute hat eine Frau die Alte abgehorcht und dann lange nichts gesagt.', 'Hier zeltet eine, die isst Gurken wie du. Ohne Salz, gleich aus der Hand.', 'Sonst nichts Neues.']);
-  denk('7:12', 'runa', ['Der Hocker wackelt. Ich wackle mit. Das nennt man dann Urlaub.']);
+  denk('7:12', 'runa', ['Der Hocker wackelt bei jedem Löffel. Heute Abend schieb ich einen Stein drunter.']);
   denk('8:46', 'runa', ['Schwarz wie Kaffee, dieser Boden. 412 Herbste, alle übereinander.']);
   denk('11:00', 'runa', ['Der zweite Ast. Ich hab der wirklich erklärt, welcher Ast.']);
   denk('13:58', 'runa', ['Er wackelt nicht. Wieso wackelt der nicht.', 'Drei Schrauben und ein Sesamring. Er kann keine Entschuldigung. Aber er kann Hocker.']);
@@ -774,21 +774,21 @@
   denk('7:38', 'tilde', ['Guten Morgen, meine Damen. Ihr fächelt ja wie in der Oper.']);
   denk('8:36', 'tilde', ['Zwölf Gläser. Sechsmal gezählt, sechsmal zwölf. Buchhaltung kann so schön sein.']);
   denk('11:46', 'tilde', ['Er hat nicht geweint. Er hat gefragt, ob sie tot ist. Den kann man brauchen.']);
-  denk('14:00', 'tilde', ['Sechs Kiesel, damit keine ertrinkt. Für Menschen denkt keiner so weit.']);
+  denk('14:00', 'tilde', ['Sechs Kiesel, damit mir keine ertrinkt. Morgen leg ich noch ein paar dazu.']);
   denk('17:22', 'tilde', ['Eichen gehen mich nichts an. Da ist für Bienen nichts zu holen.', 'Schatten wirft sie trotzdem. Genau bis hierher.']);
   denk('6:56', 'kiki', ['Buntspecht, Kleiber, Zaunkönig. Und Frau G. auf dem First. Sie schaut auf Knöpfe.']);
   denk('9:44', 'kiki', ['Montag Ohrstück. Dienstag Bohrspitze. Mittwoch Schlüssel. Ich warte.']);
   denk('10:50', 'kiki', ['Wenn ich hier oben verdampfe, steht in der Zeitung: Vogelkundlerin weg.']);
   denk('14:10', 'kiki', ['Da. 14:10. Vom Boden, im Vorbeiflug, ohne Landung. Das war schön.']);
-  denk('15:58', 'kiki', ['Kein Foto, also ist es nicht passiert. Willkommen in der Wissenschaft.']);
+  denk('15:58', 'kiki', ['Morgen häng ich mir die Kamera um den Hals. Und Melone gibt es erst danach.']);
   denk('17:34', 'kiki', ['Zwölf Arten, ein Einbruch, null Rückfragen.']);
   denk('15:34', 'piet', ['Rechts war doch besser. Man hört es bis hierher, wie gut es rechts war.']);
   denk('17:10', 'piet', ['Alle stehen um den Baum. Kein Schwein schaut aufs Wasser. Das ist mein Moment.']);
   denk('15:28', 'mira', ['Er spielt immer dieselbe Stelle. Als käme da noch was.']);
-  denk('15:20', 'tilde', ['Man müsste eine Tagesordnung für Menschen machen wie für Bienen. Ein Punkt: Wasser.']);
+  denk('15:20', 'tilde', ['Zwei Liter sind schon wieder weg. Der Kleine kann morgen gleich noch mal laufen.']);
   denk('8:44', 'kiki', ['Der Anzug steht im Schlamm. Der Reiher schaut zu. Beide auf einem Bein.']);
   denk('12:24', 'gesa', ['Der Junge liest beim Essen Fachkunde. Entweder Fleiß oder Angst.']);
-  denk('6:44', 'piet', ['Nichts. Aber ein ruhiges Nichts. Ein gutes Zeichen.']);
+  denk('6:44', 'piet', ['Noch nichts. Ist ja auch erst Viertel vor sieben.']);
   denk('8:26', 'piet', ['Der Käse schwitzt mehr als ich.']);
   denk('12:20', 'piet', ['Der Junge atmet nicht mal. Emma schon. Barsch, neunzehn. Hecht. Wart ab.']);
   denk('14:24', 'piet', ['Links beißen sie heute besser. Hab ich von rechts aus gehört.']);
@@ -812,18 +812,18 @@
   denk('11:46', 'juri', ['Der Finger tut weh. Das andere tut auch weh, das mit der Biene.']);
   denk('13:16', 'juri', ['Der kleine Fuchs hat an dem Stich geleckt. Ich glaub, er ist Arzt.']);
   denk('15:14', 'juri', ['Da oben sitzt ein Vogel und schaut genau hierher. Sagt aber keiner was.']);
-  denk('18:40', 'juri', ['Ein Stich, ein Glas, ein Geheimnis. Guter Donnerstag.']);
+  denk('18:40', 'juri', ['Ich hab einen Stich und ein ganzes Glas Honig. Das zeig ich morgen allen in der Schule.']);
   denk('9:50', 'gesa', ['Er pfeift beim Sägen. Entweder er kann es jetzt, oder er merkt es nicht.']);
   denk('13:18', 'gesa', ['Steht. Irgendwas ist komisch, aber sie steht.']);
   denk('15:06', 'gesa', ['Ich hab mit neunzehn eine Treppe gebaut, die an der Wand endete. Sag ich ihm nie.']);
   denk('10:10', 'tarek', ['Zweimal gemessen, einmal gesägt. Passt genau. Unheimlich.']);
   denk('12:20', 'tarek', ['Kapitel sechs: Einbaulage. Das überspringe ich, das ist ja klar.']);
-  denk('15:12', 'tarek', ['Oben ist unten. Wie hab ich das geschafft. Das muss man erst mal können.']);
+  denk('15:12', 'tarek', ['Ich hab extra zweimal gemessen. Bloß nicht, wo oben ist.']);
   denk('14:44', 'wilma', ['Heinz hätte gesagt: Zieh die Jacke aus. Ich zieh sie nicht aus, Heinz.']);
   denk('17:02', 'wilma', ['Weimar. Mit dem Mundwerk. Die werden sich wundern.']);
   denk('14:48', 'theo', ['Die G-Saite schwitzt. Ich verstehe sie.']);
   denk('17:44', 'theo', ['Hier unten riecht er wieder nach Holz. Im Keller riecht er nach Keller.']);
-  denk('13:12', 'ida', ['Weimar, 22. August. Drei Prüfer. Hier: vierzig Frösche. Die sind strenger.']);
+  denk('13:12', 'ida', ['Weimar, 22. August. Bis dahin muss der Lauf sitzen. Die Frösche lachen schon.']);
   denk('17:40', 'ida', ['Kiki schreibt: null Rückfragen. Ich schreib: eine halbe Melone Mitleid.']);
   denk('11:24', 'sabine', ['Es ist schön hier. Es war auch gestern schön hier. Ich sag nur nichts mehr.']);
   denk('17:56', 'sabine', ['Er weiß es nicht mehr. 35 Jahre. Macht nichts. Macht wirklich fast nichts.']);
@@ -836,7 +836,7 @@
   denk('12:42', 'ines', ['Trockenes Lager, billiges Fett, gute Hände. Eine Wespe, soso.']);
   denk('15:24', 'ines', ['400 Liter zieht sie am Tag hoch. Und keiner stellt eine Rechnung.']);
   denk('12:40', 'paul', ['Mein linkes Bein ist weg. Egal. Sie schläft.']);
-  denk('13:52', 'paul', ['Dafür oder dagegen. Emma ist für Milch. Die hat es leicht.']);
+  denk('13:52', 'paul', ['Ich weiß immer noch nicht, wie ich morgen stimme. Emma ist für Milch.']);
   denk('15:08', 'paul', ['Rotauge, siebzehn. Rotauge, achtzehn einhalb. Es wirkt auch bei mir.']);
   denk('9:16', 'yusuf', ['Morgen muss ich die Hand heben. Vor Jorin. Zwei Sesamringe hat er genommen.']);
   denk('16:22', 'yusuf', ['Elif hat gesagt: Papa, lauf. Eis versteht keinen Spaß.']);

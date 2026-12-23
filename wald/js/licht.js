@@ -19,7 +19,7 @@ const Licht = (() => {
   const GRUPPEN = {
     haus: (d, m) => Math.max(zw(m, 318, 400), d === 5 ? Math.max(zw(m, 1130, 1243, 1), 0) : zw(m, 1215, 1385)),                    // Samstag 20:43 fällt der Strom aus
     kerze: (d, m) => d === 5 ? zw(m, 1248, 1440, 6) : 0, laterne: (d, m) => d === 5 && m > 1243 ? 0 : Math.max(zw(m, 1225, 1500, 15), 1 - klemm((m - 330) / 15)),
-    feuer: (d, m) => d === 5 ? 0 : d === 6 ? zw(m, 1170, 1430) : zw(m, 1190, 1345), fest: (d, m) => d === 6 ? zw(m, 1185, 1425) : d === 4 ? zw(m, 1230, 1330) : 0,
+    feuer: (d, m) => d === 5 ? 0 : d === 6 ? zw(m, 1170, 1430) : zw(m, 1096, 1345) * (.4 + .6 * klemm((m - 1150) / 80)), fest: (d, m) => d === 6 ? zw(m, 1185, 1425) : d === 4 ? zw(m, 1230, 1330) : 0,
     zelt: (d, m) => d === 5 ? 0 : zw(m, 1255, 1395), technik: () => 1, kocher: (d, m) => zw(m, 400, 440, 3),
   };
   const gruppe = (name, fn) => { GRUPPEN[name] = fn; };

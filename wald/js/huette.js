@@ -130,6 +130,7 @@ const Huette = (() => {
     // Geländer der Treppe
     const rail = u => run(u) + 30; obj(NOLINE); sideX(yt, yb, x1 - .02, F, Z1 + 60, (u, v) => { v += F; const h = hh(u); return v < h || v >= rail(u) ? -1 : ast(u, v - h); }, 3, .96); obj(); sideX(yt, yb + .06, x1 + .05, F, Z1 + 60, (u, v) => { v += F; const r = rail(u - 2); return v >= r && v < r + 5 ? (v > r + 3.5 ? 0xe3b678 : 0xb67a42) : -1; }, 3, .95);
     pfosten(x1 - .02, yb + .1, F, 56); pfosten(x1 - .02, yt + .12, Z1, 40);
+    block(X0, Y0, GX - .05, Y1); block(GX - .05, Y0, X1, GY - .05);   // Vorratsräume: da geht keiner durch die Wand
     block(x0, 30.35, x1 + .1, 33); block(x0, 27.2, x1 + .1, 27.7); block(x1, 27.7, x1 + .1, 28.2);
     Weg.treppen.push({ a: [10.75, 33.25, 0], b: [10.75, 28.0, 1], art: 'treppe' }); Weg.boden.push([X0, Y0, X1, GY, 1], [X0, Y0, GX, Y1, 1], [GX - .1, yt, x1, 28.6, 1]); Weg.hoehen.push([GX, GY, X1, Y1, F, 0]);
     gelaender('y', 28.55, Y1, GX + .2, Z1); gelaender('y', GY + .2, yt - .02, GX + .2, Z1); gelaender('x', GX + .2, X1, GY + .2, Z1); gelaender('y', Y0 + .15, GY + .1, X1, Z1); gelaender('x', X0 + .15, GX + .1, Y1, Z1); gelaender('x', GX + .1, x1, yt + .08, Z1, 0);
@@ -173,7 +174,7 @@ const Huette = (() => {
     light(13.4, G + 1.1, 44, 2.2, 0xff8a35, .7, 'herd'); light(11.6, G + 1, 82, 2.7, 0xffb85c, .6); lampe('y', 12.4, G + .02, F + 99);
     info('Vorräte', 'Äpfel von der Streuwiese, Kartoffeln von Hanne. Die Zwiebeln sind selbst gezogen und entsprechend klein.');
     const kiste = (x, y, w, d, c, n) => { obj(); box(x, y, F, x + w, y + d, F + 11, (u, v, W, H) => u < 1.5 || v < 1.5 || u > W - 1.5 || v > H - 1.5 ? 0xd3a062 : 0x4a2f1c, (u, v) => v % 5 < 1 ? 0x5a3a22 : 0xc08a50, (u, v) => v % 5 < 1 ? 0x5a3a22 : 0xb07a42); for (let i = 0; i < n; i++) { obj(); K.orb(x + .11 + (i % 3) * (w - .2) / 2, y + .1 + (i / 3 | 0) * (d - .18) / 2, F + 8 + (i % 2) * 2, .08, c[i % c.length]); } };
-    kiste(11.75, 33.2, .62, .46, [0xc9402f, 0xd9a03c, 0xb5342a], 9); kiste(12.45, 33.24, .56, .4, [0xb98a52, 0xa8763f], 9); block(11.7, 33.2, 13.05, 33.75); info(null);
+    kiste(12.1, 33.2, .62, .46, [0xc9402f, 0xd9a03c, 0xb5342a], 9); kiste(12.8, 33.24, .56, .4, [0xb98a52, 0xa8763f], 9); block(12.05, 33.2, 13.4, 33.75); info(null);
   }
 
   /* ---------- Stube ---------- */
