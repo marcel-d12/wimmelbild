@@ -22,5 +22,7 @@ const Gebacken = (() => {
       return { col, dep, id, face, schatten: d, hoehe: { hoch: H[0], tief: H[1], laubH: H[2], laubT: H[3], HN: st.HN, H0: st.H0, HR: st.HR }, netz: st.netz, wege: Object.entries(st.wege), passt: () => Szene.stand.id === st.id && Szene.stand.saat === st.saat };
     } catch (e) { console.warn('Gebackenes Bild fehlt:', e.message); return null; }
   }
-  return { laden };
+  // Nur die Prüfwerte und Wege, ohne Bilddaten: für die Seite, wenn der Helfer malt
+  async function stand() { try { const q = await fetch(ORT + 'stand.json'); if (!q.ok) return null; const st = await q.json(); if (Szene.da('Baeume')) Baeume.folge = st.stempel; return { col: new Uint32Array(1), dep: new Int16Array(1), id: new Uint16Array(1), face: new Uint8Array(1), hoehe: null, netz: st.netz, wege: Object.entries(st.wege), passt: () => Szene.stand.id === st.id && Szene.stand.saat === st.saat }; } catch (e) { return null; } }
+  return { laden, stand };
 })();

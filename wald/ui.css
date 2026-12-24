@@ -8,6 +8,7 @@ html,body{margin:0;height:100%;overflow:hidden;touch-action:none;background:var(
 #w{position:fixed;inset:0;overflow:hidden;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 #w.zieht{cursor:grabbing}#w.trifft{cursor:pointer}
 #c{display:block;position:absolute;left:0;top:0;image-rendering:pixelated;transform-origin:0 0;will-change:transform}
+#fern{position:absolute;left:0;top:0;transform-origin:0 0;visibility:hidden}
 
 #ui,#ui *{box-sizing:border-box}
 #ui{position:fixed;inset:0;pointer-events:none;font:16px/1.4 var(--text);color:var(--tinte);z-index:2;-webkit-tap-highlight-color:transparent}

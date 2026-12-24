@@ -216,13 +216,11 @@ ${[['musik', 'Musik', ''], ['geraeusch', 'Geräusche', ''], ['bremse', 'Bei Gesp
 
   /* ---------- Sprechblasen ---------- */
   const KIFARBE = { linde: '#9ed46f', klinge: '#7fd0ea', hain: '#f2b95a', funk: '#ef9a86' }; let blasen = [], pool = [], punkteZ = 0, gruppen = [];
-  const obenFrei = s => { if (s.obenFrei === undefined) { let j = 0; if (s.v0) while (j < s.h - 1 && s.v1[j] <= s.v0[j]) j++; if (!s.v0) return 0; s.obenFrei = j; } return s.obenFrei; };
   // Scheitel einer Figur (oder ein Ort) auf dem Bildschirm. bx, by: ruhiger Bezugspunkt am Boden, der beim Gestikulieren nicht wackelt
   function kopf(id) {
     if (Orte.P[id]) { const p = Orte.P[id], [X, Y] = Orte.scr(p.x, p.y, (p.z || 0) + 74 + (p.l === 1 ? Orte.Z1 : 0)); const [x, y] = Bild.zuSchirm(X, Y); return { x, y, bx: x, by: y, da: 1, ort: 1 }; }
     const z = zustand(id); if (z.versteckt || !z.seg) return null; const b = Orte.scr(z.x, z.y, z.z), [bx, by] = Bild.zuSchirm(b[0], b[1]);
-    let X = 0, Y = 1e9; for (const e of Bild.liste) if (e.fig && e.fig.id === id) { const y = (e.x + e.y) * 16 - e.z + Orte.OY - e.s.ay + obenFrei(e.s); if (y < Y) { Y = y; X = Math.round((e.x - e.y) * 32) + Orte.OX; if (z.pose === 'lieg') X += (z.dir & 1 ? .5 : -.5) * Math.max(0, e.s.w - 34) * .7; } }
-    if (Y < 1e9) { const [x, y] = Bild.zuSchirm(X, Y); return { x, y, bx, by, da: 1 }; } const [x, y] = Bild.zuSchirm(b[0], b[1] - 88); return { x, y, bx, by, da: 0 };
+const k = Bild.koepfe.get(id); if (k) { const [x, y] = Bild.zuSchirm(k[0], k[1]); return { x, y, bx, by, da: 1 }; } const [x, y] = Bild.zuSchirm(b[0], b[1] - 88); return { x, y, bx, by, da: 0 };
   }
   const traegerVon = z => z.art === 'ki' ? wert(fig(z.wer).traeger) || z.alle.find(w => fig(w).art !== 'stimme') : z.wer;
   const ZIPFEL = { sag: '<path fill="#17110f" d="M0-1h10v3h-2v2h-2v2h-2v2h-2v2h-2z"/><path fill="#fffdf5" d="M1-2h8v3h-2v2h-2v2h-2v2h-2z"/>', denk: '<path fill="#17110f" d="M2 1h4v1h1v3h-1v1h-4v-1h-1v-3h1zM0 7h3v3h-3z"/><path fill="#eef1f4" d="M2 2h4v3h-4zM1 8h1v1h-1z"/>', ki: '<path fill="#17110f" d="M0 1h8v3h-8zM1 5h6v3h-6zM2 9h4v3h-4z"/><path fill="var(--ki)" d="M1 2h6v1h-6zM2 6h4v1h-4zM3 10h2v1h-2z"/>' };
@@ -234,7 +232,7 @@ ${[['musik', 'Musik', ''], ['geraeusch', 'Geräusche', ''], ['bremse', 'Bei Gesp
   const deck = (x, y, w, h, g) => Math.max(0, Math.min(x + w, g.x + g.w) - Math.max(x, g.x)) * Math.max(0, Math.min(y + h, g.y + g.h) - Math.max(y, g.y)) / (g.w * g.h);
   // Gesichter im Bild: wer spricht und wem man folgt, zählt am meisten
   function gesichter(b, wer) {
-    const s = Bild.scale, ids = new Set(Bild.liste.filter(e => e.fig).map(e => e.fig.id)), l = []; for (const id of ids) { const k = kopf(id); if (!k || k.x < -30 || k.x > innerWidth + 30 || k.y < -60 || k.y > innerHeight) continue; l.push({ id, k, x: k.x - 14 * s - 2, y: k.y - 3, w: 28 * s + 4, h: (fig(id).art === 'mensch' ? 32 : 26) * s + 3, g: id === wer || id === Kamera.folgt ? 900 : b.z.alle.includes(id) ? 420 : 110 }); } return l;
+    const s = Bild.scale, ids = Bild.koepfe.keys(), l = []; for (const id of ids) { const k = kopf(id); if (!k || k.x < -30 || k.x > innerWidth + 30 || k.y < -60 || k.y > innerHeight) continue; l.push({ id, k, x: k.x - 14 * s - 2, y: k.y - 3, w: 28 * s + 4, h: (fig(id).art === 'mensch' ? 32 : 26) * s + 3, g: id === wer || id === Kamera.folgt ? 900 : b.z.alle.includes(id) ? 420 : 110 }); } return l;
   }
   /* Wohin mit der Blase? Über den Kopf, daneben, höher mit Stiel oder unter die Füße: der Platz, der am wenigsten Gesichter verdeckt.
      art: o oben, l und r neben dem Gesicht, u unten. Der bisherige Platz bekommt einen Bonus, damit nichts hin und her springt */
@@ -309,7 +307,7 @@ ${[['musik', 'Musik', ''], ['geraeusch', 'Geräusche', ''], ['bremse', 'Bei Gesp
     // Landet der zweite Finger auf einer Leiste, gehört er trotzdem zum Zoomen
     addEventListener('pointerdown', e => { if (P.size === 1 && e.pointerType === 'touch' && !w.contains(e.target)) { e.stopPropagation(); e.preventDefault(); runter(e); } }, true);
     w.addEventListener('pointermove', e => {
-      const q = P.get(e.pointerId); if (!q) { if (e.pointerType === 'mouse' && performance.now() - spitz > 110) { spitz = performance.now(); let h = null; try { h = Bild.treffer(e.clientX, e.clientY); } catch (x) { } w.classList.toggle('trifft', !!h); } return; }
+      const q = P.get(e.pointerId); if (!q) { if (e.pointerType === 'mouse' && performance.now() - spitz > 110) { spitz = performance.now(); Bild.frage(e.clientX, e.clientY).then(h => w.classList.toggle('trifft', !!h)); } return; }
       const dx = e.clientX - q.x, dy = e.clientY - q.y; q.x = e.clientX; q.y = e.clientY;
       if (P.size === 2 && kneif) { const m = paar(), sx = m.x - kneif.mx, sy = m.y - kneif.my; if (Kamera.folgt) { kneif.weg = Math.hypot(kneif.weg, sx, sy); if (kneif.weg > 60) schiebe(sx, sy); } else schiebe(sx, sy); kneif.mx = m.x; kneif.my = m.y; Bild.lupe(Math.min(lupenMax(), kneif.z * m.d / kneif.d), m.x, m.y); return; }
       if (!start) return; start.weit = Math.max(start.weit, Math.hypot(e.clientX - start.x, e.clientY - start.y)); if (start.weit < 8) return; if (!start.frei) { start.frei = 1; ziehtBild = true; w.classList.add('zieht'); if (start.weit < 60) schiebe(e.clientX - start.x, e.clientY - start.y); } else schiebe(dx, dy); start.l.push([performance.now(), dx, dy]); if (start.l.length > 6) start.l.shift();
@@ -322,9 +320,9 @@ ${[['musik', 'Musik', ''], ['geraeusch', 'Geräusche', ''], ['bremse', 'Bei Gesp
     for (const t of ['gesturestart', 'gesturechange', 'dblclick']) document.addEventListener(t, e => e.preventDefault(), { passive: false });
   }
   function schiebe(dx, dy) { if (Kamera.folgt) { Kamera.frei(); karteNeu = 1; } Kamera.ziel = null; Kamera.x -= dx / Bild.scale; Kamera.y -= dy / Bild.scale; }
-  function tippe(x, y) {
+  async function tippe(x, y) {
     if (ui.classList.contains('nur')) return nurBild(false); if (!los) return; for (const p of pool) if (!p.hidden && Math.abs(p.px - x) < 22 && Math.abs(p.py - y) < 18) return folge(p.wer[0]);
-    const h = Bild.treffer(x, y); if (h && h.fig) return folge(h.fig.id); if (h && h.name) return zettel(h.name, h.text, x, y); if (!$('ding').hidden) { $('ding').hidden = true; return; } if (offen) return klappe(null); if (karteId) schliesseKarte();
+    const h = await Bild.frage(x, y); if (h && h.fig) return folge(h.fig.id); if (h && h.name) return zettel(h.name, h.text, x, y); if (!$('ding').hidden) { $('ding').hidden = true; return; } if (offen) return klappe(null); if (karteId) schliesseKarte();
   }
   function zettel(n, t, x, y) { if (offen) klappe(null); $('auftakt').classList.remove('da'); const d = $('ding'); d.querySelector('h3').textContent = n; d.querySelector('p').textContent = t || ''; d.hidden = false; const w = d.offsetWidth, h = d.offsetHeight, u = (!$('karte').hidden && klein() ? $('karte') : $('leiste')).getBoundingClientRect().top; d.style.left = klemm(x + 14, 12, innerWidth - w - 12) + 'px'; d.style.top = klemm(y - h - 16 < 62 ? y + 18 : y - h - 16, 62, Math.max(62, u - h - 12)) + 'px'; }
 

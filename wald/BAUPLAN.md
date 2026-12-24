@@ -1,6 +1,6 @@
 # Bauplan „Was die Eiche weiß“
 
-Figuren, Zeiten, Orte und Tätigkeiten der zweiten Ausbaustufe stehen in [NEUE-ZEITEN.md](NEUE-ZEITEN.md).
+Figuren, Zeiten, Orte und Tätigkeiten der zweiten Ausbaustufe stehen in [NEUE-ZEITEN.md](NEUE-ZEITEN.md), Welt, neue Orte und Sprachregeln der dritten in [WELT-2042.md](WELT-2042.md).
 
 > Plan vom Baubeginn. Wo Zeiten oder Orte abweichen, gelten die Drehbücher in `buch/` und `js/orte.js`.
 
@@ -20,7 +20,7 @@ Geschichte und Figuren: [GESCHICHTE.md](GESCHICHTE.md). Lageplan mit allen Ortsn
   Sammelt: `Kit.block(x0,y0,x1,y1,l)` Hindernis fürs Wegenetz, `Kit.light(x,y,z,r,farbe,stärke,gruppe)` (r in Kacheln), `Kit.halo(x,y,z,r,farbe,stärke,gruppe)` (r in Pixeln), `Kit.bulb(x,y,z,farbe,größe,gruppe)` Lichterkette.
 - `licht.js` Tageslicht, wandernde Schatten, Lampen. Lichtgruppen: `haus, kerze, laterne, feuer, fest, zelt, kocher, technik`. Neue: `Licht.gruppe(name, (tag, minute) => 0..1)`. Lampen nicht selbst hell malen, sondern `obj(PX.GLOW, 'gruppe')`.
 - `wetter.js` Wolken, Regen, Nebel, Wind, Blitze je Tag. `weg.js` Wegenetz: `Weg.pfad([[x,y],…], breite)` bevorzugter Weg, `Weg.hoehen.push([x0,y0,x1,y1,z,l])` erhöhter Boden (Steg, Bühne), `Weg.boden.push([x0,y0,x1,y1,l])` begehbare Fläche oben, `Weg.treppen.push({a:[x,y,l], b:[x,y,l], art:'treppe'|'leiter'})`.
-- `buch.js` Drehbuch, siehe unten. `dinge.js` zeitabhängige Dinge (`Ding.neu`, `Ding.ab/bis/zwischen/taeglich`). `szene.js` Reihenfolge. `bild.js` Bildaufbau, `Uhr`, `Kamera`, Anklicken.
+- `buch.js` Drehbuch, siehe unten. `dinge.js` zeitabhängige Dinge (`Ding.neu`, `Ding.ab/bis/zwischen/taeglich`). `szene.js` Reihenfolge. `bild.js` Bildaufbau, `Uhr`, `Kamera`, Anklicken; gemalt wird im Helfer `arbeiter.js` (siehe README).
 - Prüfen: Server `python3 -m http.server 8140` läuft im Repo. `NODE_PATH=$(npm root -g) node wald/tools/foto.mjs ziel.png tag zeit zoom ort breite hoehe "js"`; `NUR=Land,Huette` baut nur Teile (viel schneller). Bilder nur in den Scratchpad legen und ansehen.
 
 ## Wer baut was

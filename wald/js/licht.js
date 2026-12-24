@@ -51,13 +51,13 @@ const Licht = (() => {
   }
   function stand(m) { let i = 0; while (i < SONNE.length - 2 && SONNE[i + 1].m <= m) i++; const k = klemm((m - SONNE[i].m) / (SONNE[i + 1].m - SONNE[i].m)); return { i, j: i + 1, k }; }
 
-  /* Lichtstimmung für Tag und Minute berechnen; wird jedes Bild aufgerufen */
+  /* Lichtstimmung für Tag und Minute berechnen; wird jedes Bild aufgerufen. Blitze hellen erst das fertige Bild auf (bild.js), sonst blieben helle Kästchen stehen */
   function setze(tag, min, sek) {
     let i = 0; while (i < TAG.length - 2 && TAG[i + 1][0] <= min) i++; const a = TAG[i], b = TAG[i + 1], k = klemm((min - a[0]) / (b[0] - a[0])), w = Wetter.at(tag, min), tr = w.wolken * w.wolken, dunkel = klemm((w.wolken - .7) / .3), fr = c => rgb(c);
-    const amb = [0, 1, 2].map(j => misch(a[1][j], b[1][j], k) * (1 - .30 * dunkel) + [.02, .02, .03][j] * tr + w.blitz * [.55, .6, .8][j]), son = [0, 1, 2].map(j => misch(a[2][j], b[2][j], k) * (1 - .9 * tr) * (1 - .5 * w.nebel));
-    const grau = [.42, .45, .52].map(v => v * (.35 + amb[1])), him = [0, 1, 2].map(q => { const A = fr(a[3][q]), B = fr(b[3][q]); return [0, 1, 2].map(j => klemm(misch(misch(A[j], B[j], k), grau[j] * (1 + q * .22), dunkel * .85 + w.nebel * .35) + w.blitz * .5)); });
+    const amb = [0, 1, 2].map(j => misch(a[1][j], b[1][j], k) * (1 - .30 * dunkel) + [.02, .02, .03][j] * tr), son = [0, 1, 2].map(j => misch(a[2][j], b[2][j], k) * (1 - .9 * tr) * (1 - .5 * w.nebel));
+    const grau = [.42, .45, .52].map(v => v * (.35 + amb[1])), him = [0, 1, 2].map(q => { const A = fr(a[3][q]), B = fr(b[3][q]); return [0, 1, 2].map(j => klemm(misch(misch(A[j], B[j], k), grau[j] * (1 + q * .22), dunkel * .85 + w.nebel * .35))); });
     const nacht = klemm((.44 - amb[1]) / .14);
-    T = { tag, min, w, amb, son, him, nacht, st: stand(min), dunst: him[2].map((v, j) => misch(v, him[1][j], .4)), innen: [.40, .37, .43].map((v, j) => v * .72 + [.36, .34, .27][j] * klemm((amb[1] + son[1] * .5 - .3) / .5) + w.blitz * .18) };
+    T = { tag, min, w, amb, son, him, nacht, st: stand(min), dunst: him[2].map((v, j) => misch(v, him[1][j], .4)), innen: [.40, .37, .43].map((v, j) => v * .72 + [.36, .34, .27][j] * klemm((amb[1] + son[1] * .5 - .3) / .5)) };
     for (let g = 0; g < PX.gruppen.length; g++) { const fn = GRUPPEN[PX.gruppen[g]]; an[g] = fn ? fn(tag, min) : 0; }
     S = sek; return T;
   }
@@ -83,12 +83,19 @@ const Licht = (() => {
       lit[i] = (0xff000000 | (b > 255 ? 255 : b) << 16 | (g > 255 ? 255 : g) << 8 | (r > 255 ? 255 : r)) >>> 0;
     } }
   }
-  /* Sichtbaren Ausschnitt auffrischen: die ältesten Kästchen zuerst. alles = sofort komplett (nach Sprüngen) */
-  let zaehler = 0;
-  function auffrischen(x, y, w, h, menge, alles) {
-    if (alles) epoche++; const a = Math.max(0, x / KA | 0), b = Math.max(0, y / KA | 0), c = Math.min(kw - 1, (x + w - 1) / KA | 0), d = Math.min(kh - 1, (y + h - 1) / KA | 0), l = [];
-    for (let j = b; j <= d; j++) for (let i = a; i <= c; i++) { const s = stempel[j * kw + i]; if (s < epoche * 1e7) kachel(i, j), stempel[j * kw + i] = epoche * 1e7 + ++zaehler; else l.push([s, i, j]); }
-    if (menge >= l.length) menge = l.length; if (menge) { l.sort((p, q) => p[0] - q[0]); for (let q = 0; q < menge; q++) { kachel(l[q][1], l[q][2]); stempel[l[q][2] * kw + l[q][1]] = epoche * 1e7 + ++zaehler; } }
+  /* Sichtbaren Ausschnitt auffrischen: die ältesten Kästchen zuerst. alles = sofort komplett (nach Sprüngen). Kästchen, die nur ein
+     altes Licht tragen, warten nach frist Millisekunden auf das nächste Bild; ganz unbeleuchtete kommen immer sofort dran */
+  let zaehler = 0; const male = i => { kachel(i % kw, i / kw | 0); stempel[i] = epoche * 1e7 + ++zaehler; };
+  function auffrischen(x, y, w, h, menge, alles, frist = 1e9) {
+    if (alles) { epoche++; frist = 1e9; } const a = Math.max(0, x / KA | 0), b = Math.max(0, y / KA | 0), c = Math.min(kw - 1, (x + w - 1) / KA | 0), d = Math.min(kh - 1, (y + h - 1) / KA | 0), l = [], alt = epoche * 1e7, t0 = performance.now();
+    for (let j = b; j <= d; j++) for (let i = a; i <= c; i++) { const q = j * kw + i, s = stempel[q]; if (!s || s < alt && performance.now() - t0 < frist) male(q); else l.push(q); }
+    if (menge >= l.length) menge = l.length; if (menge) { l.sort((p, q) => stempel[p] - stempel[q]); for (let q = 0; q < menge; q++) male(l[q]); }
+  }
+  /* Kästchen irgendwo auf der Karte nachziehen: erst alles Veraltete, vom Blickpunkt nach außen, sonst menge Stück der Reihe nach. Liefert true, solange Veraltetes übrig ist */
+  function neben(x, y, menge, ms = 0) {
+    const alt = epoche * 1e7, t0 = performance.now(), l = []; for (let i = 0; i < stempel.length; i++) if (stempel[i] < alt) l.push(i);
+    if (!l.length) { while (menge--) { let m = 0; for (let i = 1; i < stempel.length; i++) if (stempel[i] < stempel[m]) m = i; male(m); } return false; }
+    const f = i => Math.hypot((i % kw + .5) * KA - x, ((i / kw | 0) + .5) * KA - y); l.sort((p, q) => f(p) - f(q)); let n = 0; do male(l[n++]); while (n < l.length && (ms ? performance.now() - t0 < ms : n < menge)); return n < l.length;
   }
   /* Licht für bewegte Figuren an einer Stelle: Faktoren für Rot, Grün, Blau */
   function bei(x, y, z, drin = innen(x, y)) {
@@ -98,5 +105,5 @@ const Licht = (() => {
     const f = q => q > 1.05 ? 1.05 + (q - 1.05) * .3 : q; const o = [f(r), f(g), f(b)]; o.sonne = v; if (!drin && T.w.nebel > .02) { o.nebel = T.w.nebel * klemm(.85 - (x + y) * .0085, .08, .85); o.dunst = T.dunst; } return o;
   }
   const helligkeit = g => { const i = PX.gruppen.indexOf(g); return i < 0 ? (GRUPPEN[g] ? GRUPPEN[g](T.tag, T.min) : 0) : an[i]; };
-  return { vorbereiten, schatten, setze, auffrischen, bei, gruppe, helligkeit, innen, SONNE, BAY, zw, get lit() { return lit; }, get T() { return T; }, get art() { return art; }, get sch() { return sch; }, get lampen() { return lampen; }, neu: () => epoche++ };
+  return { vorbereiten, schatten, setze, auffrischen, neben, bei, gruppe, helligkeit, innen, SONNE, BAY, zw, get lit() { return lit; }, get T() { return T; }, get art() { return art; }, get sch() { return sch; }, get lampen() { return lampen; }, neu: () => epoche++ };
 })();
