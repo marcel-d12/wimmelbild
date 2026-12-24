@@ -4,10 +4,10 @@
 :root{color-scheme:dark;--k:#17110f;--tinte:#23271d;--blass:#6b6a55;--papier:#ebe6d2;--papier2:#d9d3b9;--tanne:#1f3a2a;--nadel:#16261c;--moos:#3f7350;--moos2:#5b9a68;--holz:#b98247;--holz2:#dba866;--rot:#c2452f;--hell:#f1ecd9;
   --pix:Jersey,Verdana,sans-serif;--text:Seravek,"Gill Sans Nova",Ubuntu,Calibri,"Source Sans 3",system-ui,sans-serif;
   --rand:0 -2px var(--k),0 2px var(--k),-2px 0 var(--k),2px 0 var(--k);--unten:calc(8px + env(safe-area-inset-bottom,0px))}
-html,body{margin:0;height:100%;overflow:hidden;background:var(--nadel);overscroll-behavior:none}
+html,body{margin:0;height:100%;overflow:hidden;touch-action:none;background:var(--nadel);overscroll-behavior:none}
 #w{position:fixed;inset:0;overflow:hidden;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 #w.zieht{cursor:grabbing}#w.trifft{cursor:pointer}
-#c{display:block;position:absolute;left:0;top:0;image-rendering:pixelated}
+#c{display:block;position:absolute;left:0;top:0;image-rendering:pixelated;transform-origin:0 0;will-change:transform}
 
 #ui,#ui *{box-sizing:border-box}
 #ui{position:fixed;inset:0;pointer-events:none;font:16px/1.4 var(--text);color:var(--tinte);z-index:2;-webkit-tap-highlight-color:transparent}

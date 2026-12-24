@@ -2,7 +2,7 @@
 /* Bauplan der Szene: ruft die Gegenden in fester Reihenfolge auf und zieht am Ende die Konturen.
    Jede Gegend ist eine Datei mit einem globalen Objekt und einer Funktion bauen(). Fehlt sie noch, wird sie übersprungen. */
 const Szene = (() => {
-  const { W, H, OX, OY } = Orte; const ALLE = ['Land', 'Baeume', 'Huette', 'Platz', 'Teich'], nur = new URLSearchParams(location.search).get('nur'), FOLGE = nur ? ALLE.filter(n => nur.split(',').includes(n)) : ALLE;   // ?nur=Land,Huette baut nur diese Gegenden
+  const { W, H, OX, OY } = Orte; const ALLE = ['Land', 'Baeume', 'Huette', 'Platz', 'Teich', 'Halt', 'Acker', 'Laube'], nur = new URLSearchParams(location.search).get('nur'), FOLGE = nur ? ALLE.filter(n => nur.split(',').includes(n)) : ALLE;   // ?nur=Land,Huette baut nur diese Gegenden
   const da = n => { try { return (0, eval)('typeof ' + n + " !== 'undefined' && " + n); } catch (e) { return null; } };
   const stand = {};                                      // Prüfwerte nach dem Bauen, siehe gebacken.js
   function* bauen(fertig) {                               // fertig: gebackenes Bild, dann nur Trockenlauf

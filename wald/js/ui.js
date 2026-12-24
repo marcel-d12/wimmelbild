@@ -290,20 +290,35 @@ ${[['musik', 'Musik', ''], ['geraeusch', 'Geräusche', ''], ['bremse', 'Bei Gesp
   }
 
   /* ---------- Zeiger ---------- */
-  const lupenMin = () => { const p = Math.min(3, devicePixelRatio || 1); return Math.max(1, Math.ceil(Math.max(innerWidth * p / W, innerHeight * p / H))); };
-  function zoom(z, px = innerWidth / 2, py = innerHeight / 2) { const lo = lupenMin(), p = Math.min(3, devicePixelRatio || 1); z = klemm(Math.round(z), lo, Math.max(lo, Math.round(5 * Math.max(1, p * .75)))); if (z === Kamera.zoom) return; const [X, Y] = Bild.zuSzene(px, py); Kamera.zoom = z; if (!Kamera.folgt) { Kamera.ziel = null; Kamera.x = X + (innerWidth / 2 - px) * p / z; Kamera.y = Y + (innerHeight / 2 - py) * p / z; } }
+  /* Stufen: ganze Zahlen (scharfe Pixel) und ganz außen die ganze Höhe oder Breite der Karte. Dazwischen läuft das Zoomen weich */
+  const lupenMin = () => Bild.kleinst(), lupenMax = () => Math.max(lupenMin(), Math.round(5 * Math.max(1, (devicePixelRatio || 1) * .75))), stufen = () => { const lo = lupenMin(), hi = lupenMax(), l = [lo]; for (let i = Math.ceil(lo + .12); i <= hi; i++) l.push(i); return l; };
+  let gleite = null;                                      // laufende Zoomfahrt: { von, zu, u, x, y }
+  function zoom(z, px = innerWidth / 2, py = innerHeight / 2) { z = stufen().reduce((a, b) => Math.abs(b - z) < Math.abs(a - z) ? b : a); if (Math.abs(z - Kamera.zoom) < .001) return; if (!sanft || !los) { gleite = null; Bild.lupe(z, px, py); return; } gleite = { von: Kamera.zoom, zu: z, u: 0, x: px, y: py }; }
+  const stufe = r => { const l = stufen(), z = gleite ? gleite.zu : Kamera.zoom; return r > 0 ? l.find(q => q > z + .01) || l[l.length - 1] : [...l].reverse().find(q => q < z - .01) || l[0]; };
+  function takt60(dt) {                                   // in jedem Bildschirmtakt: Zoomfahrt und Ausrollen nach dem Wischen
+    if (gleite) { const g = gleite; g.u = Math.min(1, g.u + dt / .2); const k = 1 - (1 - g.u) ** 3; Bild.lupe(g.u < 1 ? g.von * Math.pow(g.zu / g.von, k) : g.zu, g.x, g.y); if (g.u >= 1) gleite = null; }
+    if (UI.schwung && !Kamera.folgt) { const s = UI.schwung, k = Math.exp(-dt * 6); schiebe(s.x * dt * 45, s.y * dt * 45); s.x *= k; s.y *= k; if (Math.hypot(s.x, s.y) < .3) UI.schwung = null; }
+    Kamera.griff = finger > 1 || gleite ? 2 : finger && ziehtBild || UI.schwung ? 1 : 0;
+  }
+  let finger = 0, ziehtBild = false;
   function zeiger() {
-    const w = $('w'), P = new Map(); let start = null, kneif = null, schwung = null, rad = 0, radZeit = 0, spitz = 0;
-    w.addEventListener('contextmenu', e => e.preventDefault());
-    w.addEventListener('pointerdown', e => { if (e.button > 0) return; w.setPointerCapture(e.pointerId); P.set(e.pointerId, { x: e.clientX, y: e.clientY }); UI.schwung = null; if (P.size === 1) start = { x: e.clientX, y: e.clientY, t: performance.now(), weit: 0, l: [] }; else if (P.size === 2) { const [a, b] = [...P.values()]; kneif = { d: Math.hypot(a.x - b.x, a.y - b.y), z: Kamera.zoom, mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2 }; if (start) start.weit = 99; } });
+    const w = $('w'), P = new Map(); let start = null, kneif = null, rad = 0, radZeit = 0, spitz = 0;
+    const paar = () => { const [a, b] = [...P.values()]; return { d: Math.max(20, Math.hypot(a.x - b.x, a.y - b.y)), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; };
+    const runter = e => { if (e.button > 0 || P.size > 1) return; try { w.setPointerCapture(e.pointerId); } catch (x) { } P.set(e.pointerId, { x: e.clientX, y: e.clientY }); finger = P.size; UI.schwung = null; gleite = null; if (P.size === 1) start = { x: e.clientX, y: e.clientY, t: performance.now(), weit: 0, l: [] }; else { const q = paar(); kneif = { d: q.d, z: Kamera.zoom, mx: q.x, my: q.y, weg: 0 }; if (start) start.weit = 99; } };
+    w.addEventListener('contextmenu', e => e.preventDefault()); w.addEventListener('pointerdown', runter);
+    // Landet der zweite Finger auf einer Leiste, gehört er trotzdem zum Zoomen
+    addEventListener('pointerdown', e => { if (P.size === 1 && e.pointerType === 'touch' && !w.contains(e.target)) { e.stopPropagation(); e.preventDefault(); runter(e); } }, true);
     w.addEventListener('pointermove', e => {
       const q = P.get(e.pointerId); if (!q) { if (e.pointerType === 'mouse' && performance.now() - spitz > 110) { spitz = performance.now(); let h = null; try { h = Bild.treffer(e.clientX, e.clientY); } catch (x) { } w.classList.toggle('trifft', !!h); } return; }
       const dx = e.clientX - q.x, dy = e.clientY - q.y; q.x = e.clientX; q.y = e.clientY;
-      if (P.size === 2 && kneif) { const [a, b] = [...P.values()], d = Math.hypot(a.x - b.x, a.y - b.y), mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2; schiebe(mx - kneif.mx, my - kneif.my); kneif.mx = mx; kneif.my = my; zoom(kneif.z * d / kneif.d, mx, my); return; }
-      if (!start) return; start.weit = Math.max(start.weit, Math.hypot(e.clientX - start.x, e.clientY - start.y)); if (start.weit < 8) return; if (!start.frei) { start.frei = 1; w.classList.add('zieht'); schiebe(e.clientX - start.x, e.clientY - start.y); } else schiebe(dx, dy); start.l.push([performance.now(), dx, dy]); if (start.l.length > 6) start.l.shift();
+      if (P.size === 2 && kneif) { const m = paar(), sx = m.x - kneif.mx, sy = m.y - kneif.my; if (Kamera.folgt) { kneif.weg = Math.hypot(kneif.weg, sx, sy); if (kneif.weg > 60) schiebe(sx, sy); } else schiebe(sx, sy); kneif.mx = m.x; kneif.my = m.y; Bild.lupe(Math.min(lupenMax(), kneif.z * m.d / kneif.d), m.x, m.y); return; }
+      if (!start) return; start.weit = Math.max(start.weit, Math.hypot(e.clientX - start.x, e.clientY - start.y)); if (start.weit < 8) return; if (!start.frei) { start.frei = 1; ziehtBild = true; w.classList.add('zieht'); if (start.weit < 60) schiebe(e.clientX - start.x, e.clientY - start.y); } else schiebe(dx, dy); start.l.push([performance.now(), dx, dy]); if (start.l.length > 6) start.l.shift();
     });
-    const hoch = e => { if (!P.delete(e.pointerId)) return; if (P.size < 2) kneif = null; if (P.size) { return; } w.classList.remove('zieht'); const s = start; start = null; if (!s || e.type === 'pointercancel') return; if (s.weit < 8) { if (performance.now() - s.t < 700) tippe(e.clientX, e.clientY); return; } const jz = performance.now(), l = s.l.filter(q => jz - q[0] < 90); if (l.length > 1) UI.schwung = { x: l.reduce((a, q) => a + q[1], 0) / l.length, y: l.reduce((a, q) => a + q[2], 0) / l.length }; }; w.addEventListener('pointerup', hoch); w.addEventListener('pointercancel', hoch);
-    w.addEventListener('wheel', e => { e.preventDefault(); const jz = performance.now(); if (jz - radZeit > 250) rad = 0; radZeit = jz; rad += e.deltaY * (e.deltaMode ? 30 : 1) * (e.ctrlKey ? 4 : 1); if (Math.abs(rad) >= 60) { zoom(Kamera.zoom - Math.sign(rad), e.clientX, e.clientY); rad = 0; radZeit = jz; } }, { passive: false });
+    const hoch = e => {
+      if (!P.delete(e.pointerId)) return; finger = P.size; if (kneif && P.size < 2) { zoom(Kamera.zoom, kneif.mx, kneif.my); kneif = null; if (start) { start.frei = 1; start.l = []; } } if (P.size) return; ziehtBild = false; w.classList.remove('zieht'); const s = start; start = null; if (!s || e.type === 'pointercancel') return;
+      if (s.weit < 8) { if (performance.now() - s.t < 700) tippe(e.clientX, e.clientY); return; } const jz = performance.now(), l = s.l.filter(q => jz - q[0] < 90); if (l.length > 1) UI.schwung = { x: l.reduce((a, q) => a + q[1], 0) / l.length, y: l.reduce((a, q) => a + q[2], 0) / l.length };
+    }; w.addEventListener('pointerup', hoch); w.addEventListener('pointercancel', hoch);
+    w.addEventListener('wheel', e => { e.preventDefault(); const jz = performance.now(); if (jz - radZeit > 250) rad = 0; radZeit = jz; rad += e.deltaY * (e.deltaMode ? 30 : 1) * (e.ctrlKey ? 4 : 1); if (Math.abs(rad) >= 60) { zoom(stufe(-rad), e.clientX, e.clientY); rad = 0; radZeit = jz; } }, { passive: false });
     for (const t of ['gesturestart', 'gesturechange', 'dblclick']) document.addEventListener(t, e => e.preventDefault(), { passive: false });
   }
   function schiebe(dx, dy) { if (Kamera.folgt) { Kamera.frei(); karteNeu = 1; } Kamera.ziel = null; Kamera.x -= dx / Bild.scale; Kamera.y -= dy / Bild.scale; }
@@ -317,7 +332,7 @@ ${[['musik', 'Musik', ''], ['geraeusch', 'Geräusche', ''], ['bremse', 'Bei Gesp
     addEventListener('keydown', e => {
       if (e.ctrlKey || e.metaKey || e.altKey) return; const k = e.key, feld = e.target.tagName === 'INPUT'; if (k === 'Escape') { if (ui.classList.contains('nur')) return nurBild(false); if (feld) e.target.blur(); if (!$('ding').hidden) $('ding').hidden = true; else if (offen) klappe(null); else if (karteId) schliesseKarte(); return; }
       if (!los) { if ((k === 'Enter' || k === ' ') && startKnopf) { e.preventDefault(); startKnopf.click(); } return; } if (feld) return; if (k === ' ') { if (e.target.closest && e.target.closest('button')) return; e.preventDefault(); if (!e.repeat) pause(); } else if (k === 'ArrowLeft' || k === 'ArrowRight') { e.preventDefault(); schritt15(k === 'ArrowLeft' ? -1 : 1); } else if (/^[1-7]$/.test(k)) springe(k - 1, Uhr.tag === k - 1 ? sek('5:55') : Uhr.t);
-      else if (k === '+' || k === '=') zoom(Kamera.zoom + 1); else if (k === '-') zoom(Kamera.zoom - 1); else if (k === 'h' || k === 'H') nurBild(!ui.classList.contains('nur')); else if (k === 'm' || k === 'M') { const an = !(wahl.musik || wahl.geraeusch); schalte('musik', an); schalte('geraeusch', an); hinweis(an ? 'Ton an' : 'Ton aus', 1.5); } else if (k === 'n' || k === 'N') klappe('notiz');
+      else if (k === '+' || k === '=') zoom(stufe(1)); else if (k === '-') zoom(stufe(-1)); else if (k === 'h' || k === 'H') nurBild(!ui.classList.contains('nur')); else if (k === 'm' || k === 'M') { const an = !(wahl.musik || wahl.geraeusch); schalte('musik', an); schalte('geraeusch', an); hinweis(an ? 'Ton an' : 'Ton aus', 1.5); } else if (k === 'n' || k === 'N') klappe('notiz');
     });
   }
 
@@ -331,7 +346,6 @@ ${[['musik', 'Musik', ''], ['geraeusch', 'Geräusche', ''], ['bremse', 'Bei Gesp
     const d = Uhr.tag, t = Uhr.t; if (vor && vor.d === d && t >= vor.t && t - vor.t < 14) for (const m of punkteDes(d)) if (m.t > vor.t && m.t <= t || m.t <= t && t - m.t < 6) if (merke(m.k)) { if (m.loesung) { $('block').classList.add('neu'); setTimeout(() => $('block').classList.remove('neu'), 1600); } } if (t > weit[d]) { weit[d] = t; schmutzig = 1; } vor = { d, t };
   }
   function bild(T, dt) {
-    if (UI.schwung && !Kamera.folgt) { const s = UI.schwung, k = Math.exp(-dt * 6); schiebe(s.x * dt * 45, s.y * dt * 45); s.x *= k; s.y *= k; if (Math.hypot(s.x, s.y) < .3) UI.schwung = null; }
     if (typeof Ton !== 'undefined' && Ton.bild) Ton.bild(T, dt); bremse(); ausweichen(dt); himmel(dt); sprechen(dt); redepunkte(dt);
     if (!los && !still()) { return; } erleben(); if (auftaktTag !== Uhr.tag) { auftakt(); listeZeit = 0; leisteNeu = 1; karteNeu = 1; zeitNeu = 1; if (karteId) portraet(karteId, $('bildnis')); }
     const u = Buch.uhrzeit(Uhr.t); if (u !== uhrAlt) { uhrAlt = u; $('uhr').textContent = u; $('lineal').setAttribute('aria-valuenow', Math.round(Buch.uhr(Uhr.t))); $('lineal').setAttribute('aria-valuetext', u + ' Uhr'); }
@@ -355,8 +369,8 @@ ${[['musik', 'Musik', ''], ['geraeusch', 'Geräusche', ''], ['bremse', 'Bei Gesp
   /* ---------- Start ---------- */
   let startKnopf = null; function beginne() { if (los) return; los = true; eingabe = performance.now(); if (!still()) Uhr.pause = false; auftaktTag = -1; const s = $('start'); if (s) { s.classList.add('weg'); setTimeout(() => s.remove(), 900); } for (const e of ui.querySelectorAll('.eck,#leiste')) e.hidden = false; if (typeof Ton !== 'undefined' && Ton.start && !still()) { Ton.stelle && Ton.stelle(wahl); if (wahl.musik || wahl.geraeusch) Ton.start(); } }
   function start() {
-    const a = liesAdresse(); Uhr.setze(a ? a.tag : 0, a ? a.t : sek('5:55')); zeiger(); tasten(); if (lager('klein') !== false && klein() || lager('klein')) $('karte').classList.add('klein'); klappZeichen(); Bild.beiBild(bild);
-    if (klein()) Kamera.zoom = Math.max(lupenMin(), Math.ceil(.62 * Math.min(3, devicePixelRatio || 1)));
+    const a = liesAdresse(); Uhr.setze(a ? a.tag : 0, a ? a.t : sek('5:55')); zeiger(); tasten(); if (lager('klein') !== false && klein() || lager('klein')) $('karte').classList.add('klein'); klappZeichen(); Bild.beiBild(bild); Bild.beiTakt(takt60);
+    if (klein()) Kamera.zoom = Math.max(lupenMin(), Math.ceil(.62 * (devicePixelRatio || 1)));
     for (const t of ['pointerdown', 'pointermove', 'keydown', 'wheel', 'input']) addEventListener(t, () => { eingabe = performance.now(); }, { passive: true, capture: true }); addEventListener('resize', () => { leisteNeu = 1; zeitNeu = 1; klappZeichen(); karteSicht(); for (const b of blasen) { messe(b); b.wahl = null; } });
     addEventListener('hashchange', () => { const n = liesAdresse(); if (n) { springe(n.tag, n.t); if (n.wer) folge(n.wer); } }); if (document.fonts && document.fonts.load) document.fonts.load('20px Jersey').catch(() => { });
     if (still()) { beginne(); return; }

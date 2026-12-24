@@ -4,7 +4,7 @@
    Richtungen: 0 = nach rechts vorne (+x), 1 = links vorne (+y), 2 = links hinten (-x), 3 = rechts hinten (-y).
    Drehbücher benutzen nur die Namen. Wer eine Gegend baut, darf ihre Koordinaten feinjustieren. */
 const Orte = (() => {
-  const W = 2560, H = 1760, OX = 1280, OY = 330;
+  const W = 3200, H = 2080, OX = 1280, OY = 330;
   const Z1 = 132;                                        // Fußboden im Obergeschoss der Hütte
   const haus = { x0: 7.2, y0: 21.2, x1: 21, y1: 34, gx: 10, gy: 24, zt: 262 };   // Hütte, offen nach vorne. Erdgeschoss innen ab gx, gy; dahinter tragen Vorratsräume das Obergeschoss. zt: Dachkante
   const eiche = { x: 30, y: 14 }, buche = { x: 40.5, y: 6.5 }, teich = { x: 46.5, y: 21.5, rx: 6.2, ry: 4.8 };
@@ -57,12 +57,18 @@ const Orte = (() => {
   ort('wichtel.bau', 31.6, 48.0, 1, { versteckt: 1 }); ort('wichtel.vor', 31.6, 48.6, 1); ort('landeplatz', 31.0, 38.1, 1, { z: 4 }); ort('landeplatz.neben', 29.7, 37.9, 0);
   reihe('setzling', Array.from({ length: 28 }, (_, i) => [33 + (i % 14) * .54, 45.7 + (i / 14 | 0) * .9, 1]));                                   // vier am Tag, in dieser Reihenfolge
   ort('paddel.stein', 47.9, 24.5, 2, { z: 6 }); ort('schaukel', 32.95, 11.75, 1, { pose: 'sit', z: 24 }); ort('schaukel.hinter', 32.95, 10.6, 1);
-  /* Ränder: hier kommen und gehen alle. links = Lindmoor (Dorf), hinten = Forstweg und Bahnhalt, rechts = Moorbach, vorn = Wanderweg */
-  ort('rand.links', 3.0, 45.0, 0, { versteckt: 1 }); ort('rand.hinten', 12.0, 4.0, 1, { versteckt: 1 }); ort('rand.rechts', 60.0, 18.0, 2, { versteckt: 1 }); ort('rand.vorn', 45.5, 47.0, 3, { versteckt: 1 });
+  /* Welt 2042 (WELT-2042.md): Haltepunkt der Waldbahn, Acker, Laube, Stille Zone, Nebelfänger. Dinge dazu in halt.js, acker.js, laube.js */
+  reihe('halt.bank', [[63.0, 14.6, 0, { pose: 'sit' }], [63.0, 15.6, 0, { pose: 'sit' }], [63.0, 16.6, 0, { pose: 'sit' }]]); reihe('halt.vor', [[64.6, 15.4, 0], [64.6, 17.0, 0], [64.4, 19.4, 0], [63.4, 20.6, 0]]); ort('halt.tafel', 62.6, 19.0, 3); ort('halt.fach', 63.6, 13.6, 3); ort('halt.plakat', 61.4, 20.8, 1);
+  reihe('acker.rand', [[53.8, 30.6, 0], [53.4, 33.6, 0], [53.4, 36.6, 0], [56.4, 43.6, 3]]); reihe('acker.reihe', [[55.6, 31.6, 0], [58.4, 31.6, 0], [56.4, 36.4, 0], [60.0, 36.4, 0]]); ort('acker.wagen', 61.4, 26.4, 1, { pose: 'sit' }); ort('acker.tank', 55.4, 26.8, 3); ort('acker.feige', 64.2, 40.2, 0);
+  ort('laube.tisch.1', 41.0, 54.6, 1, { pose: 'sit' }); ort('laube.tisch.2', 43.4, 54.6, 1, { pose: 'sit' }); ort('laube.bank', 40.0, 57.4, 2); ort('laube.regal', 44.8, 57.0, 3); reihe('laube.gast', [[42.2, 57.6, 3], [43.6, 58.6, 3], [46.2, 55.6, 2], [46.4, 57.2, 2]]);
+  ort('still.mitte', 31.0, 62.0, 0); ort('still.eingang', 33.8, 60.4, 1); reihe('still', [[29.6, 61.2, 0, { pose: 'sit' }], [30.2, 63.4, 3, { pose: 'sit' }], [32.4, 63.2, 2, { pose: 'sit' }], [30.6, 60.2, 1, { pose: 'sit' }]]);
+  ort('nebel.rinne', 53.4, 7.6, 3); ort('nebel.vor', 51.4, 9.0, 3);
+  /* Ränder: hier kommen und gehen alle. links = Lindmoor (Dorf), hinten = Forstweg und Bahnhalt, rechts = Waldbahn nach Moorbach und Jena, vorn = Wanderweg */
+  ort('rand.links', 3.0, 45.0, 0, { versteckt: 1 }); ort('rand.hinten', 12.0, 4.0, 1, { versteckt: 1 }); ort('rand.rechts', 65.9, 18.0, 2, { versteckt: 1, mehr: 5.9 }); ort('rand.vorn', 53.6, 56.2, 3, { versteckt: 1, mehr: 12.4 });      // rechts = Tür der Waldbahn-Kapsel. mehr: Wegstück, das die größere Karte dazulegt; wer hier losgeht, geht entsprechend früher los
   /* Luftplätze der Vögel */
   ort('luft.eiche', 32.1, 13.0, 1, { z: 236 }); ort('luft.hoehle', 30.6, 15.2, 1, { z: 180 }); ort('luft.kauz', 31.6, 14.1, 1, { z: 228 }); ort('luft.stamm', 30.9, 15.3, 1, { z: 60 }); ort('luft.stamm2', 40.7, 7.1, 1, { z: 60 }); ort('luft.first', 14.0, 20.02, 0, { z: 302 }); ort('luft.buche', 40.5, 7.5, 1, { z: 190 }); ort('luft.station', 22.6, 15.6, 0, { z: 92 }); ort('luft.weg', 8.0, -6.0, 0, { z: 420, versteckt: 1 });
 
-  const NETZ = { x0: -6, y0: -6, n: 140, c: .5 };        // Wegenetz: 140 x 140 Zellen zu einer halben Kachel
+  const NETZ = { x0: -6, y0: -6, n: 184, c: .5 };        // Wegenetz: 184 x 184 Zellen zu einer halben Kachel
   const get = n => { const p = P[n]; if (!p) throw new Error('Ort unbekannt: ' + n); return p; };
   const scr = (x, y, z = 0) => [Math.round((x - y) * 32) + OX, Math.round((x + y) * 16 - z) + OY, Math.round(48 * (x + y) + z)];
   return { W, H, OX, OY, Z1, haus, eiche, buche, teich, P, ort, reihe, get, scr, NETZ };
