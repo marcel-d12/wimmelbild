@@ -215,7 +215,7 @@ ${[['musik', 'Musik', ''], ['geraeusch', 'Geräusche', ''], ['bremse', 'Bei Gesp
   function auftakt(sofort) { const d = Uhr.tag; if (auftaktTag === d && !sofort) return; auftaktTag = d; const f = Buch.faelle[d], a = $('auftakt'), [b, s, p] = a.children; b.textContent = `${Buch.TAGE[d]}, ${4 + d}. August 2042`; s.textContent = f ? f.titel : 'Eine Lichtung im Wald'; p.textContent = f ? f.frage : ''; $('block').querySelector('span').textContent = f ? f.frage : 'Notizblock'; if (still() || Kamera.folgt && Uhr.t > 60) { a.classList.remove('da'); return; } a.classList.add('da'); clearTimeout(auftaktUhr); auftaktUhr = setTimeout(() => a.classList.remove('da'), 5500); }
 
   /* ---------- Sprechblasen ---------- */
-  const KIFARBE = { linde: '#9ed46f', klinge: '#7fd0ea', hain: '#f2b95a', funk: '#ef9a86' }; let blasen = [], pool = [], punkteZ = 0, gruppen = [];
+  const KIFARBE = { linde: '#9ed46f', klinge: '#7fd0ea', hain: '#f2b95a', funk: '#ef9a86', sieben: '#7fd8c0' }; let blasen = [], pool = [], punkteZ = 0, gruppen = [];
   // Scheitel einer Figur (oder ein Ort) auf dem Bildschirm. bx, by: ruhiger Bezugspunkt am Boden, der beim Gestikulieren nicht wackelt
   function kopf(id) {
     if (Orte.P[id]) { const p = Orte.P[id], [X, Y] = Orte.scr(p.x, p.y, (p.z || 0) + 74 + (p.l === 1 ? Orte.Z1 : 0)); const [x, y] = Bild.zuSchirm(X, Y); return { x, y, bx: x, by: y, da: 1, ort: 1 }; }

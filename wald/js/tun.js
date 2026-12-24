@@ -1,17 +1,17 @@
 'use strict';
 /* Menschliche Tätigkeiten: Buch.tu(name, Beschreibung, (t, opt, fig) -> Haltung). Alles hängt nur von t ab, damit Springen und Vorspulen stimmen.
-   Haltung: arm (siehe ARM in leute.js), item, f (Phase 0 bis 8, Zwischenwerte erlaubt), pose nur wenn die Tätigkeit sie erzwingt, dazu Mimik (mouth, joy, sleep, look, sad, wow, zorn, gaze, nod, atem).
+   Haltung: arm (siehe ARM in leute.js), item, f (Phase 0 bis 8, Zwischenwerte erlaubt), pose nur wenn die Tätigkeit sie erzwingt, neben (Werkzeug hängt solange in der anderen Hand), dazu Mimik (mouth, joy, sleep, look, sad, wow, zorn, gaze, nod, atem).
    opt.item überschreibt den Gegenstand (0 = keiner), opt.text die Beschreibung, opt.farbe Farbe oder Wäsche, opt.pose die Pose, opt.fang den Fang beim Angeln.
    Wer etwas mitgebracht hat (opt.traegt) und nur dasteht, behält es in der Hand; mit item: 0 legt er es ab.
-   Wechselt die Haltung, blendet weich() von selbst über: Arme und Gegenstand (von, ueb), Beine (hock, beug). opt.linse, opt.gehhose, opt.frei (Rosa ohne Rollator) gelten für jede Tätigkeit.
+   Wechselt die Haltung, blendet weich() von selbst über: Arme und Gegenstand (von, ueb), Beine (posevon, poseueb). opt.linse, opt.gehhose, opt.frei (Rosa ohne Rollator) gelten für jede Tätigkeit.
    effekt(T, P, z): sparsame Teilchen; hp() rechnet Figurenpixel in Szenenpixel um. */
 (() => {
   const { hash, mix } = PX, sin = Math.sin, TAU = 6.2832, fl = Math.floor;
   // ph: ganze Stufen (für Mimik), pf: weiche Phase 0 bis 8 in n Schritten (für Bewegungen)
-  const ph = (t, s, n = 8) => fl((((t / s) % 1) + 1) % 1 * n), pf = (t, s, n = 16) => ph(t, s, n) * 8 / n, eigen = f => hash((f && f.id || 'x').length, (f && f.id || 'x').charCodeAt(0), (f && f.id || 'xx').charCodeAt((f && f.id || 'xx').length - 1));
+  const ph = (t, s, n = 8) => fl((((t / s) % 1) + 1) % 1 * n), fein = d => d > 2.6 ? 16 : Math.max(8, Math.min(32, Math.round(d / .05 / 8) * 8)), pf = (t, s, n = fein(s)) => ph(t, s, n) * 8 / n, eigen = f => hash((f && f.id || 'x').length, (f && f.id || 'x').charCodeAt(0), (f && f.id || 'xx').charCodeAt((f && f.id || 'xx').length - 1));
   // Ablauf aus Abschnitten [Dauer, (u, k) => Haltung]; u = Sekunden im Abschnitt, k = Nummer des Durchgangs
-  const folge = (t, l) => { const g = l.reduce((a, e) => a + e[0], 0), k = fl(t / g); let u = t - k * g; for (const [d, fn] of l) { if (u < d) return typeof fn === 'function' ? fn(u, k) : fn; u -= d; } return {}; };
-  const einmal = (u, d, n = 8) => Math.min(n - 1, fl(u / d * n)), lauf = (u, d, n = 16) => Math.min(7, fl(u / d * n) * 8 / n);      // einmal durchlaufen, in Stufen oder weich
+  const folge = (t, l) => { const g = l.reduce((a, e) => a + e[0], 0), k = fl(t / g); let u = t - k * g, i = k * l.length; for (const [d, fn] of l) { if (u < d) { const r = typeof fn === 'function' ? fn(u, k) : Object.assign({}, fn); r.absch = i + (r.absch || 0) / 1e4; return r; } u -= d; i++; } return {}; };
+  const sanft = k => k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k), einmal = (u, d, n = 8) => Math.min(n - 1, fl(u / d * n)), lauf = (u, d, n = Math.max(16, Math.min(32, Math.round(d / .06)))) => Math.min(7, fl(u / d * n) * 8 / n);      // einmal durchlaufen, in Stufen oder weich
 
   /* ---------- Teilchen ---------- */
   const AYP = { sit: -41, floor: -29, knie: -36, lieg: -16 };
@@ -46,23 +46,49 @@
     if (i) { r.arm = 'down'; r.item = i; } else r.arm = H[fl(hash(k, fl(e * 99)) * 8)];
     if (!i && hash(k, 5, fl(e * 50)) > .86 && v > 4 && v < 6.4) { r.arm = 'kratz'; r.f = pf(v, .8, 12); } r.gaze = v > 7 && v < 9 ? (hash(k, 9) > .5 ? 1 : 2) : 0; return r;
   }
-  /* Übergänge: Hat sich die Haltung in der letzten Viertelsekunde geändert, wandern die Glieder in vier Schritten von der alten zur neuen.
-     Am Anfang und am Ende einer Tätigkeit hängen die Arme (so kommt und geht man), sonst zählt, was die Tätigkeit selbst kurz vorher tat. */
-  const STUFE = [.15, .4, .7, .9], UEB = .26, TIEF = { stand: 0, buecken: 0, sit: 3, knie: 8, floor: 15 }, gleich = (a, b) => (a.arm || 'down') === (b.arm || 'down') && (a.item || 0) === (b.item || 0) && a.pose === b.pose && (a.last || 0) === (b.last || 0);
-  function weich(roh, r, t, opt, s) {
-    const sitz = s && s.ort && s.ort.pose || 'stand', haltung = q => sitz === 'sit' && !opt.pose && (q.pose === 'knie' || q.pose === 'buecken') ? 'sit' : q.pose || sitz, da = s ? s.t1 - s.t0 - t : 9, leer = { arm: 'down', item: hat(opt), pose: undefined, f: 0 };
-    let vor = null, i = 0, ziel = r; if (da < UEB && da >= 0 && s.typ === 'tun' && s.t1 < Buch.DAUER) { vor = r; ziel = Object.assign({}, r, leer, { effekt: null }); i = fl((1 - da / UEB) * 4); }
-    else { const v = t < UEB ? leer : roh(t - UEB); if (gleich(v, r)) return r; vor = v; if (t < UEB) i = fl(t / UEB * 4); else for (i = 3; i > 0; i--) if (gleich(roh(t - UEB * i / 4), r)) break; }
-    if (gleich(vor, ziel)) return r; const k = STUFE[i = Math.max(0, Math.min(3, i))], pa = haltung(vor), pb = haltung(ziel), z = Object.assign({}, ziel, { von: { arm: vor.arm || 'down', item: vor.item || 0, f: vor.f || 0 }, ueb: k, f: Math.round(ziel.f || 0), atem: 0 });
-    if (pa !== pb && TIEF[pa] !== undefined && TIEF[pb] !== undefined) { z.pose = 'stand'; z.hock = TIEF[pa] + (TIEF[pb] - TIEF[pa]) * k; z.beug = pa === 'buecken' ? 1 - k : pb === 'buecken' ? k : 0; if (sitz !== 'stand' && z.hock < 1) z.hock = 1; }
-    z.pose = z.pose || sitz; z.effekt = (k < .5 ? vor : ziel).effekt; return z;
+  /* Übergänge: Zwischen zwei Haltungen wandern Arme, Gegenstand, Beine und Versatz in weichen Stufen. Beginn und Ende einer Tätigkeit kennt der Abschnitt s:
+     davor und danach (setzt buch.js) sagen, ob die Figur gerade gekommen ist, gleich geht oder am selben Platz etwas anderes tut. Wechsel innerhalb einer Tätigkeit
+     findet die Rückschau. Dauert eine Tätigkeit nur einen Augenblick, geht der Übergang nur so weit, wie die Zeit reicht. */
+  const UEBL = .5, UEBP = .46, KOERPER = { stand: 1, buecken: 1, sit: 1, knie: 1, floor: 1 }, fern = (a, b) => { const q = Math.abs((a || 0) - (b || 0)) % 8; return Math.min(q, 8 - q); };
+  // gleich: kein sichtbarer Bruch zwischen zwei Augenblicken; an Abschnittsgrenzen (absch) zählt auch ein Sprung in der Bewegung
+  const dasselbe = (a, b) => (a.arm || 'down') === (b.arm || 'down') && (a.item || 0) === (b.item || 0) && (a.neben || 0) === (b.neben || 0) && a.pose === b.pose && (a.last || 0) === (b.last || 0) && a.absch === b.absch;
+  const gleich = (a, b) => a === b || (a.arm || 'down') === (b.arm || 'down') && (a.item || 0) === (b.item || 0) && (a.neben || 0) === (b.neben || 0) && a.pose === b.pose && (a.last || 0) === (b.last || 0) && (a.absch === b.absch || fern(a.f, b.f) < 1.1 && Math.abs((a.dx || 0) - (b.dx || 0)) + Math.abs((a.dy || 0) - (b.dy || 0)) < .03);
+  const ROH = {}, rohVon = (s, f, d, t) => { const T = s.tun; return T && ROH[T.name] ? ROH[T.name](t, s.opt, f, s, d) : T && T.fn(t, s.opt, f, s, d) || {}; };
+  Buch.traegt = (s, f, d) => rohVon(s, f, d, s.t1 - s.t0).item || 0;
+  // Dauer eines Übergangs: je weiter die Hände und der Rumpf wandern, desto länger
+  const NULL = { sit: 0, B: 0, walk: 0, kid: 0, sw: 0, o: {} }, arme = q => { const A = Leute.ARM[q.arm || 'down'] || Leute.ARM.down; return (q.arm || 'down') === 'down' && q.item && Leute.ding[q.item] && Leute.ARM[Leute.ding[q.item].t] ? Leute.ARM[Leute.ding[q.item].t](0, NULL) : A(q.f || 0, NULL); };
+  const strecke = (a, b) => { const p = arme(a), q = arme(b), h = (u, v) => Math.hypot(u[0] - v[0], u[1] - v[1]); return Math.max(h(p.n, q.n), h(p.f, q.f), 2 * Math.abs((p.ux || 0) - (q.ux || 0)), Math.abs((p.w || 0) - (q.w || 0)) % 360 * .25); };
+  function weich(roh, t, opt, s, f, d) {
+    if (s && s.t1 !== undefined && (t < 0 && t > -.01 || t > s.t1 - s.t0 && t < s.t1 - s.t0 + .01)) t = Math.max(0, Math.min(s.t1 - s.t0, t)); const r = roh(t); if (!s || r.pose === 'leiter' || s.t1 === undefined) return r; const sitz = s.typ !== 'folgt' && s.ort && s.ort.pose || 'stand', D = s.t1 - s.t0, V = s.davor, N = s.danach;
+    const haltung = (q, o = opt, z = sitz) => z === 'sit' && !o.pose && (q.pose === 'knie' || q.pose === 'buecken') ? 'sit' : q.pose === 'walk' ? 'stand' : q.pose || z, zeit = (a, b) => Math.max(haltung(a) === haltung(b) ? 0 : UEBP, Math.min(UEBL, .16 + strecke(a, b) * .008));
+    let von = null, nach = r, k = 1, dauer = .3;
+    if (t >= 0 && t <= D && (t < UEBL * 2 || D - t < UEBL * 2)) {      // am Rand der Tätigkeit; die Ränder ändern sich nicht, also einmal ausrechnen
+      let R = s.rand; if (!R) {
+        let A = null, E = null, ta = 0, te = 0; const steht = o => ({ arm: o.gehArm || (o.eilig && !o.traegt ? 'eilig' : 'down'), item: o.traegt || 0, pose: 'stand', f: 0 });
+        if (V && (V.typ === 'weg' || V.typ === 'folgt')) A = V.typ === 'weg' ? steht(opt) : { arm: 'down', item: 0, pose: 'stand', f: 0 }; else if (V) { A = Object.assign({}, rohVon(V, f, d, V.t1 - V.t0)); A.pose = haltung(A, V.opt, V.ort.pose || 'stand'); A.dx = A.dy = A.dz = 0; }
+        if (N && (N.typ === 'weg' || N.typ === 'folgt' && !N.opt.getragen)) { const e = roh(D), i = N.typ === 'weg' && N.opt.traegt || 0; E = { arm: 'down', item: i && (e.item || 0) === i ? i : 0, pose: 'stand', f: 0 }; }
+        if (A && !gleich(A, Object.assign({}, roh(0), { pose: haltung(roh(0)), absch: -1 }))) { const q = roh(0); ta = Math.max(zeit(A, q), Math.hypot(q.dx || 0, q.dy || 0) * .55); } if (E) te = zeit(roh(D), E); const eng = ta + te > D ? D / (ta + te) : 1; R = { A, E, ta: ta * eng, te: te * eng, eng, vor: te ? roh(Math.max(0, D - te * eng)) : null }; if (V !== undefined) s.rand = R;
+      }
+      const { A, E, ta, te, eng } = R; dauer = t < ta ? ta : te; if (t < ta) { von = A; k = t / ta * (te ? eng : 1); } else if (te && D - t < te) { if (eng < 1 && A) { von = A; k = (D - t) / te * eng; } else { von = R.vor; nach = E; k = 1 - (D - t) / te; } }
+    }
+    if (!von) {                                          // Wechsel mitten in der Tätigkeit: den Augenblick des Wechsels eingrenzen, von dort aus überblenden
+      let a = Math.max(0, t - UEBL), b = t; if (dasselbe(roh(a), r)) { a = (a + t) / 2; if (dasselbe(roh(a), r)) return r; } for (let i = 0; i < 6; i++) { const m = (a + b) / 2; if (dasselbe(roh(m), r)) b = m; else a = m; }
+      von = roh(a); if (gleich(von, roh(b))) return r; dauer = zeit(von, r); k = (t - b) / dauer; if (k >= 1) return r;
+    }
+    const pa = haltung(von), pb = haltung(nach), n = Math.max(pa === pb ? 5 : 8, Math.min(9, Math.round(dauer / .055))), st = Math.max(0, Math.min(n - 1, fl(k * n))), e = sanft((st + .5) / n), m = (a, b) => (a || 0) + ((b || 0) - (a || 0)) * sanft(k), z = Object.assign({}, nach, { von: { arm: von.arm || 'down', item: von.item || 0, f: von.f || 0, neben: von.neben || 0 }, ueb: e, atem: 0, last: Math.round(((von.last || 0) + ((nach.last || 0) - (von.last || 0)) * e) * 2) / 2 });
+    z.dx = m(von.dx, nach.dx); z.dy = m(von.dy, nach.dy); z.dz = m(von.dz, nach.dz); z.pose = nach.pose === 'walk' ? 'walk' : pb; if (pa !== pb && KOERPER[pa] && KOERPER[pb]) { z.posevon = pa; z.poseueb = e; }
+    if (nach !== r) for (const q of ['look', 'sad', 'mouth', 'schleier', 'sleep']) if (r[q] && k < .5) z[q] = r[q]; z.effekt = (k < .5 ? von : nach).effekt; return z;
+  }
+  // Hinlegen: erst auf die Bettkante setzen, dann umlegen; beim Aufstehen umgekehrt
+  const BETT = .8; function liegt(roh, t, opt, s, f, d) {
+    const r = roh(t); if (!s) return r; const ein = s.davor && s.davor.typ === 'weg' && s.davor.v < 5 ? t : 9, aus = s.danach && s.danach.typ === 'weg' && s.danach.v < 5 ? s.t1 - s.t0 - t : 9, u = Math.min(ein, aus); if (u >= BETT) return r;
+    const k = u / UEBP, e = sanft((Math.min(7, fl(k * 8)) + .5) / 8), z = { pose: 'sit', arm: 'schoss', f: 0, item: 0, von: { arm: 'down', item: 0, f: 0 }, ueb: e, dz: -Math.max(0, s.ort.z || 0) * (1 - .35 * sanft((u - UEBP) / (BETT - UEBP))), mouth: r.mouth }; if (k < 1) { z.posevon = 'stand'; z.poseueb = e; } else { z.von = undefined; z.lean = -Math.round((u - UEBP) / (BETT - UEBP) * 6); z.sleep = 1; } return z;
   }
   const DURCH = ['sad', 'zorn', 'wow', 'joy', 'eilig', 'shawl', 'throw', 'schleier', 'mouth', 'linse', 'gehhose', 'frei', 'auf', 'zwinker', 'gaze', 'look'];
-  const tu = (name, text, fn) => Buch.tu(name, text, (t, opt = {}, f, s) => {
-    const roh = t => { const r = fn(t, opt, f, s) || {}; if (opt.item !== undefined) r.item = opt.item; if (opt.pose) r.pose = opt.pose; if (opt.arm) r.arm = opt.arm; return r; };
-    let r = roh(t); r = r.pose === 'walk' || r.pose === 'leiter' || s && s.ort && s.ort.pose === 'lieg' ? r : weich(roh, r, t, opt, s);
+  const tu = (name, text, fn) => { const roh1 = (t, opt = {}, f, s) => { const r = fn(t, opt, f, s) || {}; if (opt.item !== undefined) r.item = opt.item; if (opt.pose) r.pose = opt.pose; if (opt.arm) r.arm = opt.arm; return r; }; Buch.tu(name, text, (t, opt = {}, f, s, d) => {
+    const roh = t => roh1(t, opt, f, s), r = s && s.ort && s.ort.pose === 'lieg' ? liegt(roh, t, opt, s, f, d) : weich(roh, t, opt, s, f, d);
     if (opt.farbe) r.farbe = opt.farbe; for (const k of DURCH) if (opt[k] !== undefined) r[k] = opt[k]; if (!r.effekt && (r.item === 'laterne' || r.item === 'kerze')) r.effekt = Leute.schein(r); return r;
-  });
+  }); ROH[name] = roh1; };
 
   tu('steht', 'steht da', ruhe);
   tu('wartet', 'wartet', (t, o, f) => folge(t + eigen(f) * 9, [[9, () => ruhe(t, o, f)], [2.4, u => hat(o) ? ruhe(t, o, f) : ({ arm: 'halt', look: 1, f: 0 })], [7, () => ruhe(t, o, f, { gaze: 2 })], [3, u => hat(o) ? ruhe(t, o, f) : { arm: 'verschr', look: 1, nod: ph(u, 1) > 4 ? 1 : 0 }]]));
@@ -112,14 +138,14 @@
   tu('fegt', 'fegt', (t, o) => folge(t, [[6, u => ({ arm: 'feg', item: 'besen', f: pf(u, 1.3), look: 1, effekt: E.staub(58, 38, o.farbe || 0xd9c8a4, 7, 5, .8) })], [1.8, () => ({ arm: 'feg', item: 'besen', f: 0, gaze: 1 })]]));
 
   /* ---------- Holz und Bau ---------- */
-  const stirn = u => ({ arm: 'kratz', f: pf(u, .7, 12), sleep: u < 1 ? 1 : 0 });
-  tu('saegt', 'sägt Holz', (t, o) => folge(t, [[6, u => ({ arm: 'saeg', item: 'saege', f: pf(u, .84), look: 1, effekt: E.spaene(66, 14) })], [1, () => ({ arm: 'saeg', item: 'saege', f: 2 })], [1.5, stirn], [5, u => ({ arm: 'saeg', item: 'saege', f: pf(u, .84), look: 1, effekt: E.spaene(66, 14) })], [1.4, u => ({ arm: 'zeigrunter', f: pf(u, 1), look: 1, mouth: 2 })]]));
+  const stirn = i => u => ({ arm: 'kratz', f: pf(u, .7, 12), sleep: u < 1 ? 1 : 0, neben: i });      // das Werkzeug hängt solange in der anderen Hand
+  tu('saegt', 'sägt Holz', (t, o) => folge(t, [[6, u => ({ arm: 'saeg', item: 'saege', f: pf(u, .84), look: 1, effekt: E.spaene(66, 14) })], [1, () => ({ arm: 'saeg', item: 'saege', f: 2 })], [1.5, stirn('saege')], [5, u => ({ arm: 'saeg', item: 'saege', f: pf(u, .84), look: 1, effekt: E.spaene(66, 14) })], [1.4, u => ({ arm: 'zeigrunter', f: pf(u, 1), look: 1, mouth: 2, neben: 'saege' })]]));
   const HACK = [0, 0, 1, 2, 3, 4, 4, 5, 5, 4, 5, 6, 7, 8, 9, 9, 9, 0];
-  const hackt = u => { const d = 2.1, v = u % d, k = v / d * 18, i = fl(k), a = HACK[i], b = HACK[(i + 1) % 18], f = b < a - 2 ? a : Math.round((a + (b - a) * (k - i)) * 2) / 2, s = (v - d * 12.8 / 18) / .5; return { arm: 'hack', item: 'axt', f, schlag: s, mouth: f > 5 && f < 9 ? 3 : 0, zorn: f > 6 && f < 9 ? 1 : 0, effekt: s >= 0 && s < 1 ? E.splitter(64, 27) : null }; };
-  tu('hackt', 'hackt Holz', t => folge(t, [[8.4, hackt], [2, u => ({ pose: 'buecken', arm: 'sammel', item: 'log', f: 2, look: 1 })], [6.3, hackt], [1.6, stirn]]));
-  tu('stapelt', 'stapelt Holz', (t, o) => folge(t, [[2.8, u => { const k = lauf(u, 2.8, 20); return { arm: 'stapel', item: k < 7 ? o.item || o.traegt || 'log' : 0, f: k, look: k < 3 ? 1 : 0 }; }], [.7, () => ({ arm: 'huefte', f: 0 })]]));
+  const hackt = u => { const d = 2.1, v = u % d, k = v / d * 18, i = fl(k), a = HACK[i], b = HACK[(i + 1) % 18], f = b < a - 2 ? a : Math.round((a + (b - a) * (k - i)) * 4) / 4, s = (v - d * 12.8 / 18) / .5; return { arm: 'hack', item: 'axt', f, schlag: s, mouth: f > 5 && f < 9 ? 3 : 0, zorn: f > 6 && f < 9 ? 1 : 0, effekt: s >= 0 && s < 1 ? E.splitter(64, 27) : null }; };
+  tu('hackt', 'hackt Holz', t => folge(t, [[8.4, hackt], [2, u => ({ pose: 'buecken', arm: 'sammel', item: 'log', f: 2, look: 1 })], [6.3, hackt], [1.6, stirn('axt')]]));
+  tu('stapelt', 'stapelt Holz', (t, o) => folge(t, [[2.8, u => { const k = lauf(u, 2.8); return { arm: 'stapel', item: k < 7 ? o.item || o.traegt || 'log' : 0, f: k, look: k < 3 ? 1 : 0 }; }], [.7, () => ({ arm: 'huefte', f: 0 })]]));
   const schlag = (u, d, x, y) => { const v = u % d, s = (v - d * 6 / 8) / .28; return { arm: 'hammer', item: 'hammer', f: lauf(v, d, 16), schlag: s, look: 1, effekt: s >= 0 && s < 1 ? E.funken(x, y) : null }; };
-  tu('haemmert', 'hämmert', (t, o) => folge(t, [[4, u => schlag(u, .8, 62, 10)], [1.6, u => ({ arm: 'zeigrunter', f: pf(u, 1), look: 1 })], [3.2, u => schlag(u, .8, 62, 10)], [1.2, () => ({ arm: 'huefte', f: 0, mouth: 2 })]]));
+  tu('haemmert', 'hämmert', (t, o) => folge(t, [[4, u => schlag(u, .8, 62, 10)], [1.6, u => ({ arm: 'zeigrunter', f: pf(u, 1), look: 1, neben: 'hammer' })], [3.2, u => schlag(u, .8, 62, 10)], [1.2, u => ({ arm: 'kinn', f: pf(u, 2), mouth: 2, neben: 'hammer' })]]));
   tu('misst', 'misst nach', t => folge(t, [[4, u => ({ arm: 'mess', item: 'zollstock', f: pf(u, 2), look: 1 })], [2, u => ({ arm: 'kinn', f: pf(u, 2), gaze: 1 })], [2.4, u => ({ arm: 'notier', item: 'klemmbrett', f: pf(u, .9), look: 1 })]]));
   tu('schraubt', 'schraubt', (t, o) => folge(t, [[4.4, u => ({ arm: 'schraub', item: 'schrauben', f: pf(u, 1), look: 1 })], [3, u => ({ arm: 'schraub', item: 'schrauber', f: pf(u, .7, 12), look: 1 })], [1.6, u => ({ arm: 'kratz', f: pf(u, .8) })]]));
   tu('malt', 'malt', (t, o) => folge(t, [[5, u => ({ arm: 'mal', item: 'pinsel', f: pf(u, 1.4) })], [1.2, u => ({ arm: 'zeigrunter', item: 'pinsel', f: pf(u, 1.2), look: 1 })], [2, () => ({ arm: 'huefte', f: 0, mouth: 2, tilt: 2 })]]));
@@ -129,21 +155,23 @@
   /* ---------- Garten, Wald, Teich ---------- */
   tu('giesst', 'gießt', (t, o) => folge(t, [[5, u => ({ arm: 'giess', item: 'giesskanne', f: pf(u, 2), look: 1, effekt: E.wasser(72, 18) })], [1.2, () => ({ arm: 'henkel', item: 'giesskanne', f: 0, mouth: 2 })]]));
   tu('pflanzt', 'pflanzt', (t, o) => folge(t, [[5, u => ({ pose: 'knie', arm: 'pflanz', item: o.item || 'setzling', f: pf(u, 1.4), look: 1 })], [2, u => ({ pose: 'knie', arm: 'augen', f: pf(u, .7, 12), sleep: 1 })]]));
-  const buecke = u => { const k = lauf(u, 2.4, 20); return { arm: 'sammel', item: 'korb', f: k, look: k > 1 && k < 6 ? 1 : 0 }; };
+  const buecke = u => { const k = lauf(u, 2.4); return { arm: 'sammel', item: 'korb', f: k, look: k > 1 && k < 6 ? 1 : 0 }; };
   tu('sammelt', 'sammelt', (t, o) => folge(t, [[2.4, buecke], [1, () => ({ arm: 'sammel', item: 'korb', f: 0, mouth: 2 })], [2.4, buecke], [1.4, () => ({ arm: 'lupe', item: 'korb', f: 0, look: 1 })]]));
   tu('erntet', 'erntet', (t, o) => folge(t, [[3.2, u => ({ arm: 'pflueck', item: 'korb', f: pf(u, 1.6), look: 1 })], [2.4, buecke]]));
   tu('imkert', 'schaut nach den Bienen', t => folge(t, [[3.4, u => ({ arm: 'smoker', item: 'smoker', f: pf(u, .9), schleier: 1, look: 1, effekt: mehr(E.dampf(62, -4, 9, .5), E.bienen(62, 6)) })], [6, u => ({ arm: 'wabe', item: 'wabe', f: pf(u, 3), schleier: 1, look: 1, effekt: E.bienen(54, 2) })], [1.6, u => ({ arm: 'streu', f: lauf(u, 1.6), schleier: 1, effekt: E.bienen(54, 2) })]]));
   tu('streut', 'streut etwas aus', (t, o) => ({ arm: 'streu', item: o.item || 'beutel', f: pf(t, 1.6), look: 1, effekt: E.staub(60, 8, o.farbe || 0xfffaf0, 14, 36, .9) }));
   tu('bindet', 'bindet einen Kranz', t => folge(t, [[6, u => ({ arm: 'kranz', item: 'kranz', f: pf(u, 1.6), look: 1 })], [1.6, () => ({ arm: 'wabe', item: 'kranz', f: 0, mouth: 2 })]]));
-  tu('graebt', 'gräbt', t => folge(t, [[7.6, u => { const k = pf(u, 1.9, 20); return { arm: 'grab', item: 'spaten', f: k, look: 1, effekt: k > 4 ? E.staub(66, 14, 0x7a5636, 8, 26, 1.2) : null }; }], [1.6, stirn]]));
+  tu('graebt', 'gräbt', t => folge(t, [[7.6, u => { const k = pf(u, 1.9); return { arm: 'grab', item: 'spaten', f: k, look: 1, effekt: k > 4 ? E.staub(66, 14, 0x7a5636, 8, 26, 1.2) : null }; }], [1.6, stirn('spaten')]]));
   tu('bohrt', 'nimmt eine Bodenprobe', t => folge(t, [[5, u => ({ arm: 'bohr', item: 'bohrer', f: pf(u, 1.8), look: 1 })], [2.6, u => ({ pose: 'knie', arm: 'lupe', item: 'lupe', f: pf(u, 2), look: 1 })], [2, u => ({ arm: 'notier', item: 'klemmbrett', f: pf(u, .9), look: 1 })]]));
   tu('klopft', 'klopft an den Stamm', (t, o, f) => folge(t, [[2.4, u => ({ arm: 'klopf', f: pf(u, .8), gaze: 1 })], [2, () => ({ arm: 'klopf', f: 0, sleep: 1, nod: 1 })], [1.6, u => ({ arm: 'kinn', f: pf(u, 2) })]]));
-  tu('horcht', 'horcht in den Stamm', t => folge(t, [[5, u => ({ arm: 'horch', item: 'stethoskop', f: pf(u, 3), sleep: 1 })], [1.4, () => ({ arm: 'horch', item: 'stethoskop', f: 0, wow: 1, mouth: 3 })]]));
+  // am Stamm mit dem Stethoskop, auf einer Bank (Stille Zone) einfach still sitzen
+  tu('horcht', 'horcht', (t, o, f, s) => (o.pose || s && s.ort && s.ort.pose) === 'sit' ? folge(t + eigen(f) * 11, [[9, u => Object.assign({ arm: 'schoss', f: pf(u, 4.5), sleep: 1, tilt: 1 }, atem(t, f))], [4, u => Object.assign({ arm: 'schoss', f: pf(u, 4), sleep: 1, auf: 1, mouth: 2 }, atem(t, f))], [2.2, u => Object.assign({ arm: 'schoss', f: 0, gaze: u > 1 ? 1 : 0, mouth: 2 }, atem(t, f))], [6, u => Object.assign({ arm: 'schoss', f: pf(u, 4), sleep: 1, tilt: -1 }, atem(t, f))]])
+    : folge(t, [[5, u => ({ arm: 'horch', item: 'stethoskop', f: pf(u, 3), sleep: 1 })], [1.4, () => ({ arm: 'horch', item: 'stethoskop', f: 0, wow: 1, mouth: 3 })]]));
   tu('leuchtet', 'leuchtet mit der Laterne', (t, o, f) => { const r = Object.assign({ arm: 'leucht', item: 'laterne', f: pf(t, 3) }, atem(t, f)); r.effekt = Leute.schein(r); return r; });
   // opt.hoch: am Seil so viele Pixel hinauf, oben arbeiten, zum Schluss wieder herunter
   tu('klettert', 'klettert', (t, o, f, s) => { if (!o.hoch) return { pose: 'leiter', dir: 3, f: pf(t, 1.6), dz: 10 + sin(t * .8) * 10 }; const auf = Math.min(1, t / 6), ab = s ? Math.max(0, Math.min(1, (s.t1 - s.t0 - t) / 4)) : 1, k = Math.min(auf, ab); return { pose: 'leiter', dir: 3, f: k < 1 ? ph(t, .9) : ph(t, 3.2), dz: o.hoch * k + (k === 1 ? sin(t * .8) * 3 : 0) }; });
   tu('fernglas', 'schaut durchs Fernglas', (t, o, f) => folge(t + eigen(f) * 5, [[6, u => Object.assign({ arm: 'glas', item: 'fernglas', f: 0 }, atem(t, f))], [2.4, u => ({ arm: 'halt', item: 'fernglas', f: 0, gaze: 1 })], [3, u => ({ arm: 'notier', item: 'klemmbrett', f: pf(u, .9), look: 1 })]]));
-  tu('waesche', 'hängt Wäsche auf', (t, o) => folge(t, [[3.4, (u, k) => { const q = lauf(u, 3.4, 20); return { arm: 'waesche', item: q < 7 ? 'waesche' : 0, f: q, farbe: [0xf4f6fb, 0xc23a2e, 0x8fb4d0, 0xf2dc9a][k & 3], gaze: q > 2 ? 1 : 0 }; }], [.8, () => ({ arm: 'down', f: 0 })]]));
+  tu('waesche', 'hängt Wäsche auf', (t, o) => folge(t, [[3.4, (u, k) => { const q = lauf(u, 3.4); return { arm: 'waesche', item: q < 7 ? 'waesche' : 0, f: q, farbe: [0xf4f6fb, 0xc23a2e, 0x8fb4d0, 0xf2dc9a][k & 3], gaze: q > 2 ? 1 : 0 }; }], [.8, () => ({ arm: 'down', f: 0 })]]));
   // Angeln: warten, ein Zucken, einholen, den Fang (opt.fang) zeigen. opt.bei: Sekunden bis zum Biss, danach nur noch Warten
   const rute = (o, f) => (T, P, z) => {
     const w = (38 + Math.max(0, f - 8) * 9) / 57.3, [X, Y, d, s] = hp(P, z, 41 + Math.cos(w) * 50, 11 - sin(w) * 50 + (z.dir > 1 ? 14 : 0)), ex = X + s * (24 - Math.max(0, f - 8) * 9), ey = P.scr(z.x, z.y, 0)[1] + ((z.dir & 3) > 1 ? -8 : 26) + (f > 7.9 ? 2 : sin(T.t * 1.6) * .8); for (let i = 0; i <= 40; i++) { const t = i / 40; P.dot(X + (ex - X) * t, Y + (ey - Y) * t + sin(t * 3.14) * (f > 7.9 ? 1 : 7), d + 40, 0xf4f8ff, .6); }
@@ -161,9 +189,9 @@
   tu('trompete', 'spielt Trompete', t => folge(t, [[5, u => ({ vorn: 1, arm: 'trompete', item: 'trompete', f: pf(u, .7, 12), sleep: fl(u / 2) & 1, mouth: 5, effekt: E.noten(64, -10, 0xfff0a0) })], [1.2, () => ({ arm: 'henkel', item: 'trompete', f: 0, mouth: 3 })]]));
 
   /* ---------- Neue Zeiten ---------- */
-  const VOR = [[1, 0], [0, 1], [-1, 0], [0, -1]], blick = (o, s) => (o.dir !== undefined ? o.dir : s && s.ort && s.ort.dir || 0) & 3, sanft = k => k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k);
+  const VOR = [[1, 0], [0, 1], [-1, 0], [0, -1]], blick = (o, s) => (o.dir !== undefined ? o.dir : s && s.ort && s.ort.dir || 0) & 3;
   // Ein paar Schritte innerhalb der Tätigkeit: in d Sekunden von a nach b Kacheln in Blickrichtung, auch rückwärts
-  const schritte = (u, d, a, b, dir, f, o) => { const w = a + (b - a) * sanft(u / d), au = f && f.aussehen, A = typeof au === 'function' || !au ? {} : au; return Object.assign({ pose: 'walk', f: ((Leute.schritt(A, 50 + w) % 8) + 8) % 8, dx: VOR[dir][0] * w, dy: VOR[dir][1] * w }, o); };
+  const schritte = (u, d, a, b, dir, f, o) => { const k = Math.max(0, Math.min(1, u / d)), w = a + (b - a) * sanft(k); return Object.assign({ pose: 'walk', gang: Math.min(1, 4 * k * (1 - k)), takt: 50 + (b - a) * 1.5 * k, dx: VOR[dir][0] * w, dy: VOR[dir][1] * w }, o); };
   const bei = (dir, w, r) => { r.dx = VOR[dir][0] * w; r.dy = VOR[dir][1] * w; return r; }, FARBEN = [0x2fa8a0, 0xe84a5a, 0xf2c14a, 0x3a5ab0, 0x6aa84a, 0xf4f0ea];
   E.puls = (x, y) => (T, P, z) => { const [X, Y, d] = hp(P, z, x, y), a = T.t * .85 % 1, H = [0, 0, 0, 0, 2, 0, -2, -9, -4, 5, 2, 0, 0, -2, -3, -1, 0, 0, 0, 0, 0, 0]; for (let i = 0; i < 21; i++) { const k = a * 32 - i; if (k < 0 || k > 20) continue; const h0 = H[i], h1 = H[i + 1], c = k < 1.5 ? 0xffffff : 0x3fe08a, al = Math.min(1, (20 - k) / 8); for (let v = Math.min(h0, h1); v <= Math.max(h0, h1); v++) { P.dot(X - 10 + i, Y + v + 1, d + 29, 0x0c2a1c, al * .6); P.dot(X - 10 + i, Y + v, d + 30, c, al); } } };
   E.finger = (x, y, c) => (T, P, z) => { const [X, Y, d] = hp(P, z, x, y); teilchen(T, 4, .7, (a, p, q) => P.dot(X + (p - .5) * 12 * (1 - a), Y - a * 9 + q * 3, d + 20, q > .5 ? c : 0xffffff, sin(a * 3.14) * .8)); };
@@ -185,4 +213,25 @@
   tu('funkloch', 'freut sich über kein Netz', (t, o, f, s) => { const d = blick(o, s), i = 'altfunk'; return folge(t + eigen(f) * 3, [[2.2, u => ({ arm: 'funkblick', item: i, f: pf(u, 2.2), look: 1 })], [3, u => ({ arm: 'hochhalt', item: i, f: pf(u, 1.5), auf: 1, mouth: 3 })], [3, u => ({ arm: 'hochhalt', item: i, f: pf(u, 1.5), dir: (d + 1) & 3, auf: 1 })], [1.7, u => ({ arm: 'funkblick', item: i, f: 0, wow: u > .6 ? 1 : 0, look: u > .6 ? 0 : 1, mouth: u > .6 ? 7 : 0 })], [2.7, u => ({ arm: 'jubel', item: i, f: pf(u, .9), joy: 1, mouth: 6 })], [2.6, () => Object.assign({ arm: 'halt', item: i, f: 0, mouth: 2 }, atem(t, f))]]); });
   tu('feuert', 'feuert an', (t, o, f) => folge(t + eigen(f) * 9, [[3.2, u => ({ arm: 'faust', f: pf(u, 1.05), joy: u > 2 ? 1 : 0, mouth: ph(u, .5, 2) ? 1 : 6 })], [2.4, u => ({ arm: 'ruf', f: pf(u, 1.2, 12), mouth: ph(u, .6, 4) < 3 ? 7 : 3 })], [2.7, u => ({ arm: 'jubel', f: pf(u, .9), joy: 1, mouth: 6 })], [1.9, u => ({ arm: 'klatsch', f: pf(u, .62, 12), mouth: 6 })], [1.4, u => ({ arm: 'verschr', f: 0, wow: 1, mouth: 3 })]]));
   tu('hochschaut', 'schaut nach oben', (t, o, f) => folge(t + eigen(f) * 13, [[3.4, u => ({ arm: 'hochzeig', f: pf(u, 1.7), auf: 1, wow: 1, mouth: u < 1.6 ? 7 : 3 })], [4.6, u => Object.assign({ arm: eigen(f) > .5 ? 'huefte' : 'down', f: ph(u, 2.4), auf: 1, gaze: 1, mouth: 3 }, atem(t, f))], [3, u => Object.assign({ arm: 'herz', f: 0, auf: 1, gaze: 1, mouth: 2 }, atem(t, f))], [3.4, u => Object.assign({ arm: 'ruecken', f: ph(u, 2.4), auf: 1, gaze: 1, mouth: 2, tilt: eigen(f) > .5 ? 2 : -2 }, atem(t, f))]]));
+
+  /* ---------- Welt 2042 ---------- */
+  // Lichtbilder: dünne Rahmen mit ein paar Zeichen, die vor den Händen schweben. wisch 0..1 schiebt sie zur Seite, das nächste kommt nach
+  E.lichtbild = (wisch, zupf, c = 0x8fe4ff) => (T, P, z) => {
+    const [X, Y, d, s] = hp(P, z, 63, -8), hell = .5 + .3 * (typeof Licht !== 'undefined' && Licht.helligkeit ? Licht.helligkeit('laterne') : .5), punkt = (x, y, f, a) => P.dot(X + s * x, Y + y - s * 0 + x * ((z.dir & 3) > 1 ? -.5 : .5) * .5, d + 24, f, a);
+    const tafel = (x, y, b, h, a, n) => { if (a <= .04) return; for (let i = 0; i <= b; i++) for (let j = 0; j <= h; j++) { const rand = !i || i === b || !j || j === h; if (rand) { if ((!i || i === b) && (!j || j === h)) continue; punkt(x + i, y + j, j ? c : 0xe8fbff, a); } else if (j === 2 && i > 1 && i < b * .6) punkt(x + i, y + j, 0xffffff, a); else if (n % 3 === 0 ? j === h - 2 - Math.round((sin(i * .7 + n) + 1) * (h - 6) / 2) : n % 3 === 1 ? i % 3 && j > h - 2 - ((i / 3 | 0) * 7 + n * 5) % (h - 4) && i > 1 && i < b - 1 : j > 3 && j % 2 === 0 && i > 1 && i < b - 2 - (j * 5 + n) % 5) punkt(x + i, y + j, n % 3 === 1 ? 0xffd27a : c, a * .8); else if ((i + j) & 1) punkt(x + i, y + j, 0x1d3a4a, a * .45); } };
+    const n = fl(T.t / 3.1), w = sanft(wisch); tafel(-4 - w * 16, -4, 16, 12, hell * (1 - w), n); tafel(12 - w * 16, -4, 16, 12, hell * (.45 + .55 * w), n + 1); if (w > .2) tafel(28 - w * 16, -4, 16, 12, hell * .45 * (w - .2) / .8, n + 2);
+    if (zupf > 0) { const u = sanft(zupf); tafel(-9 - u * 2, 6 + u * 4, 9, 7, hell * Math.min(1, zupf * 4, (1 - zupf) * 5), n + 4); }
+  };
+  tu('arbeitet', 'arbeitet mit Lichtbildern', (t, o, f) => { const c = f && f.aussehen && f.aussehen.lichtbrille || 0x8fe4ff, w = k => klemm01((k - 2.4) / 3); return folge(t + eigen(f) * 9, [
+    [6.2, u => { const k = pf(u, 3.1, 32); return { arm: 'luftwisch', f: k, look: 0, effekt: E.lichtbild(w(k), 0, c) }; }], [4.4, u => { const k = pf(u, 2.2, 32); return { arm: 'luftzupf', f: k, look: k > 3 && k < 6 ? 1 : 0, effekt: E.lichtbild(0, k > 1.5 && k < 7 ? (k - 1.5) / 5.5 : 0, c) }; }],
+    [2.4, (u, k) => ({ arm: 'kinn', f: pf(u, 2.4), gaze: k & 1, effekt: E.lichtbild(0, 0, c) })], [3.1, u => { const k = pf(u, 3.1, 32); return { arm: 'luftwisch', f: k, mouth: 2, effekt: E.lichtbild(w(k), 0, c) }; }],
+    [1.8, u => ({ arm: 'augen', f: pf(u, .9, 12), sleep: 1, effekt: E.lichtbild(0, 0, c) })], [3.4, u => Object.assign({ arm: 'kopfhinten', f: 0, lean: -2, auf: 1, sleep: u > 1 && u < 2.4 ? 1 : 0, gaze: 1, effekt: E.lichtbild(0, 0, c) }, atem(t, f))]]); });
+  const klemm01 = k => k < 0 ? 0 : k > 1 ? 1 : k;
+  // Der Hirte: stützt sich auf den Stab, wechselt die Hand, pfeift, zeigt einem Roboter mit dem Stab den Weg
+  tu('huetet', 'hütet die Herde', (t, o, f) => { const i = o.item || 'hirtenstab', g = (u, m) => Object.assign({ arm: 'stab', item: i, f: pf(u, 4, 16) }, m); return folge(t + eigen(f) * 17, [[8, u => g(u, { gaze: u > 5 ? 2 : 0 })], [2.8, u => g(u, { mouth: ph(u, 1.4) === 7 ? 0 : 5, nod: ph(u, 1.4) > 4 ? 1 : 0, effekt: E.noten(50, -14, 0xd8f4ff) })], [6, u => Object.assign({ arm: 'stabhuefte', item: i, f: pf(u, 3), gaze: u > 2 && u < 4 ? 1 : 0, mouth: u > 4 ? 2 : 0 }, atem(t, f))], [2.6, u => ({ arm: 'stabzeig', item: i, f: lauf(u, 2.6, 32), mouth: u > .6 && u < 1.6 ? 3 : 0 })], [8, u => g(u, { sleep: u > 3 && u < 5.5 ? 1 : 0, mouth: 2 })]]); });
+  tu('wartetbahn', 'wartet auf die Bahn', (t, o, f) => { const i = hat(o); return folge(t + eigen(f) * 13, [[4, () => ruhe(t, o, f, { gaze: 2 })], [3.6, u => i ? ruhe(t, o, f, { auf: 1, gaze: 1 }) : ({ arm: 'zehen', f: pf(u, 1.8, 24), mouth: 5 * (u < 1.8) })], [2.6, u => i ? ruhe(t, o, f) : ({ arm: 'such', f: pf(u, 2.6), gaze: 0 })], [3.4, u => Object.assign({ arm: i ? 'down' : 'taschen', item: i, f: 0, auf: 1, gaze: 1, mouth: u > 2 ? 3 : 0 }, atem(t, f))], [3, () => ruhe(t, o, f)]]); });
+  E.loetrauch = (x, y) => (T, P, z) => { const [X, Y, d] = hp(P, z, x, y); teilchen(T, 5, .5, (a, p, q) => { const u = X + sin(a * 6 + q * 6) * 2 + (p - .5) * 2, k = .4 * sin(a * 3.14); P.dot(u, Y - a * 20, d + 8, 0xe8eef4, k); P.dot(u + 1, Y - a * 20 - 1, d + 8, 0xe8eef4, k * .7); }); P.glow(X, Y, 5, 0xffb84a, .25 + .1 * sin(T.t * 9), d); const b = T.t * 1.3, n = fl(b), a = b - n; if (hash(n, 9) > .6) for (let i = 0; i < 3; i++) P.dot(X + (hash(n, i) - .5) * 14 * a, Y - 5 * a + a * a * 14, d + 9, 0xffe27a, 1 - a); };
+  tu('loetet', 'lötet', (t, o, f) => folge(t + eigen(f) * 5, [[6, u => ({ arm: 'loet', item: 'loetkolben', f: pf(u, 2), look: 1, effekt: E.loetrauch(64, 17) })], [1.3, u => ({ arm: 'loet', item: 'loetkolben', f: 0, look: 1, mouth: 5 })], [4.4, u => ({ arm: 'loet', item: 'loetkolben', f: pf(u, 2.2), look: 1, mouth: u > 3 ? 3 : 0, effekt: E.loetrauch(64, 17) })], [2, u => Object.assign({ arm: 'halt', item: 'loetkolben', f: 0, look: 1, mouth: 2, tilt: 2 }, atem(t, f))]]));
+  // ohne Lenkrad in der Luft gelenkt; item: 'lenkrad' gibt eines dazu, am Rollator liegen die Hände auf den Griffen
+  tu('lenkt', 'übt lenken', (t, o, f) => { const i = o.item || 0, r = (u, s, m) => Object.assign({ arm: 'lenk', item: i, f: pf(u, s, 24) }, m); return folge(t + eigen(f) * 3, [[5.6, u => r(u, 2.8, { mouth: 2 })], [1.6, () => r(0, 1, { gaze: 2, mouth: 3 })], [2.4, u => r(u, 2.4, { look: 1, zorn: 1 })], [1.6, () => r(0, 1, { gaze: 1 })], [2.8, u => r(u, 2.8, { joy: u > 1.4 ? 1 : 0, mouth: 6 })]]); });
 })();

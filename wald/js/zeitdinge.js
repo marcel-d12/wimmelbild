@@ -8,6 +8,32 @@ const Dinge = (() => {
   const M = (w, h, ax, ay, fn) => { let s; return () => s || (s = PX.model(w, h, ax, ay, () => { PX.reseed(w * 31 + h * 7 + ax); fn(); })); };   // Bild erst zeichnen, wenn es gebraucht wird
   const LAMPE = [0xffc45a, 0xff8a3a, 0xffd070, 0xff6a5a, 0xffc45a, 0x5ac8a0], WIMPEL = [0xd8483a, 0xf0b82e, 0x3f8f6a, 0x3a74a8, 0xf3e6cc, 0xe0782e];
 
+  /* ---------- Auftauchen und Verschwinden ----------
+     Kein Ding springt ins Bild. Ding.neu bekommt hier eine Hülle: Wechselt wann, wächst Großes in knapp einer Sekunde von unten auf, Kleines wird aus Handhöhe hingelegt,
+     beim Verschwinden umgekehrt; Schatten und Schein gehen mit. Gilt für alle Dateien. Wer hart schalten will (Blinken), schreibt hart: 1 ins Ding.
+     Beim Springen auf der Zeitleiste sucht die Hülle den Zeitpunkt des Wechsels, damit derselbe Augenblick immer gleich aussieht */
+  const UEBER = .8, STUFEN = 9, halb = new WeakMap();
+  function aufloesen(s, k) {                               // Sprite, von dem erst der Anteil k zu sehen ist
+    if (!s || !s.w) return s; const hoch = s.h > 44, n = Math.round(klemm(hoch ? k : k * 1.7) * STUFEN); if (n >= STUFEN) return s; if (n <= 0) return null; let l = halb.get(s); if (!l) halb.set(s, l = []); if (l[n]) return l[n];
+    const q = n / STUFEN, col = s.col.slice(), w = s.w, h = s.h; for (let j = 0, i = 0; j < h; j++) for (let x = 0; x < w; x++, i++) if (col[i] >= 0) { const z = hash(x, j, 77); if ((hoch ? (1 - j / h) * .72 + z * .28 : z) > q) col[i] = -1; } return l[n] = { w, h, ax: s.ax, ay: s.ay, col, dep: s.dep, self: s.self };
+  }
+  let kk = 1, PV = null; const zart = P => PV || (PV = { scr: P.scr, blit: P.blit, tiefe: P.tiefe, hash: P.hash, mix: P.mix, mul: P.mul, get buf() { return P.buf; }, get zb() { return P.zb; }, get dt() { return P.dt; }, get zeit() { return P.zeit; }, get blick() { return P.blick; }, get T() { return P.T; },      // dieselben Pinsel, nur durchscheinend
+    dot: (X, Y, d, c, a = 1) => P.dot(X, Y, d, c, a * kk), add: (X, Y, c, a, d) => P.add(X, Y, c, a * kk, d), glow: (X, Y, r, c, a, d) => P.glow(X, Y, r, c, a * kk, d), wurf: (l, a) => P.wurf(l, a * kk), schatten: (x, y, z, r, a = .3) => P.schatten(x, y, z, r, a * kk) });
+  function huelle(o) {
+    if (!o.wann || o.hart || o.huelle) return o; const roh = o.wann, { x, y, z, bild, effekt } = o, frei = { tag: 0, min: 0, t: 0, w: null }; let tag = -1, t = -9, da = false, seit = -9, k = 0, marke = -1; o.huelle = 1;
+    const bei = (T, u) => ({ tag: T.tag, t: u, min: Buch.uhr(u), w: T.w }), merke = T => { frei.tag = T.tag; frei.min = T.min; frei.t = T.t; frei.w = T.w; };
+    function stand(T) {
+      const m = typeof Bild !== 'undefined' && Bild.P ? Bild.P.zeit : -1; if (m === marke && T.t === t && T.tag === tag) return; marke = m; const r = !!roh(T), dt = T.tag === tag ? T.t - t : 99;
+      if (dt < 0 || dt > .7) { seit = -9; if (T.t > UEBER && !!roh(bei(T, T.t - UEBER)) !== r) { let a = T.t - UEBER, b = T.t; for (let i = 0; i < 5; i++) { const c = (a + b) / 2; if (!!roh(bei(T, c)) === r) b = c; else a = c; } seit = b; if (!r) merke(bei(T, a)); } }
+      else if (r !== da) seit = dt ? T.t : -9; if (r) merke(T); da = r; t = T.t; tag = T.tag; k = klemm((t - seit) / UEBER); if (!r) k = 1 - k;
+    }
+    const zeit = T => da ? T : frei; o.wann = T => { stand(T); return da || k > 0; }; for (const [n, f] of [['x', x], ['y', y]]) if (typeof f === 'function') o[n] = T => f(zeit(T));
+    let klein = 0; if (bild) o.bild = (T, d) => { const s = typeof bild === 'function' ? bild(zeit(T), d) : bild; klein = s && s.h < 34 && !o.boden; return k >= 1 ? s : aufloesen(s, k); };
+    if (!o.boden) o.z = T => { const h = typeof z === 'function' ? z(zeit(T)) : z || 0; return k >= 1 || !klein ? h : h + (1 - klemm(k * 1.7)) ** 2 * 8; };
+    if (effekt) o.effekt = (T, P) => { if (k >= 1) return effekt(T, P); kk = k; try { effekt(zeit(T), zart(P)); } finally { kk = 1; } }; return o;
+  }
+  const dingNeu = Ding.neu; Ding.neu = o => dingNeu(huelle(o)); Ding.aufloesen = aufloesen;
+
   /* ---------- Schlagschatten der beweglichen Dinge ---------- */
   const inSicht = (P, x, y, r = 260) => { const b = P.blick, [X, Y] = P.scr(x, y, 0); return X > b.x - r && X < b.x + b.w + r && Y > b.y - r && Y < b.y + b.h + r; };
   // Kästen [x0, y0, x1, y1, z0, z1] in Kacheln und Pixeln. Jeder Schatten rechnet sich alle paar Tagesminuten neu, jeder zu seiner eigenen Zeit

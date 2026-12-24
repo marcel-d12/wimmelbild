@@ -68,24 +68,72 @@ const Buch = (() => {
 
   /* ---------- Zustand zu einem Zeitpunkt ---------- */
   const richtung = (dx, dy) => Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 0 : 2) : (dy > 0 ? 1 : 3);
+  const sanft = k => k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k), ANLAUF = .3, WENDE = .14;      // Sekunden zum Loslaufen und Anhalten, Sekunden für eine halbe Drehung
+  /* Blickrichtung und Schrittmaß je Wegstück: Fast schräge und sehr kurze Stücke behalten die Richtung davor, sonst zappelt die Figur beim Gehen.
+     schritt: Schräg auf der Karte ist auf dem Schirm weiter, dort werden die Schritte schneller und länger (weit), damit die Füße nicht rutschen. */
+  function wegblick(s) {
+    const r = [0], n = s.pts.length, l = []; let alt = -1; s.schritt = [0]; s.weit = [0];
+    for (let j = 1; j < n; j++) { const p = s.pts[j - 1], q = s.pts[j], dx = q[0] - p[0], dy = q[1] - p[1], m = Math.max(Math.abs(dx), Math.abs(dy)), zu = [dx, dy, -dx, -dy]; let k = q[4] === 'leiter' ? 3 : richtung(dx, dy); if (alt >= 0 && k !== alt && q[4] !== 'leiter' && zu[alt] > .5 * m) k = alt; r[j] = alt = k; const w = (Math.abs(dx) + Math.abs(dy)) / (Math.hypot(dx, dy) || 1); s.weit[j] = w > 1.2 ? 1 : 0; s.schritt[j] = s.schritt[j - 1] + (s.cum[j] - s.cum[j - 1]) * (w > 1.2 ? 1.2 : 1); }
+    for (let lauf = 0; lauf < 8; lauf++) { l.length = 0; for (let j = 1; j < n; j++) { const e = l[l.length - 1], d = s.cum[j] - s.cum[j - 1]; if (e && e.k === r[j]) { e.b = j; e.d += d; } else l.push({ a: j, b: j, d, k: r[j] }); } let kurz = -1; l.forEach((e, i) => { if (l.length > 1 && e.d < .42 * s.v && s.pts[e.a][4] !== 'leiter' && (kurz < 0 || e.d < l[kurz].d)) kurz = i; }); if (kurz < 0) break; const e = l[kurz], v = l[kurz - 1], h = l[kurz + 1], k = (v && h ? (v.d > h.d ? v : h) : v || h).k; for (let j = e.a; j <= e.b; j++) r[j] = k; }
+    return s.blick = r;
+  }
+  // Wo die Tätigkeit endet: Versatz aus Schritten auf der Stelle, der danach auslaufen muss
+  const versatz = (s, f, d) => { if (s.ende) return s.ende; const r = s.typ === 'tun' && s.tun && s.tun.fn(s.t1 - s.t0, s.opt, f, s, d) || {}; return s.ende = [r.dx || 0, r.dy || 0, r.dz || 0]; };
+  // Redezeit: mehrere Zeilen hintereinander sind ein Atemzug, dazwischen sinken die Arme nicht
+  function redezeit(l, i) { const z = l[i]; if (z.b0 === undefined) { z.b0 = z.t0; z.b1 = z.t1 + .15; for (let k = i - 1; k >= 0 && l[k].t0 > z.b0 - 14; k--) if (l[k].szene === z.szene) { if (l[k].wer !== z.wer || l[k].art !== 'sag' || z.b0 - l[k].t1 > 1.2) break; z.b0 = l[k].t0; } for (let k = i + 1; k < l.length && l[k].t0 < z.b1 + 1.2; k++) if (l[k].szene === z.szene) { if (l[k].wer !== z.wer || l[k].art !== 'sag') break; z.b1 = l[k].t1 + .15; } } return z; }
+  const RUHT = { down: 1, offer: 1, huefte: 1, verschr: 1, ruecken: 1, taschen: 1, schoss: 1 }, REDE = .3, NACHBLICK = .7;
+  // Wann eine Figur an Gesprächen beteiligt ist: Außerhalb davon braucht niemand die Zeilen durchzusehen
+  const gespraeche = {}; function redet(id, d, t) {
+    const q = zeilenTag(d); let g = gespraeche[d]; if (!g || g.q !== q) { g = gespraeche[d] = { q, l: {} }; for (const z of q) for (const w of z.alle) { const l = g.l[w] || (g.l[w] = []), e = l[l.length - 1]; if (e && z.t0 < e[1] + 1) e[1] = Math.max(e[1], z.szene.t1, z.t1); else l.push([z.t0, Math.max(z.szene.t1, z.t1)]); } }
+    const l = g.l[id]; if (!l) return 0; let a = 0, b = l.length; while (a < b) { const m = (a + b) >> 1; if (l[m][0] <= t) a = m + 1; else b = m; } return a && l[a - 1][1] + NACHBLICK > t ? 1 : 0;
+  }
+  const mund = (o, id, d, t) => { const z = zeileVon(id, d, t); if (z) { o.sprichtMit = z; if (z.wer === id && z.art === 'sag') o.mouth = Math.floor(t * 7) & 1; } return z; };
+  function gespraech(o, id, d, t, s, p) {
+    if (!redet(id, d, t)) return;
+    const z = mund(o, id, d, t), l = zeilenTag(d); let a = 0, b = l.length; while (a < b) { const m = (a + b) >> 1; if (l[m].t0 <= t) a = m + 1; else b = m; }
+    let zb = z, rz = null; for (let i = a - 1; i >= 0 && i > a - 14; i--) { const q = l[i]; if (!zb && q.alle.includes(id) && q.szene.t1 + NACHBLICK > t) zb = q; if (!rz && q.wer === id && q.art === 'sag' && redezeit(l, i).b1 > t) rz = q; }      // in der Pause zwischen zwei Zeilen weiter hinsehen
+    if (zb && zb.blick && o.pose !== 'lieg' && !s.opt.starr) { const g = zb.wer === id ? zb.zu : zb.wer, w = g && g !== id && figuren[g] && figuren[g].art !== 'stimme' ? zustand(g, d, t, 1) : null; if (w && !w.versteckt && o.pose !== 'sit' && p.pose !== 'sit') { const dx = w.x - o.x, dy = w.y - o.y, m = Math.max(Math.abs(dx), Math.abs(dy)); if (![dx, dy, -dx, -dy].some((v, k) => k === (o.dir & 3) && v > .72 * m)) o.dir = richtung(dx, dy); } }
+    if (rz && RUHT[o.arm] && !o.item && !o.sleep && (o.pose === 'stand' || o.pose === 'sit' || o.pose === 'floor')) {      // die Hände reden mit: weich aus der Ruhehaltung heraus und wieder zurück
+      const k = Math.min(1, (t - rz.b0) / REDE, (rz.b1 - t) / REDE), v = o.von && (o.ueb || 0) < .5 ? o.von : o; if (k > .04 && !v.item) { if (k < .97) { o.von = { arm: v.arm, item: 0, f: v.f || 0 }; o.ueb = Math.round(sanft(k) * 6) / 6; } else if (!o.posevon) o.von = o.ueb = undefined; o.arm = 'rede'; o.f = ((t - rz.b0) * 4.6 + Math.floor(rz.b0 * 3) % 4 * 4) % 16; o.last = 0; }
+    }
+  }
+  // roh: 1 = nur Lage und Haltung, ohne Gespräch; 2 = ohne die Zwischenschritte beim Umdrehen
   function zustand(id, d, t, roh) {
-    const f = figuren[id], l = bahn(id, d); Weg.tag = d; if (!l.length) return { weg: 1, versteckt: 1, x: 0, y: 0, z: 0, l: 0, dir: 0 };
-    let a = 0, b = l.length - 1; while (a < b) { const m = (a + b + 1) >> 1; if (l[m].t0 <= t) a = m; else b = m - 1; } const s = l[a];
+    const o = lage(id, d, t, roh), s = o.seg, f = figuren[id]; if (roh || o.versteckt || f.art !== 'mensch') return o; o.wer = id;
+    // Halbe Drehung: kurz nach vorn schauen, statt von einem Bild zum nächsten umzukippen
+    if (o.pose !== 'lieg' && o.pose !== 'getragen' && (o.geht || o.sprichtMit || o.tl < WENDE || t < WENDE || s.dreht || (s.dreht = s.tun && s.tun.dreht) || redet(id, d, t) || redet(id, d, t - WENDE))) { const v = lage(id, d, Math.max(0, t - WENDE), 2); if (!v.versteckt && v.pose !== 'lieg' && ((o.dir - v.dir) & 3) === 2) o.dir = o.dir & 1 ? 0 : 1; }
+    return o;
+  }
+  function lage(id, d, t, roh) {
+    const f = figuren[id], l = bahn(id, d), mensch = f.art === 'mensch'; Weg.tag = d; if (!l.length) return { weg: 1, versteckt: 1, x: 0, y: 0, z: 0, l: 0, dir: 0 };
+    let a = 0, b = l.length - 1; while (a < b) { const m = (a + b + 1) >> 1; if (l[m].t0 <= t) a = m; else b = m - 1; } const s = l[a]; if (s.davor === undefined) l.forEach((q, i) => { q.davor = l[i - 1] || null; q.danach = l[i + 1] || null; });
     if (s.typ === 'weg') {
-      const w = Math.min(s.len, (t - s.t0) * s.v), c = s.cum; let j = 1; while (j < c.length - 1 && c[j] < w) j++; const p = s.pts[j - 1], q = s.pts[j], k = c[j] > c[j - 1] ? (w - c[j - 1]) / (c[j] - c[j - 1]) : 1;
-      const o = { x: p[0] + (q[0] - p[0]) * k, y: p[1] + (q[1] - p[1]) * k, z: p[2] + (q[2] - p[2]) * k, l: k > .5 ? q[3] : p[3], dir: richtung(q[0] - p[0], q[1] - p[1]), pose: 'walk', arm: s.opt.gehArm || 'down', item: s.opt.traegt || 0, f: Math.floor(w * 4.4) & 3, geht: 1, eilig: s.opt.eilig, tl: t - s.t0, seg: s, strecke: w };
-      if (q[4] === 'leiter') { o.klettert = 1; o.pose = 'leiter'; o.dir = 3; } if (f.flug) { o.z += Math.sin(k * Math.PI) * Math.min(60, s.len * 5) * (s.opt.flach ? 0 : 1); o.fliegt = 1; } if (s.opt.geh) Object.assign(o, s.opt.geh); return o;
+      const T = s.t1 - s.t0, tw = Math.min(T, t - s.t0), ta = mensch && !f.flug && T > .02 ? Math.min(ANLAUF, T / 2) : 0, V = ta ? s.len / (T - ta) : s.v;      // Menschen laufen weich los und bleiben weich stehen, Ankunft wie im Plan
+      const w = Math.max(0, Math.min(s.len, !ta ? tw * s.v : tw < ta ? V * tw * tw / 2 / ta : tw > T - ta ? s.len - V * (T - tw) ** 2 / 2 / ta : V * (tw - ta / 2))), c = s.cum; let j = 1; while (j < c.length - 1 && c[j] < w) j++; const p = s.pts[j - 1], q = s.pts[j], k = c[j] > c[j - 1] ? (w - c[j - 1]) / (c[j] - c[j - 1]) : 1;
+      const o = { x: p[0] + (q[0] - p[0]) * k, y: p[1] + (q[1] - p[1]) * k, z: p[2] + (q[2] - p[2]) * k, l: k > .5 ? q[3] : p[3], dir: mensch ? (s.blick || wegblick(s))[j] : richtung(q[0] - p[0], q[1] - p[1]), pose: 'walk', arm: s.opt.gehArm || 'down', item: s.opt.traegt || 0, f: Math.floor(w * 4.4) & 3, geht: 1, eilig: s.opt.eilig, tl: t - s.t0, seg: s, strecke: w };
+      if (ta) {                                          // gang: wie weit die Beine schon ausgreifen; takt: Strecke, nach der sich die Schritte richten (läuft beim Loslaufen gleichmäßig, die Schritte sind nur kleiner)
+        o.gang = Math.max(0, Math.min(1, tw / ta, (T - tw) / ta)); o.takt = s.schritt[j - 1] + (s.schritt[j] - s.schritt[j - 1]) * k + V * tw - w; o.weit = s.weit[j];
+        const D = s.davor, N = s.danach, bett = q => s.v < 5 && q && q.ort && q.ort.pose === 'lieg' && q.ort.z > 0; if (bett(N) && j === c.length - 1) o.z = p[2]; if (bett(D) && j === 1) o.z = q[2];      // nicht auf die Matratze steigen, sondern davor stehen bleiben
+        if (D && D.typ === 'tun' && !bett(D)) { const v = versatz(D, f, d), e = 1 - sanft(tw / Math.min(T, .5 + Math.hypot(v[0], v[1]))); if (e > 0 && (v[0] || v[1] || v[2])) { o.x += v[0] * e; o.y += v[1] * e; o.z += v[2] * e; } }
+        if (tw < REDE) { const vi = D && D.typ === 'tun' && Buch.traegt ? Buch.traegt(D, f, d) : 0, bleibt = o.item && vi === o.item ? o.item : 0; if (bleibt !== o.item || o.arm !== 'down' || o.eilig && !o.item) { o.von = { arm: 'down', item: bleibt, f: 0 }; o.ueb = Math.round(sanft(tw / REDE) * 6) / 6; } }
+      }
+      if (q[4] === 'leiter') { o.klettert = 1; o.pose = 'leiter'; o.dir = 3; } if (f.flug) { o.z += Math.sin(k * Math.PI) * Math.min(60, s.len * 5) * (s.opt.flach ? 0 : 1); o.fliegt = 1; } if (s.opt.geh) Object.assign(o, s.opt.geh); if (mensch && roh !== 1) mund(o, id, d, t); return o;
     }
     const tl = t - s.t0, r = s.tun ? s.tun.fn(tl, s.opt, f, s, d) || {} : {};
     if (s.typ === 'folgt') {
-      if (s.opt.getragen) { const g = zustand(s.opt.folgt, d, t, 1); return { x: g.x, y: g.y, z: g.z + 30, l: g.l, dir: g.dir, pose: 'getragen', arm: 'down', item: 0, f: 0, sleep: 1, geht: 0, tl, seg: s, tunName: s.tun && s.tun.name, versteckt: g.versteckt, bias: g.dir < 2 ? 12 : -12 }; }   // schlafendes Kind auf dem Arm
-      const g = zustand(s.opt.folgt, d, Math.max(0, t - (s.opt.abstand || 1.2)), 1), k = Math.min(1, tl / 2), dx = s.opt.dx || 0, dy = s.opt.dy || 0, X = g.x + dx, Y = g.y + dy, frei = g.geht || k < 1;
-      return Object.assign({ x: s.ort.x + (X - s.ort.x) * k, y: s.ort.y + (Y - s.ort.y) * k, z: f.flug ? (g.z + (s.opt.hoehe || 60)) : g.geht ? g.z : Weg.z(X, Y, g.l), l: g.l, dir: g.dir, arm: 'down', item: 0, f: g.f, geht: frei, strecke: g.strecke === undefined ? tl * 1.6 : g.strecke, eilig: g.eilig, tl, seg: s, tunName: s.tun && s.tun.name }, frei ? {} : r, { pose: frei ? 'walk' : r.pose || 'stand', versteckt: g.versteckt });
+      if (s.opt.getragen) { const g = lage(s.opt.folgt, d, t, 1), k = sanft(tl / (.35 + .3 * Math.hypot(s.ort.x - g.x, s.ort.y - g.y))), m = (a, b) => a + (b - a) * k; return { x: m(s.ort.x, g.x), y: m(s.ort.y, g.y), z: m(s.ort.zz, g.z + 30), l: g.l, dir: g.dir, pose: 'getragen', arm: 'down', item: 0, f: 0, sleep: 1, geht: 0, tl, seg: s, tunName: s.tun && s.tun.name, versteckt: g.versteckt, bias: g.dir < 2 ? 12 : -12 }; }   // schlafendes Kind auf dem Arm
+      const ab = s.opt.abstand || 1.2, dx = s.opt.dx || 0, dy = s.opt.dy || 0; if (s.anlauf === undefined) { let e = .2; const v = f.tempo * 1.3, bis = Math.min(12, (s.t1 - s.t0) * .9); for (; e < bis; e += .2) { const g = lage(s.opt.folgt, d, Math.max(0, s.t0 + e - ab), 1); if (Math.hypot(g.x + dx - s.ort.x, g.y + dy - s.ort.y) < e * v) break; } s.anlauf = e; }      // erst einmal hinlaufen, so lange wie nötig
+      const g = lage(s.opt.folgt, d, Math.max(0, (tl < s.anlauf ? s.t0 + s.anlauf : t) - ab), 1), k = Math.min(1, tl / s.anlauf), X = g.x + dx, Y = g.y + dy, hin = k < 1 && Math.hypot(X - s.ort.x, Y - s.ort.y) > .15, frei = g.geht || hin, m = (a, b) => a + (b - a) * k, z1 = f.flug ? (g.z + (s.opt.hoehe || 60)) : g.geht ? g.z : Weg.z(X, Y, g.l); let halt = 9; if (!frei) { if (g.tl !== undefined) halt = Math.min(g.tl, tl - s.anlauf); }
+      const e = Object.assign({ x: m(s.ort.x, X), y: m(s.ort.y, Y), z: mensch ? m(s.ort.zz, z1) : z1, l: g.l, dir: hin ? richtung(X - s.ort.x, Y - s.ort.y) : g.dir, arm: 'down', item: 0, f: g.f, geht: frei, strecke: hin || g.strecke === undefined ? tl * f.tempo * 1.3 : g.strecke, eilig: g.eilig, tl, seg: s, tunName: s.tun && s.tun.name }, frei ? {} : r, { pose: frei ? 'walk' : r.pose || 'stand', versteckt: g.versteckt });
+      if (mensch && frei) { e.gang = hin ? Math.max(g.gang || 0, Math.min(1, tl / ANLAUF, (s.anlauf - tl) / ANLAUF)) : g.gang; e.takt = hin ? tl * f.tempo * 1.3 : g.takt; e.weit = g.weit; const u = hin ? 9 : g.tl; if (u < REDE && (r.arm || 'down') !== 'down' && tl > s.anlauf + REDE) { e.von = r.von && r.ueb < .5 ? r.von : { arm: r.arm, item: r.item || 0, f: r.f || 0 }; e.ueb = Math.round(sanft(u / REDE) * 6) / 6; } }
+      else if (mensch && halt < REDE && halt >= 0 && !r.von) { const u = Math.round(sanft(halt / REDE) * 6) / 6; e.von = { arm: 'down', item: 0, f: 0 }; e.ueb = u; if (e.pose !== 'stand') { e.posevon = 'stand'; e.poseueb = u; } }
+      if (mensch && roh !== 1) { if (frei) mund(e, id, d, t); else gespraech(e, id, d, t, s, s.ort); } return e;
     }
     const p = s.ort, o = Object.assign({ x: p.x, y: p.y, z: p.zz, l: p.l | 0, dir: s.opt.dir !== undefined ? s.opt.dir : p.dir, pose: p.pose || 'stand', arm: 'down', item: 0, f: Math.floor(t * 2) & 1, tl, seg: s, ort: p.name, tunName: s.tun && s.tun.name, versteckt: p.versteckt || s.opt.versteckt }, r);
     if (p.pose === 'sit' && !s.opt.pose && (o.pose === 'knie' || o.pose === 'buecken')) o.pose = 'sit';      // wer auf einer Bank sitzt, bleibt sitzen
-    o.x += r.dx || 0; o.y += r.dy || 0; o.z += r.dz || 0;
-    if (!roh && f.art === 'mensch' || !roh && f.spricht) { const z = zeileVon(id, d, t); if (z) { o.sprichtMit = z; if (z.wer === id && z.art === 'sag') { o.mouth = Math.floor(t * 7) & 1; if (o.arm === 'down' && !o.item) o.arm = Math.floor(t / 1.3 + z.t0) % 3 === 1 ? 'offer' : 'down'; } if (z.blick && o.pose !== 'lieg' && !s.opt.starr) { const g = z.wer === id ? z.zu : z.wer, w = g && g !== id && figuren[g] && figuren[g].art !== 'stimme' ? zustand(g, d, t, 1) : null; if (w && !w.versteckt && o.pose !== 'sit') o.dir = richtung(w.x - o.x, w.y - o.y); } } }
+    o.x += r.dx || 0; o.y += r.dy || 0; o.z += r.dz || 0; if (r.dir !== undefined) s.dreht = 1;
+    if (mensch && tl < .5 && s.davor && s.davor.typ === 'tun') { const v = versatz(s.davor, f, d), e = 1 - sanft(tl / .5); o.x += v[0] * e; o.y += v[1] * e; o.z += v[2] * e; }
+    if (roh !== 1 && (mensch || f.spricht)) gespraech(o, id, d, t, s, p);
     return o;
   }
 

@@ -7,20 +7,26 @@ const Teich = (() => {
   const BAY = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 
   /* ---------- Form ---------- */
-  const BACH = [[59.5, 13.4], [57.5, 14.5], [55.4, 15.7], [54, 16.6], [53, 17.6], [52, 18.8], [50.6, 19.6]], FURT = [54, 16.6], KASKADE = 7.6;   // Furt mit Trittsteinen, Kaskade: Strecke ab Quelle, an der das Wasser fällt
+  const BACH = [[74, 7.0], [71.6, 8.5], [69, 9.9], [66.4, 10.35], [64, 10.75], [61.8, 12.0], [59.5, 13.4], [57.5, 14.5], [55.4, 15.7], [54, 16.6], [53, 17.6], [52, 18.8], [50.6, 19.6]], ALT = 6, FURT = [54, 16.6];   // kommt vom rechten Rand, unter der Waldbahn hindurch. Ab Punkt ALT der alte Lauf, Furt mit Trittsteinen
   const lang = [0]; for (let i = 1; i < BACH.length; i++) lang.push(lang[i - 1] + Math.hypot(BACH[i][0] - BACH[i - 1][0], BACH[i][1] - BACH[i - 1][1]));
+  // Die Ufer wellen sich mit der Strecke. Volle Wellen vor dem alten Lauf, damit dort jeder Kiesel bleibt, wo er war
+  { const welle = 2 * Math.PI / 2.3, v = Math.ceil(lang[ALT] / welle) * welle - lang[ALT]; for (let i = 0; i < lang.length; i++) lang[i] += v; }
+  const KASKADE = lang[ALT] + 7.6;                       // Strecke, an der das Wasser fällt
   const teichSd = (x, y) => { const u = (x - O.x) / O.rx, v = (y - O.y) / O.ry, a = Math.atan2(v, u); return (Math.hypot(u, v) - (1 + .055 * Math.sin(2 * a + .6) + .05 * Math.sin(3 * a + 2.1) + .035 * Math.sin(5 * a + .7))) * 5.2; };
   function bach(x, y) { let b = 1e9, s = 0; for (let i = 1; i < BACH.length; i++) { const [p, q] = BACH[i - 1], [r, w] = BACH[i], vx = r - p, vy = w - q, t = klemm(((x - p) * vx + (y - q) * vy) / (vx * vx + vy * vy)), d = Math.hypot(x - p - vx * t, y - q - vy * t); if (d < b) { b = d; s = lang[i - 1] + (lang[i] - lang[i - 1]) * t; } } return [b - .46 - .1 * Math.sin(s * 2.3), s]; }
   // Karte: 16 Punkte je Kachel. sd = Abstand zur Wasserlinie (innen negativ), str = Strecke im Bach oder -1, hoe = Bodenhöhe
-  const KX = 37, KY = 12, KB = 25, KH = 19, Q = 16, KN = KB * Q, KM = KH * Q; let sd, str, hoe;
+  const KX = 37, KY = 5, KB = 37, KH = 26, Q = 16, KN = KB * Q, KM = KH * Q; let sd, str, hoe;
   function karte() {
     if (sd) return; sd = new Float32Array(KN * KM); str = new Float32Array(KN * KM); hoe = new Float32Array(KN * KM);
     for (let j = 0; j < KM; j++) for (let i = 0; i < KN; i++) {
-      const x = KX + (i + .5) / Q, y = KY + (j + .5) / Q, n = (noise(x * 2.1, y * 2.1) - .5) * .34 + (noise(x * 5, y * 5) - .5) * .12, a = teichSd(x, y) + n, [b0, s] = bach(x, y), b = b0 + n * .5, k = klemm(.5 + (b - a) / 1), d = b + (a - b) * k - k * (1 - k) * .5, q = j * KN + i;
+      const x = KX + (i + .5) / Q, y = KY + (j + .5) / Q, grob = teichSd(x, y); if (grob > 3 && (y > 18.5 || y < 8.8 - (x - 62) * .42 || x < 47)) { sd[j * KN + i] = 9; str[j * KN + i] = -1; continue; }      // weit weg vom Wasser: Rechnung sparen
+      const n = (noise(x * 2.1, y * 2.1) - .5) * .34 + (noise(x * 5, y * 5) - .5) * .12, a = grob + n, [b0, s] = bach(x, y), b = b0 + n * .5, k = klemm(.5 + (b - a) / 1), d = b + (a - b) * k - k * (1 - k) * .5, q = j * KN + i;
       const imBach = b < a - .25; sd[q] = d; str[q] = imBach ? s : -1; const wl = imBach ? BZ + (WZ - BZ) * klemm((s - KASKADE) / .3) : WZ, t = klemm(d / (.34 + .3 * noise(x * .6 + 3, y * .6)));
       hoe[q] = d < 0 ? wl : wl + (1.6 - wl) * t * (2 - t) - (d > .5 ? 1.6 * klemm((d - .5) / .5) : 0);
     }
   }
+  // Punkt auf der Mitte des Bachs nach q Kacheln ab dem Rand, dazu die ganze Länge und die Höhe des Wassers
+  const lauf = q => { const n = lang[lang.length - 1] - lang[0]; q += lang[0]; let i = 1; while (i < BACH.length - 1 && q > lang[i]) i++; const f = (q - lang[i - 1]) / (lang[i] - lang[i - 1]), [a, b] = BACH[i - 1], [c, d] = BACH[i]; return [a + (c - a) * f, b + (d - b) * f, n, BZ + (WZ - BZ) * klemm((q - KASKADE) / .3)]; };
   const zelle = (x, y) => { const i = (x - KX) * Q | 0, j = (y - KY) * Q | 0; return x < KX || y < KY || i >= KN || j >= KM ? -1 : j * KN + i; };
   const tief = (x, y) => { karte(); const q = zelle(x, y); return q < 0 ? 9 : sd[q]; };                 // < 0: im Wasser
   const nah = (x, y) => tief(x, y) < 1.15 ? 1 : -1;                                                 // >= 0: Ufer oder Wasser, hier nichts Hohes pflanzen
@@ -109,7 +115,8 @@ const Teich = (() => {
   function schilf() {
     const B = {}; for (const a of ['schilf', 'kolben', 'jung']) B[a] = [0, 1, 2].map(v => buschbild(a, v));
     const wo = [['schilf', 47.4, 16.9], ['schilf', 48.4, 16.7], ['schilf', 49.3, 17.0], ['kolben', 46.5, 16.9], ['kolben', 50.2, 17.5], ['schilf', 45.5, 17.0], ['jung', 44.8, 17.4], ['kolben', 42.4, 18.5], ['schilf', 41.8, 19.1], ['schilf', 41.3, 19.8], ['jung', 41.0, 20.6], ['jung', 43.1, 18.0],
-      ['kolben', 52.6, 20.7], ['schilf', 52.8, 21.5], ['schilf', 52.7, 22.4], ['kolben', 52.4, 23.3], ['jung', 51.9, 24.1], ['schilf', 53.0, 20.0], ['jung', 42.6, 26.2], ['jung', 43.4, 26.5], ['jung', 49.4, 26.0], ['jung', 50.3, 25.5], ['jung', 46.0, 26.3], ['jung', 55.0, 14.9], ['kolben', 56.6, 14.2], ['jung', 55.4, 16.7], ['jung', 53.8, 18.2]];
+      ['kolben', 52.6, 20.7], ['schilf', 52.8, 21.5], ['schilf', 52.7, 22.4], ['kolben', 52.4, 23.3], ['jung', 51.9, 24.1], ['schilf', 53.0, 20.0], ['jung', 42.6, 26.2], ['jung', 43.4, 26.5], ['jung', 49.4, 26.0], ['jung', 50.3, 25.5], ['jung', 46.0, 26.3], ['jung', 55.0, 14.9], ['kolben', 56.6, 14.2], ['jung', 55.4, 16.7], ['jung', 53.8, 18.2],
+      ['jung', 60.3, 12.1], ['kolben', 61.0, 13.2], ['schilf', 62.6, 10.9], ['jung', 63.4, 11.7], ['jung', 65.0, 9.9], ['kolben', 68.0, 9.6], ['schilf', 68.7, 9.3], ['jung', 69.4, 10.4], ['kolben', 71.2, 7.9], ['schilf', 72.4, 7.4]];
     wo.forEach(([a, x, y], n) => { let d = tief(x, y); for (let k = 0; k < 14 && Math.abs(d + .12) > .12; k++) { const s = (d + .12) * .5, l = Math.hypot(O.x - x, O.y - y); if (strecke(x, y) >= 0 || x > 53.6) break; x += (O.x - x) / l * s; y += (O.y - y) / l * s; d = tief(x, y); } const g = B[a][n % 3], z = Math.round(hoeheBei(x, y)); halme.push({ x, y, z, s: g(MITTE) });
       Ding.neu({ id: 'schilf' + n, x, y, z, name: a === 'kolben' ? 'Rohrkolben' : 'Schilf', text: a === 'kolben' ? 'Lotte hält sie für Würstchen am Stiel. Juri hat es ausprobiert.' : 'Es raschelt auch, wenn kein Wind geht. Meistens ist es eine Ente.', bild: T => { const t = Bild.P.zeit, w = T.w.wind, l = Wetter.lauf, boe = Math.pow(Math.sin(t * .37 + l * .7 - (x + y) * .22) * .5 + .5, 1.6); return g(klemm(Math.round(MITTE - 1 + w * 7 * (.35 + boe) + Math.sin(t + l * 2.2 - x * .9 + y * .5) * (1.5 + w * 3.4) + Math.sin(t * 2.7 + y * 3 + x) * .8), 0, STUFEN - 1)); } }); });
   }
@@ -204,6 +211,8 @@ const Teich = (() => {
   function kleinkram() {
     info('Findlinge', 'Hat die Eiszeit hier vergessen. Auf dem größten trocknet Mira ihre Kräuter.');
     for (const [x, y, r, h] of [[44.0, 16.6, 17, 15], [43.2, 17.0, 10, 8], [51.4, 17.9, 12, 10], [52.6, 24.9, 15, 12], [51.9, 25.6, 9, 7], [40.7, 22.4, 9, 7], [45.4, 27.2, 8, 5], [48.6, 26.9, 13, 9], [49.3, 27.0, 8, 5], [55.9, 16.2, 10, 7], [53.0, 16.4, 9, 6], [41.2, 26.1, 9, 6]]) fels(x, y, hoeheBei(x, y), r, h);
+    info('Bachsteine', 'Der Moorbach hat sie rund gemacht. Er hatte es nicht eilig.'); for (const [x, y, r, h] of [[60.4, 12.0, 8, 6], [61.4, 13.0, 12, 9], [62.2, 11.0, 7, 5], [63.2, 11.9, 9, 6], [64.6, 11.5, 14, 11], [65.1, 9.8, 8, 6], [68.2, 11.0, 13, 9], [69.0, 10.8, 8, 5], [69.8, 8.6, 10, 8], [71.4, 9.4, 9, 6]]) fels(x, y, hoeheBei(x, y), r, h);
+    for (const [x, y, r] of [[61.6, 12.15, 4], [64.3, 10.65, 5], [64.55, 10.8, 3], [68.6, 10.05, 4], [70.4, 9.2, 5]]) fels(x, y, BZ, r, r * .8, { blockt: 0 });
     for (let n = 0; n < 90; n++) { const a = n / 90 * 6.283 + hash(n, 3), k = 1.0 + hash(n, 4) * .13, x = O.x + Math.cos(a) * O.rx * k, y = O.y + Math.sin(a) * O.ry * k, d = tief(x, y); if (d < -.25 || d > .5 || x < 45.9 && y > 23 && y < 25) continue; fels(x, y, hoeheBei(x, y), 3 + hash(n, 5) * 4, 2 + hash(n, 6) * 3, { moos: n % 3 ? 0 : 1 }); }
     // Trittsteine in der Furt, Steine an der Kaskade
     info('Trittsteine', 'Fünf Stück. Der dritte wackelt, das weiß jeder, und trotzdem.'); [-.72, -.36, 0, .36, .72].forEach((k, i) => flach(FURT[0] + k * .75, FURT[1] + k * 1.2, i === 2 ? .5 : -.5, 10 + (i % 2 ? 0 : 1), [0xa8a498, 0x9a9a94, 0xb3aa98][i % 3]));
@@ -258,7 +267,7 @@ const Teich = (() => {
     karte(); info('Der Lindmoorer Teich', 'Vier Meter tief, sagt die Genossenschaft. Sieben, sagt Piet. Der Kaiser sagt nichts.'); graben(); versunken(); yield; info(null); seerosen(); kleinkram(); yield; steg(); angelplatz(); entenhaus(); yield;
     birke(...B1, 118, 0); birke(...B2, 104, 1); info(null); yield; schilf(); yield; boot(); boje(); haengematte(); froesche(); wege(); info(null);
   }
-  return { bauen, tief, nah, strecke, WZ, BZ, KASKADE, ringe, lichter, halme, huepfer, S2, wiege };
+  return { bauen, tief, nah, strecke, lauf, WZ, BZ, KASKADE, ringe, lichter, halme, huepfer, S2, wiege };
 })();
 
 /* ---------- Bewegte Wasseroberfläche ----------
@@ -282,7 +291,7 @@ const Wasser = (() => {
   function ring(P, X, Y, r, c, a) { const n = Math.max(8, r * 4 | 0); for (let i = 0; i < n; i++) { const w = i / n * 6.283; P.dot(Math.round(X + Math.cos(w) * r), Math.round(Y + Math.sin(w) * r * .5), 3 * (Y + Math.sin(w) * r * .5 - OY) + 4 * WZ + 6, c, a); } }
   const FISCH = ['....ss......', 't.ssgggss...', 'ttggwwgggkg.', '.tgwwwwwggo.', 't..oowwoo...', '.....o......'], FP = { s: 0x4f7a78, g: 0x86b0a4, w: 0xe8f2e4, k: 0x14202a, t: 0x5a8a80, o: 0xe08a4a };
   function zeichnen(T, P) {
-    const b = P.blick; if (!px || b.x + b.w < 1700 || b.y + b.h < 1180) return; const t = P.zeit, w = T.w, L = Licht.T, lit = Licht.lit, ya = Math.max(0, b.y), ye = Math.min(H, b.y + b.h), xa = b.x, xe = b.x + b.w, wind = w.wind, N = 1024 / 6.28318;
+    const b = P.blick; if (!px || b.x + b.w < 1700 || b.y + b.h < 1180 || b.y > 1720) return; const t = P.zeit, w = T.w, L = Licht.T, lit = Licht.lit, ya = Math.max(0, b.y), ye = Math.min(H, b.y + b.h), xa = b.x, xe = b.x + b.w, wind = w.wind, N = 1024 / 6.28318;
     const [ho, hm, hu] = L.him.map(c => c.map(v => v * 255)), sonne = L.son[0], nacht = L.nacht, tag = klemm(L.amb[1] + L.son[1] * .5), sp = [L.amb[0] + L.son[0] * .6, L.amb[1] + L.son[1] * .6, L.amb[2] + L.son[2] * .6], himA = (.20 + .12 * nacht + w.nebel * .12) * (1 + w.wolken * .2), mond = nacht * (1 - w.wolken) * (1 - w.nebel * .7), tief = L.min > 1080 || L.min < 460 ? 1 : 0;
     const lauf = Wetter.lauf, t1 = (t * .9 + lauf) * N, t2 = (t * .6 + lauf * .8) * N, b1 = (t * .3 + lauf * 1.6) * N, boe = .1 + wind * .75, t3 = t * .35 * N, rau = 1.52 - wind * .55, kamm = Math.round(hu[0] * .7 + 70 * tag) , glitz = sonne * (tief ? 1.5 : .9) * (1 - w.wolken * .8);
     const kr = klemm(hu[0] * .75 + 50 * tag, 0, 255), kg = klemm(hu[1] * .75 + 55 * tag, 0, 255), kb = klemm(hu[2] * .75 + 60 * tag, 0, 255), KC = kr << 16 | kg << 8 | kb;
@@ -311,6 +320,8 @@ const Wasser = (() => {
     if (glitz > .15) for (let i = 0, n = 46 * Math.min(1.3, glitz) * (.6 + wind); i < n; i++) { const z = t * (1.1 + hash(i, 91) * .8) + hash(i, 92) * 5, c = Math.floor(z), f = z - c, k = hash(i, c, 93) * px.length | 0, X = px[k], Y = py[k]; if (f > .55 || ps[k] >= 0 || pq[k] > -.2 || X < xa || X >= xe || Y < ya || Y >= ye) continue; const a = Math.sin(f / .55 * 3.1416), d = pd[k] + 3; P.dot(X, Y, d, 0xffffff, a); if (a > .45) for (const [u, v] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) P.dot(X + u, Y + v, d, 0xfff6d2, a * .7); if (a > .85) for (const u of [-2, 2]) P.dot(X + u, Y, d, 0xfff6d2, .5); }
     // Gischt an der Kaskade: Tropfen springen hoch und fallen in den Bach zurück
     if (gischt.length) for (let i = 0; i < 26; i++) { const z = t * (1.5 + hash(i, 94) * .7) + hash(i, 95) * 3, c = Math.floor(z), f = z - c, k = gischt[hash(i, c, 96) * gischt.length | 0], h = (5 + hash(i, c, 97) * 9) * 4 * f * (1 - f), X = px[k] + (hash(i, c, 98) - .5) * 14 * f, Y = py[k] - h; P.dot(X, Y, pd[k] + 4 * h + 6, KC, .95 - f * .4); if (i & 1) P.dot(X, Y - 1, pd[k] + 4 * h + 6, KC, .4); }
+    // Blätter treiben den Bach herunter, drehen sich, ruckeln über die Kaskade und verlieren sich im Teich
+    for (let i = 0; i < 9; i++) { const n = Teich.lauf(0)[2], q = ((t * (.34 + .05 * hash(i, 201)) + i * n / 9 + hash(i, 202)) % n + n) % n, [x, y, , z] = Teich.lauf(q), seit = Math.sin(q * 1.7 + i * 2) * .2, [X, Y] = Teich.S2(x + seit * .45, y + seit, z), sx = X + OX, sy = Y + OY; if (sx < xa - 4 || sx > xe + 4 || sy < ya - 4 || sy > ye + 4) continue; const a = klemm(q * 2) * klemm((n - q) * 1.4), c = PX.mul([0xe0b83c, 0xc9763a, 0x9fb04a, 0xd8d070][i & 3], klemm(tag + .12)), w = q * 2.1 + i, cx = Math.cos(w), cy = Math.sin(w) * .5, d = 3 * Y + 4 * WZ + 26; for (let k = -2; k <= 2; k++) { P.dot(sx + cx * k, sy + cy * k, d, c, a); if (Math.abs(k) < 2) P.dot(sx + cx * k, sy + cy * k + 1, d, PX.mul(c, .72), a); } }
     // Laternenlicht tanzt als Streifen auf dem Wasser
     const la = Licht.helligkeit('laterne'); if (la > .1) for (const [X, Y] of Teich.lichter) for (let j = 0; j < 46; j += 2) { const br = (3 + SN[(j * 90 + t * 420) & 1023] * 3) * (1 - j / 60), sx = X + OX + SN[(j * 60 - t * 300) & 1023] * 2.5, sy = Y + OY + 8 + j; for (let i = -br | 0; i <= br; i++) P.dot(sx + i, sy, 3 * (sy - OY) + 4 * WZ + 2, 0xffc46a, la * (.75 - j / 70)); }
     // Ringe um Pfähle und Boot

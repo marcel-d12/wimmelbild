@@ -76,7 +76,8 @@
     ['16:24', 'platz.10', 'steht', { dir: 2, text: 'steht abseits und hält die Hände still' }],
     ['18:32', [33.4, 16.5, 2], 'gruebelt', { text: 'hat gewonnen' }],
     ['19:22', null, 'umarmt', { text: 'misst die Eiche' }],
-    ['19:44', 'rand.rechts', 'steht'],
+    ['19:42', 'halt.vor.1', 'wartet', { text: 'wartet am Haltepunkt, obwohl die Kapsel längst da ist' }],
+    ['20:42', 'rand.rechts', 'steht'],
   ]);
 
   plan('hanne', [
@@ -94,9 +95,9 @@
     ['16:47', [23.6, 25.9, 0], 'redet', { text: 'leitet die Versammlung' }],
     [HANNE, null, 'meldet', { text: 'hebt als Letzte die Hand' }],
     [HANNE + 4, null, 'steht', { text: 'schaut auf ihre Hand' }],
-    ['18:40', [24.9, 34.6, 2], 'gruebelt', { text: 'steht vor der Dorfanzeige' }],
-    ['19:40', 'tafel.5', 'sitzt', { text: 'räumt zwanzig Zettel zusammen' }],
-    ['20:20', 'buehne.vor', 'schaut', { text: 'wartet auf Licht' }],
+    ['18:26', [24.9, 34.6, 2], 'gruebelt', { text: 'steht vor der Dorfanzeige' }],
+    ['18:53', 'still.1', 'sitzt', { text: 'sitzt dort, wo keiner mithört' }],
+    ['20:12', 'buehne.vor', 'schaut', { text: 'wartet auf Licht' }],
     ['21:24', 'rand.links', 'steht'],
   ]);
 
@@ -142,7 +143,7 @@
     ['16:26.6', [32.65, 26.4, 2], 'zeigt', { tempo: 4.6, text: 'weiß etwas' }],
     ['16:58', null, 'hoertzu', { text: 'weiß immer noch etwas' }],
     ['18:28', [25.0, 32.4, 2], 'redet', { text: 'versucht es bei der Dorfanzeige' }],
-    ['19:08', 'rand.links', 'steht'],
+    ['19:12', 'rand.links', 'steht'],
   ]);
 
   plan('piet', [
@@ -365,8 +366,8 @@
     ['16:06', 'tafel.6', 'redet'],
     ...dafuer(0, 'hoertzu'),
     ['18:30', [29.6, 27.0, 2], 'steht', { text: 'hat gewonnen und sieht nicht so aus' }],
-    ['19:02', 'tafel.10', 'isst', { text: 'isst Pilze von der Gegenseite' }],
-    ['20:22', 'rand.links', 'steht'],
+    ['18:54', 'still.3', 'sitzt', { text: 'sitzt in der Stillen Zone und ist leise' }],
+    ['20:13', 'rand.links', 'steht'],
   ]);
 
   plan('ines', [
@@ -407,8 +408,9 @@
     ['11:10', null, 'verteilt', { item: 'karte', text: 'legt Patiencen, weil Dienstag heute ausfällt' }],
     ['12:20', null, 'isst', { text: 'isst ein Ei und will Salz' }],
     ['13:12', null, 'redet', { text: 'befragt den Herrn aus Leipzig' }],
-    ['14:40', null, 'schlaeft', { text: 'ruht die Augen aus, hört aber alles' }],
-    ['16:00', null, 'redet'],
+    ['14:25', null, 'schlaeft', { text: 'ruht die Augen aus, hört aber alles' }],
+    ['14:46', [28.7, 31.6, 2], 'lenkt', { tempo: 1.15, text: 'parkt einen Rollator ein, rückwärts' }],
+    ['15:38', 'tafel.1', 'redet', { tempo: 1.15 }],
     ['16:56', null, 'hoertzu'],
     ...dafuer(6, 'hoertzu'),
     ['18:51', 'rand.links', 'steht', { tempo: 1.15, text: 'lässt sich heimbringen' }],
@@ -491,6 +493,44 @@
     ['21:27', 'rand.links', 'steht', { tempo: 1.7 }],
   ]);
 
+  /* Welt 2042: Acker, Laube, Waldbahn */
+  plan('enno', [
+    ['5:00', 'rand.links', 'steht'],
+    ['5:36', 'acker.rand.2', 'huetet', { traegt: 'hirtenstab', text: 'zählt seine Herde, kommt auf zwölf' }],
+    ['8:40', 'acker.wagen', 'isst', { text: 'frühstückt auf der Stufe vom Bauwagen' }],
+    ['9:24', 'acker.rand.1', 'huetet', { traegt: 'hirtenstab', text: 'schaut zwölf Robotern beim Arbeiten zu' }],
+    ['9:52', [59.8, 36.4, 0], 'huetet', { traegt: 'hirtenstab', text: 'wird gebraucht. Er schaut lieber zweimal hin' }],
+    ['11:12', null, 'notiert', { text: 'schreibt „Nest“ auf ein Schild' }],
+    ['11:50', 'acker.wagen', 'schlaeft', { text: 'macht Mittag, mit dem Hut im Gesicht' }],
+    ['13:00', [45.8, 27.5, 3], 'redet', { traegt: 'hirtenstab', text: 'besucht seinen Vater' }],
+    ['14:00', 'acker.rand.2', 'huetet', { traegt: 'hirtenstab', text: 'schaut zu, wie zwölf Roboter einen Bogen fahren' }],
+    ['16:02', [31.9, 25.1, 2], 'hoertzu', { traegt: 'hirtenstab', text: 'hört zu, auf seinen Stab gestützt' }],
+    ['18:38', 'rand.links', 'steht', { traegt: 'hirtenstab' }],
+  ]);
+  plan('samira', [
+    ['5:00', 'rand.links', 'steht'],
+    ['8:31', 'laube.tisch.1', 'arbeitet', { text: 'hat Urlaub und schaut nur kurz nach. Seit neun' }],
+    ['11:16', null, 'redet', { text: 'bekommt Besuch' }],
+    ['11:50', null, 'arbeitet', { text: 'hört sich an, was ein alter Hund wieder hört' }],
+    ['12:56', 'tafel.7', 'isst', { text: 'isst ein Brot, neben Leuten' }],
+    ['14:32', 'laube.tisch.1', 'arbeitet', { text: 'liest denselben Satz noch einmal' }],
+    ['16:02', [31.8, 28.3, 2], 'hoertzu', { text: 'hört genauer hin als die meisten' }],
+    ['18:28', [29.4, 25.6, 2], 'hoertzu', { text: 'steht da und zählt einen Satz' }],
+    ['18:52', [33.3, 25.1, 0], 'redet', { text: 'sucht einen, der weitersagen kann' }],
+    ['19:39', 'rand.links', 'steht'],
+  ]);
+  plan('emil', [
+    ['5:00', 'rand.rechts', 'steht'],
+    ['9:46', 'halt.vor.2', 'winkt', { text: 'winkt der Kapsel nach, sie winkt nicht zurück' }],
+    ['9:52', [57.6, 36.4, 0], 'schaut', { text: 'schaut sich einen Stau an, den ersten seit Jahren' }],
+    ['10:52', 'laube.gast.1', 'redet', { text: 'besichtigt eine Firma ohne Leute' }],
+    ['11:53', 'tafel.12', 'isst', { text: 'isst ein belegtes Brot in Handschuhen' }],
+    ['13:20', null, 'redet', { text: 'erklärt einem Kind die Warteschleife' }],
+    ['14:16', [27.3, 31.4, 0], 'zeigt', { text: 'gibt Fahrstunde' }],
+    ['15:38', 'halt.bank.2', 'wartetbahn', { text: 'wartet auf eine Bahn, die auf ihn wartet' }],
+    ['16:58', 'rand.rechts', 'steht'],
+  ]);
+
   plan('nagel', [
     ['5:00', 'rand.links', 'steht'],
     ['14:54', [35.4, 28.0, 0], 'zeigt', { text: 'zählt Kinder' }],
@@ -509,14 +549,15 @@
   /* ================= Gespräche ================= */
   // Morgen
   szene('6:24', 'jorin linde', [
-    'linde: Heute um fünf reden alle. Du auch?',
-    'jorin: Ich hör zu.',
-    'linde: Ein Satz würde reichen. Der wahre.',
-    'jorin: Zu lang.']);
+    'linde: Um fünf stimmt das Dorf ab, ob die Eiche verkauft wird. Sagst du was?',
+    'jorin: Ich stimm dagegen. Reicht.',
+    'linde: Es würde helfen, wenn sie wüssten, warum.',
+    'jorin: Nein.',
+    'linde: Von mir erfährt es keiner. Ich wollte nur fragen, bevor es laut wird.']);
   szene('7:00', 'bernd hain', [
-    'bernd: Morgen um 19:12 Uhr wird es nass.',
-    'hain: 19:16 Uhr.',
-    'bernd: Vier Minuten. Das ist ein Viertel Kuchen.',
+    'bernd: Morgen Abend um 19:12 Uhr fängt der Sturm an. Sagt mein Knie.',
+    'hain: Meine Rechnung sagt 19:16 Uhr.',
+    'bernd: Wer näher dran liegt, kriegt den Kuchen.',
     'hain: Ich würde meinen dem Dorf überlassen.',
     'bernd: Gewinn du erst mal.']);
   szene('7:28', 'yusuf jorin', [
@@ -530,45 +571,50 @@
     'yusuf: Die Wette ist doch erst morgen.',
     'bernd: Der Teig soll wissen, auf wen er sich freuen kann.']);
   szene('8:02', 'gesa tarek', [
-    'gesa: Heute kommt das Dach. Was ist beim Dach oben?',
-    'tarek: Ist das eine Fangfrage?',
-    'gesa: Seit gestern ja.',
-    'tarek: Oben.',
-    'gesa: Siehst du. Ausbildung.']);
+    'tarek: Die Säge will heute nicht. Sie sagt, das Holz ist zu feucht.',
+    'gesa: Dann nimm die ohne Meinung. Hängt hinten am Wagen.',
+    'tarek: Die ist ja von Hand.',
+    'gesa: Deswegen kriegen wir auf die Bühne auch das Handsiegel.',
+    'tarek: Und wenn ich schief säge?',
+    'gesa: Dann glauben sie uns sofort.']);
   szene('8:34', 'hanne hain', [
-    'hain: Für 17 Uhr sind gemeldet: zwanzig Stimmen und ein Baby.',
-    'hanne: Und der Raum?',
-    'hain: Eine Lichtung. Sie tropft nicht.',
-    'hanne: Noch nicht.',
-    'hain: Bis morgen, 19:16 Uhr.']);
+    'hain: Für die Versammlung um 17 Uhr sind gemeldet: zwanzig Stimmen und ein Baby.',
+    'hanne: Was würdest du denn tun? Verkaufen oder nicht?',
+    'hain: Ich habe keine Stimme, Frau Lüders. Vielleicht ab Oktober.',
+    'hanne: Und wenn du heute eine hättest?',
+    'hain: Dann hätte ich auch schlecht geschlafen.']);
   szene('9:00', 'jonte ines', [
-    'jonte: Fünfzehn zu fünf. Ist schon durch.',
-    'ines: Für was?',
-    'jonte: Das ist noch offen.',
-    'ines: Und mein Ersatzlager?',
-    'jonte: Kommt Montag. Ich hab aber eins. Zufällig. Frag nicht.']);
+    'jonte: Die Abstimmung ist schon durch. Fünfzehn zu fünf.',
+    'ines: Die ist heute um fünf, Jonte.',
+    'jonte: Meine KI hat bei euren KIs rumgefragt.',
+    'ines: Und was hat meine gesagt?',
+    'jonte: Dass dich das nichts angeht. Also mich.']);
   szene('9:18', 'viktor klinge', [
-    'klinge: Die Stimmung ist günstig.',
+    'klinge: Die Stimmung im Dorf ist heute günstig für uns.',
     'viktor: Es ist Viertel nach neun. Woher wissen Sie das?',
     'klinge: Ich höre gut zu.',
     'viktor: Wem?',
     'klinge: Den Menschen, Viktor.']);
   szene('9:46', 'ines runa', [
-    'ines: 400 Liter am Tag. Und der Teich hält trotzdem. Nein: Er hält deswegen.',
+    'runa: Ich brauch für heute Nachmittag Gründe gegen das Fällen.',
+    'ines: Die Eiche hält hier das Wasser. Ohne sie ist der Teich in fünf Sommern eine Wiese.',
     'runa: Geht das in einem Satz, den auch Gerold versteht?',
     'ines: Ohne Baum Pfütze.',
-    'runa: Nehm ich.']);
+    'runa: Den nehm ich.']);
   szene('9:44', 'tilde juri lotte', [
-    'juri: Da steht: Liebe Frau Vogt, wer erbt eigentlich Ihre Völker?',
-    'tilde: Die Königin.',
-    'juri: Soll ich das zurückschreiben?',
-    'tilde: Schreib: Wer fragt?',
-    'juri: Geht nicht. Da kann man gar nicht antworten.']);
+    'tilde: Juri, lies mir das mal vor. Die Buchstaben sind mir zu klein.',
+    'juri: Liebe Frau Vogt, wer erbt eigentlich einmal Ihre Bienen?',
+    'tilde: Wer schreibt denn so was?',
+    'juri: Freundeskreis Lindenhaus. Antworten geht nicht.',
+    'lotte: Und das KI-Zeichen fehlt. Dann war es ein Mensch.',
+    'tilde: Ein Mensch hätte seinen Namen druntergeschrieben.']);
   szene('10:14', 'sabine klaus', [
-    'klaus: Norden ist da.',
+    'klaus: Norden ist da. Der Kompass braucht nicht mal Strom.',
     'sabine: Und wo müssen wir hin?',
     'klaus: Das zeigt er nicht an.',
-    'sabine: Ich mag ihn trotzdem.']);
+    'sabine: Ich könnte mein Ohrstück fragen. Es liegt ganz unten im Rucksack.',
+    'klaus: Dann hätten wir verloren.',
+    'sabine: Gegen wen eigentlich?']);
   szene('10:10', 'paul viktor', [
     'paul: Haben Sie Kinder?',
     'viktor: Einen Kalender.',
@@ -586,14 +632,14 @@
     'gesa: Und, wie ist es?',
     'ismail: Dicht. Schade, dass keiner drunter wohnt.']);
   szene('11:22', 'paul piet', [
-    'paul: Ist der echt?',
-    'piet: Zwölf Zentimeter. So, und du gehst jetzt nach Hause.',
+    'paul: Piet. Das ist ja ein richtiger Fisch.',
+    'piet: Barsch, zwölf Zentimeter. So, und du gehst jetzt nach Hause.',
     'paul: Meinst du ihn oder mich?',
     'piet: Den Kleineren.',
-    'paul: Und wie stimmst du heute?',
+    'paul: Und wie stimmst du heute Abend?',
     'piet: Für den Baum. Der hat mir in vierzig Jahren nie reingeredet.']);
   szene('11:36', 'runa jorin', [
-    'runa: Was sagen Sie heute da vorne?',
+    'runa: Was sagen Sie heute Nachmittag vor der Versammlung?',
     'jorin: Nein.',
     'runa: Und danach? Nach dem Nein?',
     'jorin: Punkt.',
@@ -606,22 +652,23 @@
     'ida: Schwarz.',
     'juri: Mit Gelb. Da drin blinkt es.']);
   szene('11:33', 'gesa ida', [
-    'gesa: Wer hat das erlaubt?',
+    'gesa: Wer hat euch erlaubt, meine Bühnenwand anzumalen?',
     'ida: Keiner.',
     'gesa: Ist das bis Sonntag trocken?',
     'ida: Das ist es jetzt schon.',
     'gesa: Dann hab ich nichts gesehen.']);
   szene('12:36', 'karl hanne', [
-    'karl: 4.112 Euro. Ich hab noch mal gezählt.',
+    'karl: 4.112 Euro haben wir fürs Dach. Ich hab noch mal gezählt.',
     'hanne: Gestern waren es 4.100.',
     'karl: Dann hat jemand zwölf reingelegt.',
     'hanne: Karl.',
     'karl: Ich sage ja: jemand.']);
   szene('12:44', 'jorin linde', [
-    'linde: Darf ich dir etwas vorschlagen?',
+    'linde: Darf ich dir für nachher etwas vorschlagen?',
     'jorin: Nein.',
-    'linde: Sag ihnen nicht, warum. Sag ihnen nur, dass es einen Grund gibt.',
-    'jorin: Iss du auch was.']);
+    'linde: Sag ihnen nicht, warum. Sag nur, dass es einen Grund gibt.',
+    'jorin: Dann fragen sie, welchen.',
+    'linde: Ja. Das nennt man ein Gespräch.']);
   szene('13:36', 'rosa viktor', [
     'rosa: Was wird das denn für ein Tisch?',
     'viktor: Vierzehn Meter. Aus einem Stück.',
@@ -640,21 +687,24 @@
     'bernd: Weiß ich. Ich dagegen.',
     'rosa: Weiß ich. Hast du Salz?',
     'bernd: Für dich immer.']);
-  szene('14:06', 'nele mira', [
+  szene('14:06', 'nele mira samira', [
     'nele: Im Oktober heirate ich im Lindenhaus. 54 Gäste.',
     'mira: Und wenn es durchregnet?',
     'nele: Eben. Ein Dach hält man nicht mit Gefühlen dicht.',
     'mira: Wo hast du den Satz denn her?',
-    'nele: Das sagt man doch so.']);
+    'nele: Das sagt man doch so.',
+    '(samira) Sagt man das so?']);
   szene('14:08', 'runa linde', [
-    'runa: Ich könnte aufstehen und es selber sagen.',
+    'runa: Ich könnte nachher aufstehen und ihnen den Grund selber sagen.',
     'linde: Das könntest du.',
     'runa: Dann weiß er, wer ich bin.',
     'linde: Ja. Das wäre die Nebenwirkung.']);
   szene('14:36', 'jonte ole', [
-    'jonte: Und Elvira? Zieht die jetzt her oder nicht?',
-    'ole: Es gibt keine Elvira.',
-    'jonte: Schon wieder weggezogen. Schade.']);
+    'jonte: Und diese Elvira? Zieht die jetzt nach Lindmoor oder nicht?',
+    'ole: Es gibt keine Elvira. Ich hab ein Reimwort gesucht.',
+    'jonte: Ich hab überall rumerzählt, dass sie eine Wohnung braucht.',
+    'ole: Und?',
+    'jonte: Drei Zusagen. Eine mit Balkon.']);
   szene('12:14', 'tilde mira', [
     'tilde: Pfifferlinge. Wo hast du die her?',
     'mira: Sag ich nicht.',
@@ -662,13 +712,14 @@
     'mira: Dagegen.',
     'tilde: Hinter der Buche.']);
   szene('12:24', 'gerold ismail', [
-    'gerold: Leberwurst?',
-    'ismail: Oliven?',
-    'gerold: Nein.',
-    'ismail: Siehst du. Wir verstehen uns doch.']);
+    'gerold: Leberwurst? Die ist noch vom Schwein, nicht aus dem Kessel.',
+    'ismail: Oliven? Die sind aus Erfurt.',
+    'gerold: Oliven aus Erfurt. So weit ist es gekommen.',
+    'ismail: Auf deiner Wurst steht aber Kessel, Gerold. Ganz klein, da unten.',
+    'gerold: Lass mir doch die Freude.']);
   szene('14:42', 'gerold viktor', [
-    'gerold: Nehmen Sie doch die Buche. Ist auch schönes Holz.',
-    'viktor: Die hat bei uns keine Nummer.',
+    'gerold: Nehmen Sie doch die Buche da. Ist auch schönes Holz.',
+    'viktor: Die steht nicht im Auftrag.',
     'gerold: Und deswegen gibt es sie nicht?',
     'viktor: Bei uns, ja.']);
   szene('14:56', 'hanne jorin', [
@@ -687,7 +738,7 @@
     'kind4: Und wenn der Teich kommt?',
     'nagel: Dann meldest du dich.'], { weit: 8 });
   szene('15:50', 'ismail hanne', [
-    'ismail: 9.000, und es hält drei Winter. Ich mach es selber.',
+    'ismail: Für 9.000 flick ich euch das Dach. Selber, von Hand. Das hält drei Winter.',
     'hanne: Und danach?',
     'ismail: Danach bin ich 58.',
     'hanne: Sag das nachher laut. Bitte. Auch das mit dem Alter.']);
@@ -723,26 +774,32 @@
   szene('16:54', 'hanne ida', ['hanne: Ida. Kannst du mal kurz laut sein?', 'ida: Abstimmen darf ich nicht, aber dafür reicht es.'], { takt: .7 });
 
   /* Die Versammlung: ein einziges langes Gespräch, damit jeder Anwesende alles hört. */
-  szene('17:00', 'hanne rosa ismail nagel mira gerold karl jorin runa viktor paul yusuf gesa theo wilma nele bernd tilde piet ole jonte ines ida tarek kiki', [
-    'hanne: Also ohne Glöckchen. Das Dach kostet 38.000. In der Kasse sind 4.112.',
-    'klinge: Kernholz bietet 41.000. Gültig bis Sonntag, 15 Uhr.',
+  szene('17:00', 'hanne rosa ismail nagel mira gerold karl jorin runa viktor paul yusuf gesa theo wilma nele bernd tilde piet ole jonte ines ida tarek kiki enno samira', [
+    'hanne: Ohrstücke bitte raus. Abgestimmt wird mit dem eigenen Kopf.',
+    'hanne: Das Dach vom Lindenhaus kostet 38.000. In der Kasse sind 4.112.',
+    'klinge: Kernholz bietet 41.000 für die Eiche. Gültig bis Sonntag, 15 Uhr.',
     'rosa: Dienstags spiele ich dort Karten. Ohne Haus bin ich nur die Alte aus Nummer vier.',
     'ismail: Ich hab dreißig Jahre Dächer gedeckt. Für 9.000 hält es drei Winter.',
     'nagel: Und im vierten? Ich habe neunzehn Kinder und einen Eimer.',
     'mira: Ein Dach kann man neu bauen. Bau mir mal eine Eiche neu.',
-    'gerold: Ich hab elftausend gepflanzt. Ich darf das sagen: Auch die ist Holz.',
+    'gerold: Ich hab elftausend Bäume gepflanzt. Ich darf das sagen: Auch die ist Holz.',
     'karl: Ein Dach hält man nicht mit Gefühlen dicht.',
     'hanne: Jorin. Du kennst sie besser als wir alle.',
     'jorin: Nein.',
-    'hanne: Nein. Und warum?', '..',
+    'hanne: Nein. Und warum?',
+    '..',
     'jorin: Das sag ich nicht.',
-    'hain: Handzeichen bitte. Wer ist für den Verkauf?', '.......',
-    'hain: Zehn. Wer ist dagegen?', '....',
+    'hain: Handzeichen bitte. Wer ist für den Verkauf?',
+    '.......',
+    'hain: Zehn. Wer ist dagegen?',
+    '....',
     'hain: Rike, Sie haben kein Stimmrecht.',
     'runa: Ich weiß. Der Arm weiß es nicht.',
-    'hain: Neun. Es fehlt eine Stimme.', '....',
-    'hain: Elf zu neun.', '.',
-    'jorin: Dann sucht euch einen anderen.'], { weit: 12, takt: .8, starr: 1 });
+    'hain: Neun. Es fehlt eine Stimme.',
+    '....',
+    'hain: Elf zu neun.',
+    '.',
+    'jorin: Dann sucht euch einen anderen.'], { weit: 12, takt: .72, starr: 1 });
   szene('17:46', 'lotte kind1 kind2 kind3 kind4 kind5 juri', [
     'lotte: Wer ist dafür, dass sie stehen bleibt?',
     'kind5: Sie ist fünf Linhs dick. Ich hab gemessen.',
@@ -761,25 +818,27 @@
     'bernd: Elf zu neun.',
     'rosa: Bringst du mich heim?',
     'bernd: Wie immer. Aber langsam. Ich bin beleidigt.']);
-  szene('18:38', 'tilde yusuf', [
-    'tilde: Und du, Yusuf.',
+  szene('18:38', 'tilde yusuf samira', [
+    'tilde: Und du stimmst auch noch dafür, Yusuf.',
     'yusuf: Ein Dach hält man nicht mit Gefühlen dicht.',
-    'tilde: So redest du doch gar nicht.', '..',
-    '(yusuf) Stimmt. So rede ich gar nicht.']);
+    'tilde: So redest du doch gar nicht.',
+    '..',
+    '(yusuf) Stimmt. So rede ich gar nicht.',
+    '(samira) Nele, Karl, jetzt er. Dreimal derselbe Satz.']);
   szene('18:38', 'sabine gerold klaus', [
     'sabine: Entschuldigung. War das jetzt schon alles?',
     'gerold: Reicht Ihnen das nicht?',
     'sabine: Doch, doch. Sehr bewegend. Mein Mann hat fast geklatscht.']);
-  szene('18:42', 'kiki hain', [
-    'kiki: Hain. Ich möchte was zu Protokoll geben.',
-    'hain: Das Protokoll ist seit 18:21 Uhr geschlossen.',
+  szene('18:52', 'kiki hain', [
+    'kiki: Hain, ich weiß, wer die Glocke hat. Kommt das ins Protokoll?',
+    'hain: Das Protokoll ist seit einer halben Stunde geschlossen.',
     'kiki: Und wann geht es wieder auf?',
     'hain: Sonntag.']);
   szene('19:02', 'lotte juri', [
     'lotte: Nele, Karl, Yusuf. Drei Leute, ein Satz. Zufall?',
     'juri: Vielleicht ist das ein Lied.',
     'lotte: Schreib ich auf.']);
-  szene('19:04', 'hanne hain', [
+  szene('18:34', 'hanne hain', [
     'hain: Möchten Sie noch etwas ergänzen, Frau Lüders?',
     'hanne: Schreib, dass ich gezögert habe.',
     'hain: Vier Minuten. Steht schon drin.',
@@ -814,8 +873,10 @@
     'theo: Kann man verstehen.',
     'hanne: Lasst sie aus.']);
   szene('20:46', 'sabine klaus', [
-    'sabine: Schau mal, Klaus. Für ein Dorf, in dem nichts los ist, machen die viel Licht.',
-    'klaus: Und Musik. Morgen fragen wir noch mal nach dem Weg.']);
+    'sabine: So viel Licht. Und keiner tanzt.',
+    'klaus: Vielleicht üben die das.',
+    'sabine: Traurig sein?',
+    'klaus: Morgen fragen wir noch mal nach dem Weg.']);
   szene('21:12', 'mira ole', [
     'mira: Das hat ja gar keinen Text.',
     'ole: Nein. Noch nicht.',
@@ -842,12 +903,14 @@
     'malou: Ich hab nie Nacht gemalt.',
     'quast: Ich weiß.']);
   szene('10:04', 'bernd hain', [
-    'bernd: Ich hab eben mein eigenes Haus abgerissen.',
+    'bernd: Ich hab eben mein eigenes Haus vom Brett genommen. Aus Versehen.',
     'hain: Ein ungewöhnlicher Zug.',
     'bernd: Und du pflanzt einen Baum in den Bach. Seit wann lässt du mich gewinnen?',
-    'hain: Seit dem 3. November 2037.', '..',
-    'bernd: Da war sie neun Tage tot.',
-    'hain: Sie hatten am Abend davor verloren. Und danach nicht mehr gegessen.', '.',
+    'hain: Seit dem 3. November 2037.',
+    '..',
+    'bernd: Da war meine Frau neun Tage tot.',
+    'hain: Sie hatten am Abend davor verloren. Und danach nicht mehr gegessen.',
+    '.',
     'bernd: Fünf Jahre. Und kein Wort.',
     'hain: Es steht im offenen Protokoll. Und es tut mir leid.',
     'bernd: Dann schreib rein: Krause hat aufgehört.'], { takt: .9 });
@@ -858,8 +921,8 @@
     'hanne: Und warum stehst du dann noch da?',
     'flo: Falls Sie noch etwas sagen möchten.']);
   szene('11:16', 'klaus sabine', [
-    'klaus: Voller Empfang. Bis runter zu den Gurken.',
-    'sabine: Mein Vater hat sich über so was gefreut. Der ist dafür aufs Dach gestiegen.',
+    'klaus: Voller Empfang, sogar bei den Gurken. Das ist kein Funkloch.',
+    'sabine: Mein Vater hat sich über Empfang noch gefreut. Der ist dafür aufs Dach gestiegen.',
     'klaus: Und wir laufen bis in den Wald, damit es aufhört.',
     'sabine: Sag ihm das nicht.']);
   szene('11:36', 'malou quast', [
@@ -869,30 +932,33 @@
     'quast: Da steht nachts jemand. Ich darf nicht sagen, wer.', '....',
     'malou: Dann lass es weiß.']);
   szene('11:52', 'flo rosa', [
-    'flo: Die Hose liegt noch in meiner Schublade.',
+    'flo: Die Gehhose liegt noch in meiner Schublade.',
     'rosa: Da liegt sie gut.',
     'flo: Soll ich morgen wieder fragen?',
     'rosa: Morgen regnet es, sagt Bernd. Frag Sonntag.']);
-  szene('12:46', 'ida tarek', [
-    'tarek: Links. Er ist links. Komm.',
+  szene('12:43', 'ida tarek', [
+    'tarek: Der Lichtwal. Da links, hinter der Bank. Komm.',
     'ida: Warte mal.',
     'tarek: Dann ist er weg.',
-    'ida: Bei Paul gestern. Ist Paul da gerannt?',
-    'tarek: Paul hatte ein Baby im Arm.', '..',
-    'ida: Ich glaub, der Wal mag es nicht, wenn man ihn will.',
+    'ida: Bei Paul ist er gestern ganz nah vorbei. Ist Paul da gerannt?',
+    'tarek: Paul hatte ein Baby im Arm.',
+    '..',
+    'ida: Ich glaub, der mag es nicht, wenn man ihn will.',
     'tarek: Und wie soll man ihn dann kriegen?']);
   szene('13:38', 'malou hanne', [
     'malou: Rück mal.',
-    'hanne: Du dürftest heute gar nicht mitreden. Du bist ausgetreten.',
-    'malou: Wegen der Farbe von der Haltestelle.',
+    'hanne: Du hast heute gar keine Stimme. Du bist ausgetreten.',
+    'malou: Weil ihr den Haltepunkt so blau gestrichen habt.',
     'hanne: Das ist ein ganz normales Blau.',
-    'malou: Eben.', '..',
+    'malou: Eben.',
+    '..',
     'hanne: Ich hätte dich heute trotzdem gern dabei.',
     'malou: Auf welcher Seite?']);
   szene('15:22', 'jonte tarek', [
-    'jonte: Morgen um elf also. Knirps gegen Rumpel.',
+    'jonte: Morgen um elf ist Blechringen. Mein Knirps gegen deinen Rumpel.',
     'tarek: Meinst du, da kommt einer?',
-    'jonte: Sabine und Klaus. Die verlaufen sich her.', '.',
+    'jonte: Sabine und Klaus. Die verlaufen sich her.',
+    '.',
     'tarek: Und wenn nach heute keiner mehr mit keinem redet?',
     'jonte: Dann fallen wenigstens zwei andere um.']);
   szene('15:31', 'nele viktor klinge', [
@@ -930,38 +996,38 @@
   denk('9:26', 'hanne', ['„Man wird sich an Ihren Namen erinnern, Frau Lüders. Sie bestimmen, wofür.“', 'Freundeskreis Lindenhaus. Wer ist denn das.']);
   denk('9:28', 'yusuf', ['„Der Februar war nass. Der nächste wird nasser. Ihr Mehl steht an der Nordwand.“', 'Ja. Da steht es.']);
   denk('9:44', 'paul', ['„Emma lernt bald laufen. Auf welchem Boden?“', 'Schöner Satz. Gemeiner Satz.']);
-  denk('9:40', 'bernd', ['Fragezeichen, Kästchen, Fragezeichen. Das Ehrlichste, was mir heute einer schreibt.']);
-  denk('9:48', 'gesa', ['„Der dritte Sparren. Wenn er kommt, wird man fragen, wer es wusste.“', 'Das wusste nur mein Daumen.']);
+  denk('9:37', 'bernd', ['Mein Handy ist von 2019. Da kommen nur Fragezeichen an. Das Ehrlichste, was mir heute einer schreibt.']);
+  denk('9:48', 'gesa', ['„Der dritte Sparren im Lindenhaus ist morsch. Wer hat es gewusst, wenn er fällt?“', 'Ich. Und ich hab es keinem erzählt. Woher wissen die das.']);
   denk('9:34', 'mira', ['Freundeskreis. Ich hab vier Freunde, und keiner davon kreist. Weg damit.']);
   denk('10:00', 'jonte', ['„Eine Werkstatt im Lindenhauskeller. Trocken, mit Fenster und Schloss.“', 'Für mich? Woher wissen die, dass ich eine brauche.']);
   denk('10:02', 'ole', ['„Mira mag Männer, die etwas zu Ende bringen.“', 'Woher weiß der Freundeskreis von Mira. Ach so. Die Reimliste. Alle wissen von Mira.']);
   denk('10:06', 'gerold', ['„Sie haben von Anfang an recht gehabt.“ Na endlich. Das schreibt mir sonst keiner.', 'Das schreibt mir sonst wirklich keiner.']);
   denk('10:18', 'nele', ['„Elf Wochen bis zur Hochzeit. 54 Gäste. Ein Eimer unter dem Kronleuchter.“', 'Elf Wochen. Ich hab ihn stehen sehen, den Eimer.']);
   denk('10:30', 'ismail', ['„Ihr letztes Dach ist elf Jahre her. Erinnert sich noch jemand daran?“', 'Ja. Ich.']);
-  denk('10:38', 'ines', ['Abgeschickt um 9:20 Uhr und null Sekunden. Menschen schreiben nicht um null Sekunden.', 'Schau ich mir später an. Erst der Windmesser.']);
+  denk('10:38', 'ines', ['Kein KI-Zeichen. Also hat es ein Mensch geschrieben, sonst wäre es verboten.', 'Um 9:20 Uhr und null Sekunden. An alle. Schau ich mir später an.']);
   denk('10:42', 'rosa', ['„Wer holt Sie dienstags ab, wenn es keinen Dienstag mehr gibt?“', 'Das hätte man auch netter fragen können.']);
   denk('11:12', 'karl', ['„22 Jahre Kasse. Soll sie unter Ihnen für immer leer gewesen sein?“', 'Nein. Soll sie nicht.']);
   denk('9:20', 'piet', ['Es brummt in der Köderdose. Das Telefon liegt bei den Maden. Da hat es Gesellschaft.']);
-  denk('15:24', 'wilma', ['„Heinz hat die Decke dreimal gestrichen. Haben Sie in letzter Zeit hochgesehen?“', 'Hab ich. Sie ist braun, Heinz.']);
+  denk('15:24', 'wilma', ['„Ihr Heinz hat die Decke im Saal dreimal gestrichen. Haben Sie mal hochgesehen?“', 'Hab ich. Sie ist braun, Heinz.']);
   denk('15:30', 'theo', ['„Ein Kontrabass verträgt sechzig Prozent Luftfeuchte. Ihr Probenraum hat 84.“', '84. Ich hätte auf achtzig getippt.']);
   denk('16:24', 'nagel', ['„Neunzehn Kinder. Eine Decke.“ Kürzer hätte ich es auch nicht hinbekommen.']);
 
   /* ================= Gedanken ================= */
   denk('7:04', 'jorin', ['Um fünf also. Bis dahin ist noch ein ganzer Tag.']);
   denk('8:06', 'jorin', ['Links war der Stapel höher. Jetzt ist er rechts höher. So geht ein Vormittag rum.']);
-  denk('10:00', 'jorin', ['Heute kommt keiner vorbei. Man hört sie nur, drüben am Feuer.']);
+  denk('10:00', 'jorin', ['Vierzig Liter Wasser am Tag für den Garten, mehr gibt es im August nicht. Dreißig kriegen die Gurken.']);
   denk('10:52', 'jorin', ['Der Stiel ist aus Esche. Svea hat ihn ausgesucht. Ich hab nur das Eisen dran gemacht.']);
   denk('15:58', 'jorin', ['Ich sag Nein. Das ist ein ganzer Satz. Das muss reichen.']);
   denk('20:30', 'jorin', ['Im Zelt ist noch Licht. Sie ist nicht gegangen.']);
   denk('21:58', 'jorin', ['Liebe Runa. Ich hab heute wieder etwas gesagt, das ich nicht meinte.', 'Diesmal zu einer Fremden. Ich übe es offenbar.', 'Morgen soll es stürmen.']);
-  denk('6:38', 'runa', ['Jeden Abend, hat sie gesagt. Auch bei Schnee. Das sind viele Abende.']);
-  denk('8:44', 'runa', ['Mamas Spaten. Der Griff ist da glatt, wo sie ihn hatte. Meine Hand passt.']);
+  denk('6:38', 'runa', ['Jeden Abend steht er da mit der Laterne, sagt Linde. Auch bei Schnee. Das sind viele Abende.']);
+  denk('8:44', 'runa', ['Mamas Spaten. Der Griff ist da glatt, wo sie ihn hatte. Meine Hand passt genau hin.']);
   denk('10:40', 'runa', ['Grund eins: Wasser. Grund zwei: Schatten. Grund drei darf ich nicht hinschreiben.']);
   denk('12:46', 'runa', ['Mehr hab ich nicht da, sagt er. Und schaut dabei zur Eiche.']);
   denk('18:52', 'runa', ['Angebrannt. Gut so.']);
-  denk('21:18', 'runa', ['Ich könnte morgen den Zug um neun nehmen. Ich könnte das wirklich.']);
+  denk('21:18', 'runa', ['Morgen früh fährt eine Kapsel. Es fährt immer eine. Ich müsste nur einsteigen.']);
   denk('23:04', 'runa', ['Er geht wieder. Auch nach elf zu neun. Auch nach mir.']);
-  denk('9:04', 'viktor', ['Guten Morgen. Jetzt fang ich schon an wie dieser Gerold.']);
+  denk('9:04', 'viktor', ['„Guten Morgen“ hab ich gesagt. Zu einem Baum. Das macht hier sonst nur der Sägewerker.']);
   denk('12:30', 'viktor', ['Eine Brezel mit Salz, im Stehen, unter Leuten, die mich nicht mögen. Schmeckt gut.']);
   denk('16:14', 'viktor', ['Das Brett ist in der Mitte blank. Da hat jemand lange geschaukelt, und dann nicht mehr.']);
   szene('19:08', 'kind5 viktor', [
@@ -972,7 +1038,7 @@
   denk('10:34', 'hanne', ['Zwölf können sitzen, acht müssen stehen. Und mir ist seit dem Aufstehen schlecht.']);
   denk('11:34', 'hanne', ['Für das Fest haben wir ein dichtes Dach. Für zwei Tage. Über einer Bühne.']);
   denk('14:06', 'hanne', ['Heute leg ich mich nicht hin. Nur sitzen. Nur bis um zwei.']);
-  denk('20:00', 'hanne', ['Ich müsste das Protokoll noch mal durchlesen. Ich mag es gerade nicht anfassen.']);
+  denk('19:17', 'hanne', ['Hier hört keiner mit. Kein Hain, kein Dorf. Nicht mal ich komm hier zu Wort.']);
   denk('11:24', 'bernd', ['Da hinten wird es dunkel. Ich schau hin und hab noch nichts aufgeschrieben.']);
   denk('12:04', 'bernd', ['1008 und fallend. Ich dachte, du willst es wissen.']);
   denk('15:42', 'bernd', ['Svea hätte heute keine drei Minuten gebraucht.']);
@@ -980,8 +1046,8 @@
   denk('9:06', 'tilde', ['Für jeden Stock einen Stein aufs Dach. Nummer drei kriegt zwei, der wackelt immer.']);
   denk('13:40', 'tilde', ['Sie sind gereizt heute. Sie auch.']);
   denk('19:02', 'tilde', ['Der Yusuf hat einen Satz im Mund gehabt, der war nicht aus seiner Backstube.']);
-  denk('6:58', 'kiki', ['Schwalben tief. Frau G. sortiert. Man hört es klimpern bis hierher.']);
-  denk('9:34', 'kiki', ['Sieben Leute, sieben Handys, alle zur selben Zeit. Wie Stare auf einem Draht.']);
+  denk('6:58', 'kiki', ['Die Schwalben fliegen tief. Und die Elster räumt oben auf, man hört es bis hierher klimpern.']);
+  denk('9:34', 'kiki', ['Sieben Leute, sieben Handys, alle in derselben Minute. Wie Stare auf einem Draht.']);
   denk('11:12', 'kiki', ['Seit elf ruft keiner mehr. Nur drüben hämmert es.']);
   denk('14:20', 'kiki', ['Auf der Tafel fehlt noch was Glänzendes. Ich geb dem Tag bis halb fünf.']);
   denk('16:19', 'kiki', ['16:20. Das Glöckchen. Und es klingelt im Flug. Hört das keiner?']);
@@ -994,8 +1060,8 @@
   denk('12:12', 'ole', ['Die Fische klatschen nicht. Die gehen auch nicht weg. Gutes Publikum.']);
   denk('18:50', 'ole', ['Ich stand neben ihr. Unsere Hände waren gleichzeitig oben. Zählt das als Tanz?']);
   denk('10:50', 'jonte', ['Es dreht sich. Es dreht sich und bleibt ganz. Und ich darf es keinem sagen.']);
-  denk('13:50', 'jonte', ['Punkt drei: Verschiedenes. Da steckt es immer, das Schlimme.']);
-  denk('19:10', 'jonte', ['Fünfzehn zu fünf hab ich rumerzählt. Morgen erzähl ich mal gar nichts.']);
+  denk('13:50', 'jonte', ['Punkt drei der Tagesordnung: Verschiedenes. Da steckt es immer, das Schlimme.']);
+  denk('18:26', 'jonte', ['Fünfzehn zu fünf hab ich heute früh rumerzählt. Morgen erzähl ich mal gar nichts.']);
   denk('8:12', 'mira', ['Das Wasser steht ganz still. Das macht es nur, wenn es etwas vorhat.']);
   denk('10:54', 'mira', ['Sieben Pfifferlinge. Nach dem Regen morgen werden es mehr.']);
   denk('18:58', 'mira', ['Alle essen meine Pilze, und keiner sagt, ob Salz fehlt.']);
@@ -1005,13 +1071,13 @@
   denk('11:04', 'juri', ['Drei Haufen, drei Füchse. Und jeder schaut erst, was der andere hat.']);
   denk('14:14', 'juri', ['Ein Zaun hilft nicht gegen Sägen. Aber dann sieht man wenigstens, dass einer da war.']);
   denk('15:40', 'juri', ['Es blinkt schon wieder. Genau da, wo das Schwarze ist.']);
-  denk('17:14', 'juri', ['Die Feder tu ich in den Rucksack. Sie ist zu schön für nicht relevant.']);
+  denk('17:14', 'juri', ['Die Feder tu ich in den Rucksack. Lotte sagt, die ist nicht wichtig. Schön ist sie trotzdem.']);
   denk('12:22', 'gesa', ['Ich stimme dafür. Und ich bau hier die schönste Bühne meines Lebens.']);
   denk('15:10', 'gesa', ['Fertig. Zwei Tage vor dem Fest. Und keiner freut sich, ich auch nicht.']);
   denk('9:10', 'tarek', ['Der Zollstock klemmt. Bitte nicht heute.']);
-  denk('12:14', 'tarek', ['Kapitel sieben: Dächer. Seite eins: Wasser läuft nach unten. Hab ich verstanden.']);
+  denk('12:14', 'tarek', ['Kapitel sieben: Dächer. Seite eins: Wasser läuft nach unten. Das hab ich verstanden.']);
   denk('19:30', 'wilma', ['Heinz, wir kriegen eine neue Decke. Ich hab trotzdem keinen Hunger.']);
-  denk('19:34', 'theo', ['Für den Bass gestimmt. Der Bass war mal eine Fichte. Er spricht heute nicht mit mir.']);
+  denk('19:34', 'theo', ['Ich hab dafür gestimmt, wegen dem Bass. Der war mal eine Fichte. Er spricht heute nicht mit mir.']);
   denk('12:11', 'ida', ['Wenn sie den Baum fällen, müssen sie die Wand auch abreißen. Viel Spaß.']);
   denk('15:24', 'ida', ['Im Stehen geht es wirklich besser. Das sag ich Wilma frühestens in Weimar.']);
   denk('18:56', 'ida', ['Kiki schreibt: Es ist die Elster. In Großbuchstaben. Ich glaub ihr ja. Ich zähl nur nicht.']);
@@ -1022,23 +1088,22 @@
   denk('11:10', 'gerold', ['1987, dünner Ring. 2003, dünner Ring. Jedes schlechte Jahr hat er aufgeschrieben.']);
   denk('13:16', 'gerold', ['Feuerholz für alle. Auch für die Dagegen. Die frieren ja genauso.']);
   denk('15:42', 'gerold', ['Heute grüß ich nicht. Heute wäre das falsch.']);
-  denk('19:26', 'gerold', ['Guter Satz, das mit dem Dach und den Gefühlen. Hätte von mir sein können. War er nicht.']);
   denk('12:44', 'ines', ['Hier drunter 26 Grad, da drüben 31. Ich hab zweimal gemessen.']);
   denk('18:52', 'ines', ['Zwanzig Leute, und jeder hatte recht.']);
   denk('13:40', 'paul', ['Dafür. Dagegen. Dafür. Emma, nimm du mal.']);
   denk('18:58', 'paul', ['Schau mal, Emma. Der hier. Ich hab gerade was gemacht, das erklär ich dir später.']);
   denk('11:36', 'rosa', ['Sie geht nicht auf. Dienstags geht sie immer auf, da schummelt Bernd mit.']);
   denk('13:50', 'karl', ['Zwölf Euro. Mein Skatgeld. Es weiß ja keiner.']);
-  denk('15:04', 'karl', ['Unter Kasse steht mein Name. Zweiundzwanzig Jahre dieselbe Zeile.']);
+  denk('15:04', 'karl', ['Im Kassenbuch steht zweiundzwanzig Jahre mein Name. Und jedes Jahr dieselbe Null dahinter.']);
   denk('18:46', 'karl', ['Elf und neun ist zwanzig. Stimmt. Ich hatte gehofft, es stimmt nicht.']);
   denk('11:16', 'nele', ['Ein Knoten, und darunter noch einer. Man muss hinten anfangen.']);
   denk('19:14', 'nele', ['Ich krieg mein Dach. Ich hab mir das lauter vorgestellt.']);
   denk('13:12', 'ismail', ['Die Hände wissen es noch. Elf Jahre, und die Hände wissen es noch.']);
-  denk('14:50', 'ismail', ['Latten 1.900, Ziegel 4.200, Nägel hab ich. Ich: umsonst.']);
+  denk('14:50', 'ismail', ['Latten 1.900, Ziegel 4.200, Nägel hab ich. Und ich koste nichts, ich hab ja die Dividende.']);
   denk('19:18', 'ismail', ['Drei Winter. Ich hätte sie gern gehabt, die drei Winter.']);
   denk('15:56', 'nagel', ['Eins, zwei, drei, vier. Wo ist fünf. Fünf umarmt einen Baum. Gut.']);
   denk('18:50', 'nagel', ['Sieben Kinder. Ich hatte fünf dabei. Das ist mir lieber als umgekehrt.']);
-  denk('13:52', 'jorin', ['Das war auch mal jemand. Ich säg heute langsamer.']);
+  denk('13:52', 'jorin', ['Das war auch mal ein Baum, den einer gekannt hat. Ich säg heute langsamer.']);
   denk('15:30', 'runa', ['Die Leiter hält auch ohne mich. Ich bleib trotzdem hier stehen.']);
   denk('13:20', 'mira', ['Sie bindet den Kranz zu fest. Beim nächsten sag ich es ihr.']);
   denk('11:00', 'tilde', ['Wer erbt. So eine Frechheit. Ich hab ja wirklich noch keinen gefragt.']);
@@ -1070,16 +1135,118 @@
   denk('15:34', 'malou', ['Die Kinder haben die Bühnenwand angemalt. Der Stamm ist viel zu dick. Sehr gut.']);
   denk('18:19', 'malou', ['Elf zu neun. Eine Stimme davon hätte mal mir gehört.']);
   denk('10:04', 'flo', ['Um 9:20 Uhr sind hier alle Pulse gestiegen. Fast alle zugleich. Gerannt ist keiner.']);
-  denk('14:46', 'flo', ['Rosa schläft nicht. Ich sage es niemandem.']);
+  denk('14:32', 'flo', ['Rosa schläft nicht. Ich sage es niemandem.']);
   denk('10:01', 'nele', ['Ich muss es ihm heute sagen. Vor fünf, sonst hört er mich nicht.']);
   denk('16:06', 'viktor', ['Neununddreißig. Zu dieser Zahl hat sie mir keine zweite genannt.']);
-  denk('11:16', 'bernd', ['Fünf Jahre lang bin ich da jeden Tag fröhlich aufgestanden.']);
-  denk('12:24', 'bernd', ['Sie hat mich nie gewinnen lassen. Kein einziges Mal. Und ich hab trotzdem immer wieder aufgebaut.']);
+  denk('11:16', 'bernd', ['Fünf Jahre lang bin ich von diesem Brett jeden Tag fröhlich aufgestanden.']);
+  denk('12:24', 'bernd', ['Meine Frau hat mich nie gewinnen lassen. Kein einziges Mal. Und ich wollte immer noch eine Partie.']);
   denk('12:36', 'ida', ['Alles schwimmt an mir vorbei. Sogar das Reh.']);
-  denk('13:26', 'tarek', ['Ich hab ihn heute gar nicht richtig angesehen. Nur verfolgt.']);
+  denk('13:26', 'tarek', ['Fast hätt ich ihn gehabt, den Wal. Aber wie er aussieht, könnte ich keinem sagen.']);
   denk('13:12', 'kiki', ['Ich hab ihr das Gerät hingehalten und gefragt, wem das alles gehört. „Meins.“']);
   denk('21:34', 'runa', ['Zwölf kleine Lichter. Eins fliegt ganz woandershin.']);
   denk('21:29', 'ole', ['Sie schaut hoch. Jetzt müsste man was sagen.']);
+
+  /* ================= Welt 2042: Acker, Laube, Haltepunkt, Stille Zone ================= */
+  szene('8:06', 'enno', [
+    'enno: Klette, Quecke, Melde. Guten Morgen, die Herrschaften. Kichererbsen, Reihe sieben.',
+    '..',
+    'enno: Ihr fahrt da ja schon.']);
+  szene('10:02', 'enno', [
+    'enno: Halt. Alle.',
+    '..',
+    'enno: Vier Eier. So, das hier ist der Kreis. Da rein fährt mir keiner.']);
+  szene('10:23', 'enno emil', [
+    'emil: Ihre Herde steht, junger Mann. Soll ich den Pannendienst rufen?',
+    'enno: Die sind nicht kaputt. Die warten auf mich.',
+    'emil: Worauf denn?',
+    'enno: Da liegt ein Lerchennest. Mitten in der Reihe, die heute dran ist.',
+    'emil: Und was sagt die Vorschrift?',
+    'enno: Die kennt Unkraut und Ernte. Nest kennt sie nicht.']);
+  szene('10:51', 'enno', [
+    'enno: Also gut. Im Kreis bleibt alles stehen, bis die Kleinen fliegen. Außen herum wird geerntet.',
+    '..',
+    'enno: Habt ihr mich jetzt wirklich gebraucht? Oder wart ihr nur höflich?']);
+  szene('11:25', 'emil samira', [
+    'emil: Und Ihre vierzig Angestellten, junge Frau? Wo sitzen die?',
+    'samira: Nirgends. Das sind KIs. Die haben mir am Mittwoch Urlaub gegeben.',
+    'emil: Und warum sitzen Sie dann hier und arbeiten?',
+    'samira: Ich schau nur nach, ob es ohne mich läuft.',
+    'emil: Und?',
+    'samira: Leider ja.']);
+  szene('13:24', 'enno piet', [
+    'piet: Na? Hast du heute schon gearbeitet?',
+    'enno: Ja.',
+    '..',
+    'piet: Was denn?',
+    'enno: Einen Kreis gezogen. Mit dem Stab. Im Beet liegt ein Lerchennest.',
+    'piet: Lerche? Die war zwanzig Jahre weg.',
+    'enno: Jetzt sitzt sie zwischen meinen Kichererbsen.',
+    '(piet) Er hat Ja gesagt. Sonst sagt er immer: Kommt drauf an.']);
+  szene('13:40', 'emil lotte', [
+    'emil: Junge Frau, wissen Sie, was eine Warteschleife war?',
+    'lotte: Ein Knoten?',
+    'emil: Musik im Telefon. Vierzig Minuten lang. Und dann war die Leitung tot.',
+    'lotte: Und dann?',
+    'emil: Dann hat man noch mal angerufen.',
+    'lotte: Freiwillig?',
+    '(lotte) Der Zeuge ist nett. Die Geschichte ist erfunden.']);
+  szene('15:07', 'emil rosa', [
+    'emil: Blinker links, Spiegel, Schulterblick. Dann rückwärts zwischen die Bänke.',
+    'rosa: Mein Rollator hat keinen Blinker.',
+    'emil: Dann sagen Sie es laut.',
+    'rosa: Links. Und wozu war das gut, dieses Einparken?',
+    'emil: Damit das Auto stehen konnte. Dreiundzwanzig Stunden am Tag.',
+    'rosa: Dreiundzwanzig? Da kommt ja sogar mein Herbert mehr herum.']);
+  szene('16:32', 'emil sieben', [
+    'sieben: Einsteigen bitte. Heute ist hier um fünf Versammlung, da wollen Sie sicher heim.',
+    'emil: Ich hab hier keine Stimme. Ich wohne nur in der Bahn.',
+    'sieben: Dann haben wir vier Minuten Verspätung.',
+    'emil: Warum denn das?',
+    'sieben: Weil Sie gerade so gut sitzen.']);
+  szene('19:00', 'samira jonte', [
+    'samira: Jonte, drei Leute sagen heute denselben Satz. Wort für Wort.',
+    'jonte: Das mit dem Dach? Ist halt ein guter Satz.',
+    'samira: So schreibt man, wenn man zweihundert Leute einzeln kennt. Ich hab vierzig KIs, ich weiß, wie das klingt.',
+    'jonte: Also deine KIs waren das.',
+    'samira: Nein. Ich sag nur, da müsste mal einer nachsehen.',
+    'jonte: Verstehe. Kann ich das weitersagen?',
+    '(samira) Und in zehn Minuten weiß es das ganze Dorf. Nur falsch.']);
+  szene('19:42', 'jonte ines', [
+    'jonte: Schon gehört? Samira sagt, zweihundert KIs haben mit abgestimmt.',
+    'ines: Es waren zwanzig Leute. Ich hab die Hände gesehen.',
+    'jonte: Dann hat sie zweihundert Leute eingestellt.',
+    'ines: Jonte. Was hat sie wörtlich gesagt?',
+    'jonte: Weiß ich nicht mehr. Aber sie hat besorgt geguckt.',
+    '(ines) Null Sekunden. Ich wollte mir da heute noch was ansehen.']);
+  szene('19:26', 'hanne gerold', [
+    'hanne: Ohrstück in den Kasten, Gerold. Das gilt auch für Sieger.',
+    'gerold: Ist drin. Unheimlich still hast du es hier.',
+    'hanne: Im Mai hab ich die Stille Zone durchgesetzt. Seitdem saß ich kein einziges Mal drin.',
+    '..',
+    'gerold: Ich hab gewonnen, und mir ist schlecht.',
+    'hanne: Mir auch. Ich hab die Hand gehoben und gehofft, dass einer Halt ruft.',
+    'gerold: Mein Opa hat das Lindenhaus mitgebaut. Ich will nicht der sein, bei dem es einfällt.',
+    'hanne: Das hättest du um fünf sagen sollen.',
+    'gerold: Da haben ja alle zugehört.']);
+  szene('20:14', 'viktor sieben', [
+    'sieben: Glückwunsch, Herr Salm. Elf zu neun, steht schon im Bestandsfunk.',
+    'viktor: Fahren Sie einfach.',
+    'sieben: Gern. Sie sehen nicht aus wie jemand, der gewonnen hat.',
+    'viktor: Steht das auch im Funk?',
+    'sieben: Nein. Das ist mir nur so aufgefallen.']);
+  denk('6:50', 'enno', ['Zwölf Roboter, ein Acker, ein Hirt. Rate mal, wen man da einsparen könnte.']);
+  denk('10:08', 'distel', ['Hier liegt etwas Warmes. Dafür habe ich keine Regel. Wir warten.']);
+  denk('11:20', 'distel', ['Im Kreis bleibt alles stehen. Das hätte ich nicht gewusst. Das ist sein Teil.']);
+  denk('14:56', 'distel', ['Die Lerche ist zurück. Wir fahren jetzt außen herum. Alle zwölf, ganz leise.']);
+  denk('11:18', 'enno', ['Eine Lerche. Wenn ich das der Kiki erzähle, fällt die mir vom Hochsitz.']);
+  denk('16:52', 'enno', ['Ich darf nicht mitstimmen. Der Beitrag war mir immer zu teuer. Heute wär er billig gewesen.']);
+  denk('18:27', 'enno', ['Mein Vater hat die Hand als Erster oben gehabt. Hab ich gar nicht gewusst, dass der so schnell ist.']);
+  denk('9:30', 'samira', ['Keine einzige Frage seit gestern. Vierzig KIs, und keine braucht was. Ich mach mal die Post auf. Leer.']);
+  denk('10:24', 'samira', ['Der Hund heißt Alfons, ist fünfzehn und hört seit heute wieder den Kühlschrank. Dafür mach ich das.']);
+  denk('15:20', 'samira', ['Ein Dach hält man nicht mit Gefühlen dicht. Wer redet denn so beim Kränzebinden?']);
+  denk('9:42', 'emil', ['Neun Uhr vierzig. Auf die Minute, und keiner hat geschwitzt. Früher war das ein Wunder.']);
+  denk('14:24', 'emil', ['Dreitausend Leuten hab ich das Fahren beigebracht. Und jetzt übe ich mit einer Dame und ihrem Rollator.']);
+  denk('21:06', 'distel', ['Elf und ich. Er ist heute nicht mehr zum Zählen gekommen. Ich habe es für ihn gemacht.']);
 
   /* ================= Fall und Augenblicke ================= */
   Buch.fall(D, {
@@ -1097,6 +1264,7 @@
   });
   Buch.marke(D, '8:17', 'Quast hat eine Frage', 'quast');
   Buch.marke(D, '9:20', 'Alle Handys brummen', 'hanne');
+  Buch.marke(D, '10:02', 'Die Herde bleibt stehen', 'enno');
   Buch.marke(D, '10:04', 'Bernd rechnet nach', 'bernd');
   Buch.marke(D, '11:10', 'Zwölf Zentimeter Barsch', 'piet');
   Buch.marke(D, '11:36', 'Eine Stelle bleibt weiß', 'malou');
@@ -1105,6 +1273,7 @@
   Buch.marke(D, '17:00', 'Die Versammlung', 'hanne');
   Buch.marke(D, '17:49', 'Handzeichen', 'hain');
   Buch.marke(D, '18:21', 'Die Axt', 'jorin');
+  Buch.marke(D, '19:26', 'Ohne Ohrstück', 'hanne');
   Buch.marke(D, '19:20', 'Streit am Feuer', 'runa');
   Buch.marke(D, '20:44', 'Lichtprobe', 'nele');
   Buch.marke(D, '21:20', 'Zwölf Lichter, eins fliegt falsch', 'jonte');
