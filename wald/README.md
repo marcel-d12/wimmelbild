@@ -5,7 +5,7 @@
 Eine Waldlichtung bei Lindmoor im August 2042: Jorins aufgeschnittene Hütte, eine 412 Jahre alte Eiche, ein Teich
 und ein Festplatz, auf dem bis Sonntag eine Bühne stehen soll. Das Bild läuft als Schleife von sieben Tagen
 (Montag, 4. bis Sonntag, 10. August). Ein Tag geht von 5 bis 24 Uhr und dauert 15 Minuten. Jeder Tag hat einen
-eigenen kleinen Fall, der sich am selben Tag klärt. Drei Fäden ziehen sich durch die Woche und enden am Sonntag.
+eigenen kleinen Fall, der sich am selben Tag klärt. Sieben Fäden ziehen sich durch die Woche und enden am Sonntag.
 
 Dazu kommen die neuen Zeiten: eine Sprechstunde mit dem Pflegeroboter Flo, die Malerin Malou und der malende Roboter Quast,
 ein Mischspiel durch Linsen (Nebelland), Brettspiele gegen die Wald-KI Hain, Roboter-Sumo im Blechring und ein Schwarm

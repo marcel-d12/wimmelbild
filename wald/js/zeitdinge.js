@@ -29,7 +29,7 @@ const Dinge = (() => {
     }
     const zeit = T => da ? T : frei; o.wann = T => { stand(T); return da || k > 0; }; for (const [n, f] of [['x', x], ['y', y]]) if (typeof f === 'function') o[n] = T => f(zeit(T));
     let klein = 0; if (bild) o.bild = (T, d) => { const s = typeof bild === 'function' ? bild(zeit(T), d) : bild; klein = s && s.h < 34 && !o.boden; return k >= 1 ? s : aufloesen(s, k); };
-    if (!o.boden) o.z = T => { const h = typeof z === 'function' ? z(zeit(T)) : z || 0; return k >= 1 || !klein ? h : h + (1 - klemm(k * 1.7)) ** 2 * 8; };
+    const hub = () => k >= 1 || !klein ? 0 : (1 - klemm(k * 1.7)) ** 2 * 8; if (typeof z === 'function') o.z = T => z(zeit(T)) + hub(); else if (!o.boden) { let h = z || 0; Object.defineProperty(o, 'z', { get: () => h + hub(), set: v => h = v, enumerable: true, configurable: true }); }      // bleibt eine Zahl, denn mancher Effekt liest die Höhe seines Dings
     if (effekt) o.effekt = (T, P) => { if (k >= 1) return effekt(T, P); kk = k; try { effekt(zeit(T), zart(P)); } finally { kk = 1; } }; return o;
   }
   const dingNeu = Ding.neu; Ding.neu = o => dingNeu(huelle(o)); Ding.aufloesen = aufloesen;
